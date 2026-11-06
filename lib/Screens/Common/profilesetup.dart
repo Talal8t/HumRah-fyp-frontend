@@ -307,9 +307,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
             const Divider(height: 1),
 
-            // ============================
-            // SCROLLABLE FORM
-            // ============================
             Expanded(
               child: Form(
                 key: formKey,

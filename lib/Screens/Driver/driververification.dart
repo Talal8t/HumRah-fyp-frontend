@@ -6,6 +6,8 @@ import '../../widgets/app_button.dart';
 import '../../widgets/text_field.dart';
 import '../../widgets/image_picker.dart';
 
+import 'package:fyp/Screens/Driver/driverhome.dart';
+
 class DriverVerificationScreen extends StatefulWidget {
   const DriverVerificationScreen({super.key});
 
@@ -191,9 +193,9 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
         currentStep++;
       });
     } else {
-      showMessage(
-        'All details selected. Verification submission '
-        'will be connected later.',
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const DriverHomeScreen()),
       );
     }
   }
