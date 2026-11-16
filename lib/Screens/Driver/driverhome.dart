@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/Screens/Common/profilescreen.dart';
+import 'package:fyp/widgets/drawer.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -17,6 +19,8 @@ class DriverHomeScreen extends StatefulWidget {
 }
 
 class _DriverHomeScreenState extends State<DriverHomeScreen> {
+  // Scaffold ko outside widgets se control karne ke liye
+  final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
   //implementation remains
   //1. geocoding and reverse
   //2.debouncing(auto fill)
@@ -37,6 +41,19 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   void initState() {
     super.initState();
     loadCurrentLocation();
+  }
+
+  void openProfile() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const ProfileScreen(
+          mode: HumRahMode.driver,
+          userName: 'Ahmed Khan',
+          userEmail: 'ahmed.khan@example.com',
+        ),
+      ),
+    );
   }
 
   void onPickupChanged(String value) {
@@ -248,36 +265,35 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: scaffoldKey,
       backgroundColor: const Color(0xFFF8F6F2),
+      drawer: HumRahDrawer(
+        mode: HumRahMode.driver,
+        userName: 'Ahmed Khan',
+        userEmail: 'ahmed.khan@example.com',
 
+        onProfileTap: openProfile,
+
+        onMenuItemTap: (title) {
+          showMessage('$title screen will be connected later');
+        },
+
+        onSwitchModeTap: () {
+          showMessage('Switch to Rider Mode will be connected later');
+        },
+      ),
       body: SafeArea(
         child: Column(
           children: [
             // FIXED CUSTOM NAVIGATION BAR
             HumRahTopBar(
               onMenuTap: () {
-                showModalBottomSheet(
-                  context: context,
-                  builder: (context) {
-                    return SafeArea(
-                      child: ListTile(
-                        leading: const Icon(Icons.directions_car),
-                        title: const Text('Driver Mode'),
-                        subtitle: const Text('More menu options coming later'),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            Navigator.pop(context);
-                          },
-                        ),
-                      ),
-                    );
-                  },
-                );
+                // Scaffold ka drawer open karo
+                scaffoldKey.currentState?.openDrawer();
               },
 
               onSafetyTap: () {
-                showMessage('Safety features will be added later');
+                showMessage('Safety features coming later');
               },
             ),
 
