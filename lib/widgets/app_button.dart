@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import 'package:fyp/theme/app_colors.dart';
 
 enum AppButtonVariant { primary, secondary, outlined, text }
 

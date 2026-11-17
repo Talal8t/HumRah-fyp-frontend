@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:fyp/Screens/Common/splash.dart';
+import 'package:fyp/screens/auth/splash.dart';
 
 void main() {
   runApp(const HumRahApp());
