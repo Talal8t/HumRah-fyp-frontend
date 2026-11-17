@@ -1,28 +1,162 @@
 import 'package:flutter/material.dart';
+
 import 'package:fyp/Screens/Common/contact_information_screen.dart';
 import 'package:fyp/Screens/Common/personalinformationscreen.dart';
+import 'package:fyp/Screens/Common/safety_security_screen.dart';
+
+import 'package:fyp/Screens/Driver/driververification.dart';
+import 'package:fyp/Screens/Driver/driver_activity_ratings_screen.dart';
+import 'package:fyp/Screens/Driver/driver_documents_screen.dart';
+import 'package:fyp/Screens/Driver/driver_verification_status_screen.dart';
+import 'package:fyp/Screens/Driver/driving_preferences_screen.dart';
+import 'package:fyp/Screens/Driver/my_vehicles_screen.dart';
+
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/drivereligibilitycard.dart';
-
 import 'package:fyp/widgets/profileheadercard.dart';
+import 'package:fyp/widgets/profilemenutile.dart';
 import 'package:fyp/widgets/topbar.dart';
 import 'package:fyp/widgets/drawer.dart';
-import 'package:fyp/widgets/profilemenutile.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   final HumRahMode mode;
   final String userName;
   final String userEmail;
+
+  // Driver Home se initial verification status aayega
+  final bool isDriverVerified;
+
+  // Verification complete ho to Driver Home ko update karo
+  final ValueChanged<bool>? onVerificationChanged;
 
   const ProfileScreen({
     super.key,
     required this.mode,
     required this.userName,
     required this.userEmail,
+    this.isDriverVerified = false,
+    this.onVerificationChanged,
   });
 
-  // Reusable card helper
-  // Har card ke baad same spacing automatically add hogi
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  // Profile screen ki current verification status
+  late bool _isDriverVerified;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Home se milne wali value initialize karo
+    _isDriverVerified = widget.isDriverVerified;
+  }
+
+  // ============================================
+  // VERIFICATION STATUS UPDATE
+  // ============================================
+
+  void _updateVerificationStatus() {
+    if (!mounted) return;
+
+    setState(() {
+      // Offline demo form successfully complete hui
+      _isDriverVerified = true;
+    });
+
+    // Parent Driver Home ka status bhi update karo
+    widget.onVerificationChanged?.call(true);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Driver verification completed (Offline Demo)'),
+      ),
+    );
+  }
+
+  // ============================================
+  // COMPLETE DRIVER VERIFICATION
+  // ============================================
+
+  Future<void> _completeVerification() async {
+    // Already complete ho to form dobara mat kholo
+    if (_isDriverVerified) return;
+
+    // Existing 3-step form open karo
+    final bool? result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (context) => const DriverVerificationScreen()),
+    );
+
+    if (!mounted) return;
+
+    // Sirf successful completion par status update karo
+    if (result == true) {
+      _updateVerificationStatus();
+    }
+  }
+
+  // ============================================
+  // DRIVER VERIFICATION STATUS SCREEN
+  // ============================================
+
+  Future<void> _openVerificationStatus() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (statusContext) {
+          return DriverVerificationStatusScreen(
+            isVerified: _isDriverVerified,
+
+            // Status screen mein bhi verification CTA chalega
+            onCompleteVerificationTap: () async {
+              if (_isDriverVerified) return;
+
+              // Status screen se verification form kholo
+              final bool? result = await Navigator.push<bool>(
+                statusContext,
+                MaterialPageRoute(
+                  builder: (context) => const DriverVerificationScreen(),
+                ),
+              );
+
+              if (!mounted || result != true) return;
+
+              // Profile aur Driver Home update karo
+              _updateVerificationStatus();
+
+              // Purani status screen close karo
+              // Updated Profile screen show hogi
+              if (statusContext.mounted) {
+                Navigator.pop(statusContext);
+              }
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  // ============================================
+  // DRIVER ELIGIBILITY CARD BUTTON
+  // ============================================
+
+  void _handleEligibilityTap() {
+    if (!_isDriverVerified) {
+      // Incomplete ho to verification form kholo
+      _completeVerification();
+    } else {
+      // Complete ho to verification status show karo
+      _openVerificationStatus();
+    }
+  }
+
+  // ============================================
+  // REUSABLE PROFILE MENU CARD
+  // ============================================
+
   Widget buildMenuCard({
     required String title,
     required String subInfo,
@@ -44,64 +178,76 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  // Rider aur Driver dono ke liye summary card
-  Widget buildSummaryCard(bool isDriver) {
+  // ============================================
+  // RIDER SUMMARY CARD
+  // ============================================
+
+  Widget buildRiderSummaryCard() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFDDD8D1)),
+        border: Border.all(color: AppColors.border),
       ),
-
-      child: Column(
+      child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isDriver ? 'Driver Eligibility' : 'Profile Completion',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            'Profile Completion',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: AppColors.black,
+            ),
           ),
 
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
 
           Text(
-            isDriver ? 'Verification Required' : 'Complete Your Profile',
-            style: const TextStyle(
+            'Complete Your Profile',
+            style: TextStyle(
               fontSize: 14,
-              color: Color(0xFFE86A2A),
+              color: AppColors.orange,
               fontWeight: FontWeight.w600,
             ),
           ),
 
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
 
           Text(
-            isDriver
-                ? 'Complete driver verification to publish rides.'
-                : 'Add missing personal information to complete your profile.',
-            style: const TextStyle(fontSize: 12, color: Color(0xFF6F6B66)),
+            'Add missing personal information '
+            'to complete your profile.',
+            style: TextStyle(fontSize: 12, color: AppColors.grey),
           ),
         ],
       ),
     );
   }
 
+  // ============================================
+  // MAIN PROFILE SCREEN
+  // ============================================
+
   @override
   Widget build(BuildContext context) {
-    // Mode ke mutabiq decide hoga kaunse cards show honge
-    final bool isDriver = mode == HumRahMode.driver;
+    // Rider aur Driver ke liye same ProfileScreen
+    final bool isDriver = widget.mode == HumRahMode.driver;
 
     return Scaffold(
       backgroundColor: AppColors.cream,
+
+      // ============================================
+      // STICKY SWITCH MODE BUTTON
+      // ============================================
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: ElevatedButton.icon(
             onPressed: () {
-              // Filhal mode switch ka click test kar rahe hain
+              // Mode switching baad mein connect hoga
               debugPrint('Switch Mode clicked');
             },
 
@@ -120,17 +266,22 @@ class ProfileScreen extends StatelessWidget {
               backgroundColor: AppColors.orange,
               foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 52),
+              elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
-              elevation: 0,
             ),
           ),
         ),
       ),
+
+      // ============================================
+      // MAIN CONTENT
+      // ============================================
       body: SafeArea(
         child: Column(
           children: [
+            // EXISTING HUMRAH HEADER
             HumRahTopBar(
               showBackButton: true,
               safetyIconOnly: true,
@@ -154,64 +305,78 @@ class ProfileScreen extends StatelessWidget {
 
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-
                   children: [
+                    // ====================================
+                    // PROFILE TITLE
+                    // ====================================
+
                     const Text(
                       'Profile',
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
+                        color: AppColors.black,
                       ),
                     ),
 
                     const SizedBox(height: 20),
 
-                    // COMMON - dono modes mein same header
+                    // ====================================
+                    // COMMON PROFILE HEADER
+                    // ====================================
                     Profileheadercard(
-                      userName: userName,
-                      userEmail: userEmail,
-                      mode: mode,
+                      userName: widget.userName,
+                      userEmail: widget.userEmail,
+                      mode: widget.mode,
                     ),
 
                     const SizedBox(height: 16),
 
-                    // Sirf Driver Mode mein eligibility card show hoga
+                    // ====================================
+                    // DRIVER ELIGIBILITY
+                    // ====================================
                     if (isDriver)
                       DriverEligibilityCard(
-                        isVerified: false, // Abhi testing value
-                        onViewVerification: () {
-                          debugPrint('Open Driver Verification');
-                        },
-                      ),
+                        // Latest verification status
+                        isVerified: _isDriverVerified,
+
+                        // Sirf existing card ka CTA use hoga
+                        // Duplicate button nahi banayenge
+                        onViewVerification: _handleEligibilityTap,
+                      )
+                    else
+                      buildRiderSummaryCard(),
 
                     const SizedBox(height: 24),
 
+                    // ====================================
+                    // ACCOUNT SETTINGS
+                    // ====================================
                     const Text(
                       'Account settings',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
+                        color: AppColors.black,
                       ),
                     ),
 
                     const SizedBox(height: 12),
 
-                    // ==================================
-                    // COMMON CARDS
-                    // Rider aur Driver dono mein visible
-                    // ==================================
+                    // ====================================
+                    // COMMON PROFILE CARDS
+                    // ====================================
                     buildMenuCard(
                       title: 'Personal Information',
                       subInfo: 'Full legal name and gender',
                       icon: Icons.person_outline,
                       onTap: () {
-                        // Profile se common Personal Information screen open karo
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (context) => PersonalInformationScreen(
-                              fullName: userName,
-                              gender: null, // Temporary, baad mein shared data se aayega
+                              fullName: widget.userName,
+                              gender: null,
                             ),
                           ),
                         );
@@ -223,12 +388,11 @@ class ProfileScreen extends StatelessWidget {
                       subInfo: 'Email, phone and emergency contacts',
                       icon: Icons.contact_phone_outlined,
                       onTap: () {
-                        // Common contact screen open karo
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (context) => ContactInformationScreen(
-                              email: userEmail,
+                              email: widget.userEmail,
                               phoneNumber: null,
                               isEmailVerified: false,
                               emergencyContactsCount: 0,
@@ -239,46 +403,80 @@ class ProfileScreen extends StatelessWidget {
                       },
                     ),
 
-                    // ==================================
-                    // DRIVER-SPECIFIC CARDS
-                    // Sirf Driver Mode mein visible
-                    // ==================================
+                    // ====================================
+                    // DRIVER SPECIFIC CARDS
+                    // ====================================
                     if (isDriver) ...[
                       buildMenuCard(
                         title: 'Driver Verification',
                         subInfo: 'Identity and verification status',
                         icon: Icons.verified_user_outlined,
+                        onTap: _openVerificationStatus,
                       ),
 
                       buildMenuCard(
                         title: 'My Vehicles',
                         subInfo: 'Registered vehicles and management',
                         icon: Icons.directions_car_outlined,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const MyVehiclesScreen(),
+                            ),
+                          );
+                        },
                       ),
 
                       buildMenuCard(
                         title: 'Documents & Licenses',
                         subInfo: 'CNIC, license and vehicle documents',
                         icon: Icons.description_outlined,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const DriverDocumentsScreen(),
+                            ),
+                          );
+                        },
                       ),
 
                       buildMenuCard(
                         title: 'Driving Preferences',
-                        subInfo: 'Manage your driving preferences',
-                        icon: Icons.tune,
+                        subInfo: 'Detour and luggage preferences',
+                        icon: Icons.tune_outlined,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const DrivingPreferencesScreen(),
+                            ),
+                          );
+                        },
                       ),
 
                       buildMenuCard(
                         title: 'Driver Activity & Ratings',
-                        subInfo: 'Completed rides, reviews and history',
+                        subInfo: 'Completed rides and rider feedback',
                         icon: Icons.star_outline,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const DriverActivityRatingsScreen(),
+                            ),
+                          );
+                        },
                       ),
                     ],
 
-                    // ==================================
-                    // RIDER-SPECIFIC CARDS
-                    // Sirf Rider Mode mein visible
-                    // ==================================
+                    // ====================================
+                    // RIDER SPECIFIC CARDS
+                    // ====================================
                     if (!isDriver) ...[
                       buildMenuCard(
                         title: 'Rider Preferences',
@@ -293,14 +491,26 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ],
 
-                    // ==================================
-                    // COMMON SAFETY CARD
-                    // Dono modes ke liye
-                    // ==================================
+                    // ====================================
+                    // COMMON SAFETY & SECURITY
+                    // ====================================
                     buildMenuCard(
                       title: 'Safety & Security',
                       subInfo: 'Account security and safety settings',
                       icon: Icons.shield_outlined,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => SafetySecurityScreen(
+                              email: widget.userEmail,
+                              isEmailVerified: false,
+                              phoneNumber: null,
+                              isPhoneVerified: false,
+                            ),
+                          ),
+                        );
+                      },
                     ),
 
                     const SizedBox(height: 16),

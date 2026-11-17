@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/Screens/Driver/driverhome.dart';
 
 import '../../theme/app_colors.dart';
 import '../../widgets/app_button.dart';
@@ -120,9 +121,7 @@ class _ChooseModeScreenState extends State<ChooseModeScreen> {
     if (selectedMode == 'Driver') {
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (context) => const DriverVerificationScreen(),
-        ),
+        MaterialPageRoute(builder: (context) => const DriverHomeScreen()),
       );
     }
   }

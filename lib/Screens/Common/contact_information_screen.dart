@@ -36,15 +36,39 @@ class ContactInformationScreen extends StatefulWidget {
 
 class _ContactInformationScreenState extends State<ContactInformationScreen> {
   late List<Map<String, dynamic>> _emergencyContacts;
-
+  late String? _phoneNumber;
+  late bool _isPhoneVerified;
   @override
   void initState() {
     super.initState();
+    // Parent se initial phone information lo
+    _phoneNumber = widget.phoneNumber;
 
+    // Abhi parent se phone verification flag nahi aa raha
+    _isPhoneVerified = false;
     // Parent ki list ki copy rakho
     _emergencyContacts = widget.initialEmergencyContacts
         .map((c) => Map<String, dynamic>.from(c))
         .toList();
+  }
+
+  Future<void> _openPhoneScreen() async {
+    final result = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            AddChangePhoneScreen(currentPhoneNumber: _phoneNumber),
+      ),
+    );
+
+    // Cancel hone par result null hoga
+    if (!mounted || result == null) return;
+
+    setState(() {
+      // Phone aur verified status update karo
+      _phoneNumber = result['phoneNumber'] as String?;
+      _isPhoneVerified = result['isPhoneVerified'] == true;
+    });
   }
 
   void _openEmergencyContacts() {
@@ -151,17 +175,13 @@ class _ContactInformationScreenState extends State<ContactInformationScreen> {
                     // PHONE
                     ContactActionTile(
                       title: 'Phone number',
-                      subtitle: phoneSubtitle,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => AddChangePhoneScreen(
-                              currentPhoneNumber: widget.phoneNumber,
-                            ),
-                          ),
-                        );
-                      },
+
+                      subtitle: _phoneNumber == null
+                          ? 'Not added · Add phone number'
+                          : '$_phoneNumber · '
+                                '${_isPhoneVerified ? "Verified (offline)" : "Not verified"}',
+
+                      onTap: _openPhoneScreen,
                     ),
 
                     const SizedBox(height: 15),

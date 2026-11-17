@@ -9,14 +9,14 @@ class AppImageUploadField extends StatelessWidget {
   final String title;
   final XFile? image;
   final VoidCallback onTap;
-  final bool required;
-
+  // Field mandatory hai ya optional
+  final bool isRequired;
   const AppImageUploadField({
     super.key,
     required this.title,
     required this.image,
     required this.onTap,
-    this.required = true,
+    this.isRequired = true,
   });
 
   @override
@@ -25,7 +25,7 @@ class AppImageUploadField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          required ? '$title *' : '$title (optional)',
+          isRequired ? '$title *' : '$title (optional)',
           style: const TextStyle(
             fontSize: 13,
             color: AppColors.grey,

@@ -55,24 +55,19 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
   }
 
   // Verification link button ka function
-  void _sendVerificationLink() {
-    // Pehle form validate karo
+  void _saveEmail() {
+    // Email format aur duplicate email check karo
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
     final newEmail = _emailController.text.trim();
 
-    // Abhi backend connect nahi hai
-    // Isliye actual verification email send nahi hogi
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Valid email: $newEmail. Verification sending is not connected yet.',
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    // Offline FYP validation successful
+    Navigator.pop(context, <String, dynamic>{
+      'email': newEmail,
+      'isEmailVerified': true,
+    });
   }
 
   // Reusable input decoration
@@ -386,7 +381,7 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
                 height: 54,
 
                 child: ElevatedButton(
-                  onPressed: _sendVerificationLink,
+                  onPressed: _saveEmail,
 
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.orange,
@@ -399,7 +394,7 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
                   ),
 
                   child: const Text(
-                    'Send Verification Link',
+                    'Save Email',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
