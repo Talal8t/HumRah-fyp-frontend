@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import 'package:fyp/theme/app_colors.dart';
+import '../theme/app_colors.dart';
 
 class AppImageUploadField extends StatelessWidget {
   final String title;
