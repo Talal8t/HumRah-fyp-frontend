@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -5,159 +6,347 @@ import 'package:latlong2/latlong.dart';
 import 'package:fyp/models/stopover.dart';
 import 'package:fyp/theme/app_colors.dart';
 
-class RouteMap extends StatelessWidget {
+class RouteMap extends StatefulWidget {
   final LatLng? pickupPoint;
   final LatLng? destinationPoint;
-  final LatLng? selectedPoint;
 
   final List<Stopover> stopovers;
 
-  final ValueChanged<LatLng>? onMapTap;
+  // Sirf sample ya backend tracking position parent se aayegi.
+  final LatLng? vehiclePoint;
+
+  // Calculated routing geometry
+  final List<LatLng> routePoints;
+
   final VoidCallback? onExpand;
 
   const RouteMap({
     super.key,
-    this.pickupPoint,
-    this.destinationPoint,
-    this.selectedPoint,
-    this.stopovers = const [],
-    this.onMapTap,
+    required this.pickupPoint,
+    required this.destinationPoint,
+    required this.stopovers,
+    this.routePoints = const [],
+    this.vehiclePoint,
     this.onExpand,
   });
 
   @override
-  Widget build(BuildContext context) {
-    // Choose initial map center
-    final LatLng mapCenter =
-        selectedPoint ??
-        pickupPoint ??
-        (stopovers.isNotEmpty ? stopovers.first.point : null) ??
-        destinationPoint ??
-        const LatLng(33.5651, 73.0479);
+  State<RouteMap> createState() => _RouteMapState();
+}
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+class _RouteMapState extends State<RouteMap> {
+  final MapController _mapController = MapController();
 
-      child: Stack(
-        children: [
-          FlutterMap(
-            options: MapOptions(
-              initialCenter: mapCenter,
-              initialZoom: 13,
-              minZoom: 3,
-              maxZoom: 19,
+  bool _mapReady = false;
 
-              // Receive coordinates when user taps map
-              onTap: onMapTap == null
-                  ? null
-                  : (tapPosition, point) {
-                      onMapTap!(point);
-                    },
+  static const LatLng _defaultCenter = LatLng(33.5651, 73.0479);
+
+  static const String _osmAppId = String.fromEnvironment(
+    'OSM_APP_ID',
+    defaultValue: 'com.example.fyp',
+  );
+
+  // ========================================
+  // ALL POINTS THAT MAP SHOULD DISPLAY
+  // ========================================
+
+  List<LatLng> get _visiblePoints {
+    // Actual road geometry mil rahi ho
+    // to us route ki boundaries fit karo
+    if (widget.routePoints.length >= 2) {
+      return widget.routePoints;
+    }
+
+    return [
+      if (widget.pickupPoint != null) widget.pickupPoint!,
+
+      for (final stop in widget.stopovers) stop.point,
+
+      if (widget.destinationPoint != null) widget.destinationPoint!,
+    ];
+  }
+
+  // ========================================
+  // FIT MAP TO ROUTE
+  // ========================================
+
+  void _fitMap() {
+    if (!_mapReady) return;
+
+    final points = _visiblePoints;
+
+    if (points.isEmpty) return;
+
+    if (points.length == 1) {
+      _mapController.move(points.first, 14);
+      return;
+    }
+
+    _mapController.fitCamera(
+      CameraFit.coordinates(
+        coordinates: points,
+        padding: const EdgeInsets.all(40),
+        maxZoom: 15,
+      ),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant RouteMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    final changed =
+        widget.pickupPoint != oldWidget.pickupPoint ||
+        widget.destinationPoint != oldWidget.destinationPoint ||
+        !listEquals(widget.routePoints, oldWidget.routePoints) ||
+        !listEquals(widget.stopovers, oldWidget.stopovers);
+
+    if (changed) {
+      // Build complete hone ke baad camera update karo
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _fitMap();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+
+  // ========================================
+  // PICKUP / DESTINATION MARKER
+  // ========================================
+
+  Marker _buildPin({
+    required LatLng point,
+    required Color color,
+    required String label,
+  }) {
+    return Marker(
+      point: point,
+      width: 48,
+      height: 48,
+
+      child: Tooltip(
+        message: label,
+
+        child: Icon(Icons.location_pin, color: color, size: 45),
+      ),
+    );
+  }
+
+  // ========================================
+  // ALL MARKERS
+  // ========================================
+
+  List<Marker> _buildMarkers() {
+    return [
+      if (widget.vehiclePoint != null)
+        Marker(
+          point: widget.vehiclePoint!,
+          width: 44,
+          height: 44,
+          child: const Tooltip(
+            message: 'Vehicle position',
+            child: CircleAvatar(
+              backgroundColor: AppColors.orange,
+              child: Icon(Icons.directions_car, color: Colors.white),
             ),
-
-            children: [
-              // REAL OPENSTREETMAP TILES
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-
-                // Replace with your real Android applicationId
-                userAgentPackageName: 'com.example.fyp',
-              ),
-
-              // ALL MARKERS
-              MarkerLayer(
-                markers: [
-                  // PICKUP: GREEN
-                  if (pickupPoint != null)
-                    Marker(
-                      point: pickupPoint!,
-                      width: 42,
-                      height: 42,
-                      child: const Icon(
-                        Icons.location_on,
-                        size: 38,
-                        color: Colors.green,
-                      ),
-                    ),
-
-                  // DESTINATION: ORANGE
-                  if (destinationPoint != null)
-                    Marker(
-                      point: destinationPoint!,
-                      width: 42,
-                      height: 42,
-                      child: const Icon(
-                        Icons.location_on,
-                        size: 38,
-                        color: AppColors.orange,
-                      ),
-                    ),
-
-                  // MULTIPLE STOPS: NUMBERED MARKERS
-                  for (int i = 0; i < stopovers.length; i++)
-                    Marker(
-                      point: stopovers[i].point,
-                      width: 34,
-                      height: 34,
-
-                      child: Container(
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.deepPurple,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                        ),
-                        child: Text(
-                          '${i + 1}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                  // CURRENTLY SELECTED STOPOVER
-                  if (selectedPoint != null)
-                    Marker(
-                      point: selectedPoint!,
-                      width: 46,
-                      height: 46,
-                      child: const Icon(
-                        Icons.add_location_alt,
-                        size: 42,
-                        color: AppColors.orange,
-                      ),
-                    ),
-                ],
-              ),
-
-              // OSM attribution
-              const RichAttributionWidget(
-                attributions: [
-                  TextSourceAttribution('OpenStreetMap contributors'),
-                ],
-              ),
-            ],
           ),
+        ),
+      // Pickup marker
+      if (widget.pickupPoint != null)
+        _buildPin(
+          point: widget.pickupPoint!,
+          color: Colors.green,
+          label: 'Pickup',
+        ),
 
-          // EXPAND MAP BUTTON
-          if (onExpand != null)
-            Positioned(
-              top: 10,
-              right: 10,
-              child: Material(
-                color: Colors.white,
-                elevation: 2,
-                borderRadius: BorderRadius.circular(12),
+      // Numbered stopover markers
+      for (int i = 0; i < widget.stopovers.length; i++)
+        Marker(
+          point: widget.stopovers[i].point,
+          width: 42,
+          height: 42,
 
-                child: IconButton(
-                  tooltip: 'Expand map',
-                  icon: const Icon(Icons.open_in_full),
-                  onPressed: onExpand,
+          child: Tooltip(
+            message: widget.stopovers[i].name,
+
+            child: CircleAvatar(
+              radius: 17,
+              backgroundColor: Colors.deepPurple,
+
+              child: Text(
+                '${i + 1}',
+
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
+          ),
+        ),
+
+      // Destination marker
+      if (widget.destinationPoint != null)
+        _buildPin(
+          point: widget.destinationPoint!,
+          color: AppColors.orange,
+          label: 'Destination',
+        ),
+    ];
+  }
+
+  // ========================================
+  // ZOOM CONTROLS
+  // ========================================
+
+  void _changeZoom(double delta) {
+    if (!_mapReady) return;
+
+    final camera = _mapController.camera;
+
+    final nextZoom = (camera.zoom + delta).clamp(3.0, 18.0).toDouble();
+
+    _mapController.move(camera.center, nextZoom);
+  }
+
+  Widget _controlButton({
+    required IconData icon,
+    required VoidCallback onPressed,
+    required String tooltip,
+  }) {
+    return Material(
+      color: Colors.white,
+      elevation: 2,
+      borderRadius: BorderRadius.circular(10),
+
+      child: IconButton(
+        tooltip: tooltip,
+        icon: Icon(icon, size: 21),
+        color: AppColors.orange,
+        onPressed: onPressed,
+      ),
+    );
+  }
+
+  // ========================================
+  // MAP UI
+  // ========================================
+
+  @override
+  Widget build(BuildContext context) {
+    final points = _visiblePoints;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: FlutterMap(
+              mapController: _mapController,
+
+              options: MapOptions(
+                initialCenter: points.isNotEmpty
+                    ? points.first
+                    : _defaultCenter,
+
+                initialZoom: 13,
+
+                initialCameraFit: points.length >= 2
+                    ? CameraFit.coordinates(
+                        coordinates: points,
+                        padding: const EdgeInsets.all(40),
+                        maxZoom: 15,
+                      )
+                    : null,
+
+                onMapReady: () {
+                  _mapReady = true;
+                },
+              ),
+
+              children: [
+                // Online OSM map
+                TileLayer(
+                  urlTemplate:
+                      'https://tile.openstreetmap.org/'
+                      '{z}/{x}/{y}.png',
+
+                  userAgentPackageName: _osmAppId,
+                ),
+
+                // IMPORTANT:
+                // Sirf real road geometry draw karo
+                // Pickup se destination straight line nahi
+                if (widget.routePoints.length >= 2)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: widget.routePoints,
+                        strokeWidth: 5,
+                        color: AppColors.orange,
+                      ),
+                    ],
+                  ),
+
+                // Pickup / destination / stops
+                MarkerLayer(markers: _buildMarkers()),
+
+                RichAttributionWidget(
+                  attributions: [
+                    TextSourceAttribution('OpenStreetMap contributors'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // Zoom, fit route, fullscreen
+          Positioned(
+            top: 10,
+            right: 10,
+
+            child: Column(
+              children: [
+                _controlButton(
+                  icon: Icons.add,
+                  tooltip: 'Zoom in',
+                  onPressed: () => _changeZoom(1),
+                ),
+
+                const SizedBox(height: 8),
+
+                _controlButton(
+                  icon: Icons.remove,
+                  tooltip: 'Zoom out',
+                  onPressed: () => _changeZoom(-1),
+                ),
+
+                const SizedBox(height: 8),
+
+                _controlButton(
+                  icon: Icons.center_focus_strong,
+                  tooltip: 'Fit route',
+                  onPressed: _fitMap,
+                ),
+
+                if (widget.onExpand != null) ...[
+                  const SizedBox(height: 8),
+
+                  _controlButton(
+                    icon: Icons.fullscreen,
+                    tooltip: 'Expand map',
+                    onPressed: widget.onExpand!,
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );

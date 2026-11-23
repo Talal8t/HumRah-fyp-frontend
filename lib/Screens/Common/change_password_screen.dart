@@ -1,3 +1,4 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/topbar.dart';
@@ -97,7 +98,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     // Isliye actual password change nahi karna
     // Password console mein print bhi nahi karna
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      HumrahSnackBar(
+        source: 'change_password_screen.dart:102',
         content: Text(
           'Password validation successful. '
           'Actual password update requires backend integration.',
@@ -188,7 +190,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
               onSafetyTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  HumrahSnackBar(
+                    source: 'change_password_screen.dart:194',
                     content: Text('Safety tools will be connected later'),
                   ),
                 );

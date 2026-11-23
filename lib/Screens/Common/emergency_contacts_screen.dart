@@ -1,3 +1,5 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
+import 'package:fyp/services/humrah_api.dart';
 import 'package:flutter/material.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/topbar.dart';
@@ -26,43 +28,61 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
   // No model class: simple list of Maps
   late List<Map<String, dynamic>> _contacts;
 
+  static const _path = '/api/profile/emergency-contacts';
+  bool _busy = false;
+  bool _loaded = false;
+
   @override
   void initState() {
     super.initState();
-
-    // Existing contacts ki copy banao
-    // Maximum 3 entries allow karo
-    _contacts = widget.initialContacts
-        .take(3)
-        .map(
-          (contact) => <String, dynamic>{
-            'name': contact['name']?.toString() ?? '',
-            'phone': contact['phone']?.toString() ?? '',
-            'relationship': contact['relationship']?.toString() ?? 'Other',
-            'isPrimary': contact['isPrimary'] == true,
-          },
-        )
-        .where(
-          (contact) =>
-              (contact['name'] as String).trim().isNotEmpty &&
-              (contact['phone'] as String).trim().isNotEmpty,
-        )
-        .toList();
-
-    // Agar contacts hain to exactly one primary rakho
-    if (_contacts.isNotEmpty) {
-      final primaryIndex = _contacts.indexWhere(
-        (contact) => contact['isPrimary'] == true,
-      );
-
-      _markPrimary(primaryIndex < 0 ? 0 : primaryIndex);
-    }
+    _contacts = [];
+    _runContactAction();
   }
 
-  // Exactly one contact ko primary mark karo
-  void _markPrimary(int index) {
-    for (int i = 0; i < _contacts.length; i++) {
-      _contacts[i]['isPrimary'] = i == index;
+  Future<void> _runContactAction([Future<void> Function()? change]) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      Object? changeError;
+      try {
+        if (change != null) await change();
+      } catch (error) {
+        changeError = error;
+      }
+      // Server se dobara list lo taake primary aur IDs sahi dikhain.
+      final data = await HumrahApi.instance.request('GET', _path) as List;
+      if (!mounted) return;
+      setState(() {
+        _loaded = true;
+        _contacts = [
+          for (final contact in data.cast<Map<String, dynamic>>())
+            {
+              'id': contact['contactId'],
+              'name': contact['contactName'] ?? '',
+              'phone': contact['phoneNumber'] ?? '',
+              'relationship': contact['relationship'] ?? '',
+              'isPrimary': contact['isPrimary'] == true,
+            },
+        ];
+      });
+      _notifyParent();
+      if (changeError != null) {
+        _showMessage(
+          changeError is ApiException
+              ? changeError.message
+              : 'Unable to update emergency contacts.',
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        _showMessage(
+          error is ApiException
+              ? error.message
+              : 'Unable to update emergency contacts.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -74,12 +94,17 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      HumrahSnackBar(
+        source: 'emergency_contacts_screen.dart:99',
+        content: Text(message),
+      ),
+    );
   }
 
   // ADD aur EDIT dono same form open karenge
   Future<void> _openContactForm({int? editIndex}) async {
+    if (_busy) return;
     if (editIndex == null && _contacts.length >= 3) {
       _showMessage('Maximum 3 emergency contacts allowed');
       return;
@@ -109,60 +134,35 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
     // Cancel hua to result null hoga
     if (!mounted || result == null) return;
 
-    // Extra safety check
-    if (editIndex == null && _contacts.length >= 3) return;
-
-    setState(() {
-      if (editIndex == null) {
-        // Naya contact add karo
-        _contacts.add(Map<String, dynamic>.from(result));
-
-        final newIndex = _contacts.length - 1;
-
-        // First contact ya explicitly selected primary
-        if (_contacts.length == 1 || result['isPrimary'] == true) {
-          _markPrimary(newIndex);
-        }
-      } else {
-        // Existing contact edit karo
-        final wasPrimary = _contacts[editIndex]['isPrimary'] == true;
-
-        _contacts[editIndex] = Map<String, dynamic>.from(result);
-
-        if (result['isPrimary'] == true) {
-          _markPrimary(editIndex);
-        } else if (wasPrimary) {
-          // Primary unselect karne par doosra primary choose karo
-          if (_contacts.length == 1) {
-            _markPrimary(editIndex);
-          } else {
-            _markPrimary(editIndex == 0 ? 1 : 0);
-          }
-        }
-      }
-
-      // Agar kisi wajah se primary missing hai, first ko set karo
-      if (_contacts.isNotEmpty &&
-          !_contacts.any((c) => c['isPrimary'] == true)) {
-        _markPrimary(0);
+    final id = editIndex == null ? null : _contacts[editIndex]['id'];
+    await _runContactAction(() async {
+      final response = await HumrahApi.instance.request(
+        id == null ? 'POST' : 'PUT',
+        id == null ? _path : '$_path/$id',
+        body: {
+          'contactName': result['name'],
+          'phoneNumber': result['phone'],
+          'relationship': result['relationship'],
+        },
+      );
+      final savedId = id ?? (response as Map)['contactId'];
+      if (result['isPrimary'] == true) {
+        await HumrahApi.instance.request('PATCH', '$_path/$savedId/primary');
       }
     });
-
-    _notifyParent();
   }
 
-  // Contact ko primary banane ka action
   void _setPrimary(int index) {
-    setState(() {
-      _markPrimary(index);
+    final id = _contacts[index]['id'];
+    _runContactAction(() async {
+      await HumrahApi.instance.request('PATCH', '$_path/$id/primary');
     });
-
-    _notifyParent();
-    _showMessage('Primary contact updated');
   }
 
   // Delete contact with confirmation
   Future<void> _deleteContact(int index) async {
+    if (_busy) return;
+    final id = _contacts[index]['id'];
     // Minimum 1 contact mandatory hai
     if (_contacts.length <= 1) {
       _showMessage('At least one emergency contact is required');
@@ -194,19 +194,9 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
     );
 
     if (!mounted || confirm != true) return;
-
-    setState(() {
-      final wasPrimary = _contacts[index]['isPrimary'] == true;
-
-      _contacts.removeAt(index);
-
-      // Primary delete ho to remaining first primary banega
-      if (wasPrimary || !_contacts.any((c) => c['isPrimary'] == true)) {
-        _markPrimary(0);
-      }
+    await _runContactAction(() async {
+      await HumrahApi.instance.request('DELETE', '$_path/$id');
     });
-
-    _notifyParent();
   }
 
   // Figma ke Manage saved contacts button ka action
@@ -390,7 +380,14 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(color: AppColors.border),
                       ),
-                      child: _contacts.isEmpty
+                      child: !_loaded
+                          ? (_busy
+                                ? const Text('Loading emergency contacts…')
+                                : TextButton(
+                                    onPressed: () => _runContactAction(),
+                                    child: const Text('Retry loading contacts'),
+                                  ))
+                          : _contacts.isEmpty
                           ? const Text(
                               'No contacts added. Add your first emergency contact.',
                               style: TextStyle(

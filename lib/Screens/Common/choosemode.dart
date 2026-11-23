@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/Screens/Rider/riderhome.dart';
 import 'package:fyp/Screens/Driver/driverhome.dart';
 
 import '../../theme/app_colors.dart';
 import '../../widgets/app_button.dart';
-
-import 'package:fyp/Screens/Driver/driververification.dart';
 
 class ChooseModeScreen extends StatefulWidget {
   const ChooseModeScreen({super.key});
@@ -114,14 +113,17 @@ class _ChooseModeScreenState extends State<ChooseModeScreen> {
   // Continue button action
   void continueWithMode() {
     if (selectedMode == 'Rider') {
-      ScaffoldMessenger.of(
+      Navigator.pushAndRemoveUntil(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Next Screen: Rider Home')));
+        MaterialPageRoute(builder: (_) => const RiderHomeScreen()),
+        (_) => false,
+      );
     }
     if (selectedMode == 'Driver') {
-      Navigator.push(
+      Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => const DriverHomeScreen()),
+        MaterialPageRoute(builder: (_) => const DriverHomeScreen()),
+        (_) => false,
       );
     }
   }

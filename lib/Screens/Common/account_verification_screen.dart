@@ -1,3 +1,4 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
 import 'package:flutter/material.dart';
 
 import 'package:fyp/theme/app_colors.dart';
@@ -84,7 +85,8 @@ class AccountVerificationScreen extends StatelessWidget {
 
               onSafetyTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  HumrahSnackBar(
+                    source: 'account_verification_screen.dart:89',
                     content: Text('Safety tools will be connected later'),
                   ),
                 );

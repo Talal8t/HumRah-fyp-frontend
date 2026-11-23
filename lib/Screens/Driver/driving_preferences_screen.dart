@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/services/humrah_api.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/topbar.dart';
 
@@ -13,29 +14,45 @@ class DrivingPreferencesScreen extends StatefulWidget {
 }
 
 class _DrivingPreferencesScreenState extends State<DrivingPreferencesScreen> {
-  // Filhal preferences current screen ki memory mein hain
-  Map<String, dynamic>? _preferences;
+  static const _path = '/api/profile/driver/preferences';
+  List<Map<String, dynamic>> _preferences = [];
+  bool _loading = true;
+  String? _error;
 
-  // Check karo preferences add hui hain ya nahi
-  bool get _hasPreferences => _preferences != null;
+  bool get _hasPreferences =>
+      _preferences.any((item) => item['booleanValue'] != null);
 
-  // Add/Edit screen open karo
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final data = await HumrahApi.instance.request('GET', _path) as List;
+      if (!mounted) return;
+      setState(() => _preferences = data.cast<Map<String, dynamic>>());
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Future<void> _openEditScreen() async {
-    final result = await Navigator.push<Map<String, dynamic>>(
+    final saved = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (context) =>
+        builder: (_) =>
             EditDrivingPreferencesScreen(initialPreferences: _preferences),
       ),
     );
-
-    // User ne back kiya to koi change nahi hoga
-    if (!mounted || result == null) return;
-
-    setState(() {
-      // Save ki hui preferences display karo
-      _preferences = result;
-    });
+    if (mounted && saved == true) await _load();
   }
 
   // Read-only details display karne ka generic function
@@ -69,14 +86,6 @@ class _DrivingPreferencesScreenState extends State<DrivingPreferencesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Selected values read karo
-    final int detour = _preferences?['detourToleranceKm'] as int? ?? 3;
-
-    final bool smallBags = _preferences?['smallBagsAllowed'] as bool? ?? true;
-
-    final bool quietRide =
-        _preferences?['quietRidePreferred'] as bool? ?? false;
-
     return Scaffold(
       backgroundColor: AppColors.cream,
 
@@ -116,7 +125,14 @@ class _DrivingPreferencesScreenState extends State<DrivingPreferencesScreen> {
                     const SizedBox(height: 15),
 
                     // EMPTY STATE: FIGMA KE MUTABIQ
-                    if (!_hasPreferences)
+                    if (_loading)
+                      const Center(child: CircularProgressIndicator())
+                    else if (_error != null)
+                      TextButton(
+                        onPressed: _load,
+                        child: Text('$_error\nRetry'),
+                      )
+                    else if (!_hasPreferences)
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(16),
@@ -140,8 +156,7 @@ class _DrivingPreferencesScreenState extends State<DrivingPreferencesScreen> {
                             ),
                             SizedBox(height: 12),
                             Text(
-                              'You can set detour tolerance and '
-                              'luggage preferences later.',
+                              'You can set your music and pet preferences here.',
                               style: TextStyle(
                                 color: AppColors.grey,
                                 fontSize: 12,
@@ -163,24 +178,15 @@ class _DrivingPreferencesScreenState extends State<DrivingPreferencesScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _detail(
-                              'Detour tolerance',
-                              detour == 0 ? 'No detour' : 'Up to $detour km',
-                            ),
-                            const Divider(color: AppColors.border),
-                            const SizedBox(height: 8),
-                            _detail(
-                              'Luggage allowance',
-                              smallBags ? 'Small bags allowed' : 'No luggage',
-                            ),
-                            const Divider(color: AppColors.border),
-                            const SizedBox(height: 8),
-                            _detail(
-                              'Additional preferences',
-                              quietRide
-                                  ? 'Quiet ride preferred'
-                                  : 'No preference',
-                            ),
+                            for (final preference in _preferences)
+                              _detail(
+                                driverPreferenceLabel(preference),
+                                switch (preference['booleanValue']) {
+                                  true => 'Allowed',
+                                  false => 'Not allowed',
+                                  _ => 'No preference',
+                                },
+                              ),
                           ],
                         ),
                       ),
@@ -238,7 +244,9 @@ class _DrivingPreferencesScreenState extends State<DrivingPreferencesScreen> {
             height: 54,
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: _openEditScreen,
+              onPressed: _loading || _error != null || _preferences.isEmpty
+                  ? null
+                  : _openEditScreen,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.orange,
                 foregroundColor: Colors.white,

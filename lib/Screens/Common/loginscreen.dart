@@ -1,3 +1,5 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
+import 'package:fyp/services/humrah_api.dart';
 import 'package:flutter/material.dart';
 import 'package:fyp/Screens/Common/selectregistration.dart';
 import 'package:fyp/theme/app_colors.dart';
@@ -22,22 +24,49 @@ class _LoginscreenState extends State<Loginscreen> {
   TextEditingController emailController = TextEditingController();
   TextEditingController phoneController = TextEditingController();
   Future<void> startLogin() async {
-    setState(() {
-      isLoggingIn = true;
-    });
+    if (isLoggingIn) return;
+    final identifier = (isPhone ? phoneController.text : emailController.text)
+        .trim();
+    if (identifier.isEmpty || passwordController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        HumrahSnackBar(
+          source: 'loginscreen.dart:33',
+          content: Text('Enter your email or phone and password.'),
+        ),
+      );
+      return;
+    }
+    setState(() => isLoggingIn = true);
+    try {
+      await HumrahApi.instance.login(identifier, passwordController.text);
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const DriverHomeScreen()),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        HumrahSnackBar(
+          source: 'loginscreen.dart:51',
+          content: Text(
+            error is ApiException
+                ? error.message
+                : 'Unable to connect. Please try again.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => isLoggingIn = false);
+    }
+  }
 
-    // Temporary delay to demonstrate loading
-    await Future.delayed(const Duration(seconds: 2));
-
-    if (!mounted) return;
-
-    setState(() {
-      isLoggingIn = false;
-    });
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const DriverHomeScreen()),
-    );
+  @override
+  void dispose() {
+    passwordController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    super.dispose();
   }
 
   Widget buildOption(String title, bool selected, bool phone) {

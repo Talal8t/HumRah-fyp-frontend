@@ -1,3 +1,5 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -35,8 +37,12 @@ class _DriverDocumentPhotoScreenState extends State<DriverDocumentPhotoScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      HumrahSnackBar(
+        source: 'driver_document_photo_screen.dart:42',
+        content: Text(message),
+      ),
+    );
   }
 
   // Camera ya gallery select karne ke liye bottom sheet

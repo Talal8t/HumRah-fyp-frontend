@@ -1,3 +1,4 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fyp/theme/app_colors.dart';
@@ -144,7 +145,10 @@ class _AddChangePhoneScreenState extends State<AddChangePhoneScreen> {
               onMenuTap: () => Navigator.pop(context),
               onSafetyTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Safety screen coming later')),
+                  HumrahSnackBar(
+                    source: 'add_change_phone_screen.dart:149',
+                    content: Text('Safety screen coming later'),
+                  ),
                 );
               },
             ),

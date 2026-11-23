@@ -1,3 +1,5 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
+import 'package:fyp/helpers/signup_contact_validation.dart';
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
@@ -144,12 +146,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         title: 'Continue',
                         height: 52,
                         onPressed: () {
-                          String enteredValue = inputController.text.trim();
-
-                          if (enteredValue.isEmpty) {
+                          final enteredValue = inputController.text.trim();
+                          final error = validateSignupContact(
+                            enteredValue,
+                            isEmail: widget.useEmail,
+                          );
+                          if (error != null) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Please enter your details'),
+                              HumrahSnackBar(
+                                source: 'signup.dart:157',
+                                content: Text(error),
                               ),
                             );
                             return;

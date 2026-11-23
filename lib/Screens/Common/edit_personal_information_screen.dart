@@ -1,3 +1,4 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/topbar.dart';
@@ -201,7 +202,10 @@ class _EditPersonalInformationScreenState
                 onMenuTap: _handleBack,
                 onSafetyTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Safety screen coming soon')),
+                    HumrahSnackBar(
+                      source: 'edit_personal_information_screen.dart:206',
+                      content: Text('Safety screen coming soon'),
+                    ),
                   );
                 },
               ),

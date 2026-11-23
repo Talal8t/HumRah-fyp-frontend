@@ -1,3 +1,6 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
+import 'package:fyp/helpers/signup_contact_validation.dart';
+import 'package:fyp/services/humrah_api.dart';
 import 'package:flutter/material.dart';
 import 'package:fyp/Screens/Common/choosemode.dart';
 
@@ -20,11 +23,15 @@ class EmergencyContact {
 class ProfileSetupScreen extends StatefulWidget {
   final String identifier;
   final bool useEmail;
+  final String password;
+  final String confirmPassword;
 
   const ProfileSetupScreen({
     super.key,
     required this.identifier,
     required this.useEmail,
+    required this.password,
+    required this.confirmPassword,
   });
 
   @override
@@ -62,12 +69,55 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     removedContact.dispose();
   }
 
-  void completeProfile() {
-    if (formKey.currentState!.validate()) {
-      Navigator.push(
+  bool saving = false;
+
+  Future<void> completeProfile() async {
+    if (saving || !formKey.currentState!.validate()) return;
+
+    final primaryContact = widget.identifier.trim();
+    final secondaryContact = otherContactController.text.trim();
+    final email = widget.useEmail ? primaryContact : secondaryContact;
+    final phone = widget.useEmail ? secondaryContact : primaryContact;
+
+    setState(() => saving = true);
+    try {
+      // Signup API ko profile aur emergency contact bhi isi request mein chahiye.
+      await HumrahApi.instance.signup({
+        if (email.isNotEmpty) 'emailAddress': email,
+        if (phone.isNotEmpty) 'phoneNumber': phone,
+        'password': widget.password,
+        'confirmPassword': widget.confirmPassword,
+        'fullName': nameController.text.trim(),
+        'gender': gender,
+        'emergencyContacts': [
+          for (final contact in contacts)
+            {
+              'contactName': contact.nameController.text.trim(),
+              'phoneNumber': contact.phoneController.text.trim(),
+              'relationship': contact.relationship,
+            },
+        ],
+      });
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => const ChooseModeScreen()),
+        MaterialPageRoute(builder: (_) => const ChooseModeScreen()),
+        (_) => false,
       );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        HumrahSnackBar(
+          source: 'profilesetup.dart:111',
+          content: Text(
+            error is ApiException
+                ? error.message
+                : 'Unable to connect. Please try again.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => saving = false);
     }
   }
 
@@ -351,6 +401,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                           ),
                         ),
                         hint: const Text('Select your gender'),
+                        validator: (value) =>
+                            value == null ? 'Select your gender' : null,
 
                         items: ['Male', 'Female', 'Prefer not to say'].map((
                           item,
@@ -375,12 +427,17 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       // Phone signup -> ask for email
                       AppTextField(
                         label: widget.useEmail
-                            ? 'Phone Number'
-                            : 'Email Address',
+                            ? 'Phone Number (optional)'
+                            : 'Email Address (optional)',
                         hint: widget.useEmail
                             ? 'Enter your phone number'
                             : 'Enter your email address',
                         controller: otherContactController,
+                        validator: (value) => validateSignupContact(
+                          value,
+                          isEmail: !widget.useEmail,
+                          optional: true,
+                        ),
                         keyboardType: widget.useEmail
                             ? TextInputType.phone
                             : TextInputType.emailAddress,
@@ -456,7 +513,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               child: AppButton(
                 title: 'Complete Profile',
                 height: 48,
-                onPressed: completeProfile,
+                onPressed: saving ? null : completeProfile,
               ),
             ),
           ],

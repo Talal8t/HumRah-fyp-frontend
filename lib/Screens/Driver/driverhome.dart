@@ -1,11 +1,20 @@
-import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:fyp/widgets/humrah_snack_bar.dart';
+import 'package:fyp/services/humrah_api.dart';
 
+import 'dart:async';
+
+import 'package:fyp/services/rider_ride_service.dart';
+
+import 'package:fyp/helpers/mode_navigation.dart';
+import 'package:fyp/Screens/Driver/driver_my_rides.dart';
+
+import 'package:flutter/material.dart';
+import 'package:fyp/services/account_session.dart';
 import 'package:fyp/Screens/Common/profilescreen.dart';
+import 'package:fyp/Screens/Driver/driver_vehicle_seats.dart';
 import 'package:fyp/Screens/Driver/driververification.dart';
 import 'package:fyp/Screens/Driver/driverroutestopover.dart';
-
+import 'package:fyp/helpers/trip_location_helper.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/app_button.dart';
 import 'package:fyp/widgets/drawer.dart';
@@ -21,45 +30,85 @@ class DriverHomeScreen extends StatefulWidget {
 }
 
 class _DriverHomeScreenState extends State<DriverHomeScreen> {
+  // ============================================
+  // 1. VARIABLES
+  // ============================================
+
   final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
 
-  LatLng? currentLocation;
-  LatLng? selectedPickup;
-  LatLng? destination;
+  // GPS, geocoding, autocomplete aur routing
+  // ka sara logic ab helper handle karega
+  final TripLocationHelper _trip = TripLocationHelper();
 
-  String locationText = 'Getting your location...';
-
-  final pickupController = TextEditingController();
-  final destinationController = TextEditingController();
-
-  // Filhal offline demo verification status hai
   bool _isDriverVerified = false;
 
-  // Ek waqt mein ek hi verification process start ho
+  // Ek waqt mein ek hi verification process
   bool _verificationInProgress = false;
 
-  bool get canOfferRide {
-    return pickupController.text.trim().isNotEmpty &&
-        destinationController.text.trim().isNotEmpty;
-  }
+  // Offer Ride par double click prevent karo
+  bool _offerRideInProgress = false;
+
+  // ============================================
+  // 2. INIT STATE
+  // ============================================
 
   @override
   void initState() {
     super.initState();
+    _refreshDriverVerification();
+    AccountSession.instance.addListener(_refreshAccount);
 
-    // Screen open hote hi current GPS location lo
-    loadCurrentLocation();
+    // Screen open hote hi GPS location fetch karo
+    if (const bool.fromEnvironment('HUMRAH_DEMO')) {
+      _trip.selectPlace(
+        MockRiderRideService.locations.first,
+        LocationTarget.pickup,
+      );
+      _trip.selectPlace(
+        MockRiderRideService.locations[3],
+        LocationTarget.destination,
+      );
+    } else {
+      unawaited(_trip.loadCurrentLocation());
+    }
+  }
+
+  // ============================================
+  // 3. DISPOSE
+  // ============================================
+
+  void _refreshAccount() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    pickupController.dispose();
-    destinationController.dispose();
+    AccountSession.instance.removeListener(_refreshAccount);
+    // Helper apne controllers, timers,
+    // HTTP clients aur listeners clean karega
+    _trip.dispose();
+
     super.dispose();
   }
 
   // ============================================
-  // PROFILE NAVIGATION
+  // 4. REUSABLE SNACKBAR
+  // ============================================
+
+  void showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      HumrahSnackBar(
+        source: 'driverhome.dart:103',
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  // ============================================
+  // 5. OPEN PROFILE
   // ============================================
 
   void openProfile() {
@@ -68,14 +117,18 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       MaterialPageRoute(
         builder: (context) => ProfileScreen(
           mode: HumRahMode.driver,
-          userName: 'Ahmed Khan',
-          userEmail: 'ahmed.khan@example.com',
+          userName: AccountSession.instance.fullName.isEmpty
+              ? 'Ahmed Khan'
+              : AccountSession.instance.fullName,
+          userEmail: AccountSession.instance.email.isEmpty
+              ? 'ahmed.khan@example.com'
+              : AccountSession.instance.email,
 
-          // Current Home verification status
+          // Driver Home ki verification status
           isDriverVerified: _isDriverVerified,
 
-          // Profile mein verification complete hone par
-          // Driver Home ka status update karo
+          // Profile mein verification complete ho
+          // to Home ki status update karo
           onVerificationChanged: (verified) {
             if (!mounted) return;
 
@@ -89,123 +142,402 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   }
 
   // ============================================
-  // LOCATION FUNCTIONS
+  // 6. USE CURRENT GPS AS PICKUP
   // ============================================
 
-  void onPickupChanged(String value) {
-    setState(() {
-      // Manual typing par purana GPS point clear karo
-      selectedPickup = null;
-    });
-  }
-
-  void onDestinationChanged(String value) {
-    setState(() {
-      // Manual text ki coordinates abhi available nahi
-      destination = null;
-    });
-  }
-
-  Future<void> useCurrentLocation() async {
-    if (currentLocation == null) {
-      await loadCurrentLocation();
-    }
+  Future<void> _useGpsPickup() async {
+    // Helper GPS aur reverse geocoding karega
+    await _trip.useCurrentLocation();
 
     if (!mounted) return;
 
-    if (currentLocation == null) {
-      showMessage(locationText);
-      return;
+    if (_trip.lastError != null) {
+      showMessage(_trip.lastError!);
     }
-
-    setState(() {
-      // GPS location ko pickup set karo
-      selectedPickup = currentLocation;
-
-      pickupController.text =
-          '${currentLocation!.latitude.toStringAsFixed(5)}, '
-          '${currentLocation!.longitude.toStringAsFixed(5)}';
-    });
   }
 
-  Future<void> loadCurrentLocation() async {
-    try {
-      final bool enabled = await Geolocator.isLocationServiceEnabled();
+  // ============================================
+  // 7. RESOLVE DESTINATION TEXT
+  // ============================================
 
-      if (!mounted) return;
+  Future<void> _resolveDestination() async {
+    final found = await _trip.resolveTypedLocation(LocationTarget.destination);
 
-      if (!enabled) {
-        setState(() {
-          locationText = 'Please enable GPS';
-        });
-        return;
-      }
+    if (!mounted) return;
 
-      LocationPermission permission = await Geolocator.checkPermission();
+    if (!found) {
+      showMessage(_trip.lastError ?? 'Destination could not be found');
+    }
+  }
 
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
+  // ============================================
+  // 8. AUTOCOMPLETE SUGGESTIONS
+  // ============================================
 
-      if (!mounted) return;
+  Widget _buildSuggestions(LocationTarget target) {
+    // Sirf active field ki suggestions show karo
+    if (_trip.activeSearch != target) {
+      return const SizedBox.shrink();
+    }
 
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        setState(() {
-          locationText = 'Location permission denied';
-        });
-        return;
-      }
-
-      final Position position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
+    // API request chal rahi ho to loader
+    if (_trip.isSearching) {
+      return const Padding(
+        padding: EdgeInsets.all(12),
+        child: Center(
+          child: CircularProgressIndicator(
+            color: AppColors.orange,
+            strokeWidth: 2,
+          ),
         ),
       );
-
-      if (!mounted) return;
-
-      setState(() {
-        currentLocation = LatLng(position.latitude, position.longitude);
-
-        locationText =
-            '${position.latitude.toStringAsFixed(5)}, '
-            '${position.longitude.toStringAsFixed(5)}';
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        locationText = 'Unable to get current location';
-      });
     }
+
+    // Koi suggestion nahi mili
+    if (_trip.suggestions.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+
+      constraints: const BoxConstraints(maxHeight: 210),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+
+        borderRadius: BorderRadius.circular(12),
+
+        border: Border.all(color: AppColors.border),
+      ),
+
+      child: ListView.separated(
+        shrinkWrap: true,
+
+        itemCount: _trip.suggestions.length,
+
+        separatorBuilder: (context, index) {
+          return const Divider(height: 1);
+        },
+
+        itemBuilder: (context, index) {
+          final place = _trip.suggestions[index];
+
+          return ListTile(
+            dense: true,
+
+            leading: const Icon(
+              Icons.location_on_outlined,
+              color: AppColors.orange,
+              size: 21,
+            ),
+
+            title: Text(
+              place.address,
+
+              maxLines: 2,
+
+              overflow: TextOverflow.ellipsis,
+
+              style: const TextStyle(fontSize: 12, color: AppColors.black),
+            ),
+
+            onTap: () {
+              // Selected address aur coordinates
+              // helper mein automatically save honge
+              _trip.selectPlace(place, target);
+            },
+          );
+        },
+      ),
+    );
   }
 
-  void selectDestination(LatLng point) {
-    destinationController.text =
-        '${point.latitude.toStringAsFixed(5)}, '
-        '${point.longitude.toStringAsFixed(5)}';
+  // ============================================
+  // 9. PICKUP AND DESTINATION CARD
+  // ============================================
 
-    setState(() {
-      destination = point;
-    });
+  Widget _buildLocationCard() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+
+      padding: const EdgeInsets.all(16),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+
+        borderRadius: BorderRadius.circular(20),
+
+        boxShadow: const [
+          BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 4)),
+        ],
+      ),
+
+      // Helper notifyListeners call karega
+      // to ye UI automatically rebuild hogi
+      child: AnimatedBuilder(
+        animation: _trip,
+
+        builder: (context, child) {
+          return Column(
+            children: [
+              // ==================================
+              // PICKUP LOCATION
+              // ==================================
+
+              AppLocationField(
+                label: 'PICKUP LOCATION',
+
+                hint: 'Enter pickup location',
+
+                controller: _trip.pickupController,
+
+                dotColor: Colors.green,
+
+                trailingIcon: Icons.my_location,
+
+                // User type kare to autocomplete
+                onChanged: (value) {
+                  _trip.onLocationChanged(value, LocationTarget.pickup);
+                },
+
+                // GPS ko pickup location banao
+                onIconPressed: () {
+                  unawaited(_useGpsPickup());
+                },
+              ),
+
+              // Pickup suggestions
+              _buildSuggestions(LocationTarget.pickup),
+
+              const SizedBox(height: 12),
+
+              const Divider(height: 1),
+
+              const SizedBox(height: 12),
+
+              // ==================================
+              // DESTINATION
+              // ==================================
+              AppLocationField(
+                label: 'DESTINATION',
+
+                hint: 'Where are you going?',
+
+                controller: _trip.destinationController,
+
+                dotColor: AppColors.orange,
+
+                trailingIcon: Icons.search,
+
+                // User type kare to autocomplete
+                onChanged: (value) {
+                  _trip.onLocationChanged(value, LocationTarget.destination);
+                },
+
+                // Search icon manually entered
+                // address ko resolve karega
+                onIconPressed: () {
+                  unawaited(_resolveDestination());
+                },
+              ),
+
+              // Destination suggestions
+              _buildSuggestions(LocationTarget.destination),
+            ],
+          );
+        },
+      ),
+    );
   }
+
+  // ============================================
+  // 10. REUSABLE MAP WITH ROUTE BUTTON
+  // ============================================
+
+  Widget _buildRouteMap({
+    bool isFullScreen = false,
+    BuildContext? fullScreenContext,
+  }) {
+    return AnimatedBuilder(
+      animation: _trip,
+
+      builder: (context, child) {
+        return Stack(
+          children: [
+            // ==================================
+            // MAIN OPENSTREETMAP
+            // ==================================
+
+            Positioned.fill(
+              child: AppOsmMap(
+                // GPS marker
+                currentLocation: _trip.currentLocation,
+                pickup: _trip.selectedPickup,
+
+                // Destination marker
+                destination: _trip.destination,
+
+                // Sirf currently selected route
+                // ki actual road geometry show karo
+                routePoints: _trip.selectedRoutePoints,
+
+                // Map par tap karne se
+                // destination select hogi
+                onDestinationSelected: (point) {
+                  unawaited(_trip.selectDestinationFromMap(point));
+
+                  // Fullscreen map se Home par wapas
+                  if (isFullScreen &&
+                      fullScreenContext != null &&
+                      fullScreenContext.mounted) {
+                    Navigator.pop(fullScreenContext);
+                  }
+                },
+
+                // Map ka current location button
+                onFindLocation: () {
+                  unawaited(_trip.loadCurrentLocation());
+                },
+
+                // Fullscreen map mein expand disable
+                onExpand: isFullScreen ? null : openFullMap,
+              ),
+            ),
+
+            // ==================================
+            // FLOATING ROUTE SWITCH BUTTON
+            // ==================================
+
+            // OSRM multiple routes return kare
+            // tabhi route switching available hogi
+            if (_trip.routes.length > 1)
+              Positioned(
+                right: 12,
+
+                // Existing map controls se
+                // overlap avoid karne ke liye
+                bottom: 84,
+
+                child: FloatingActionButton.small(
+                  heroTag: isFullScreen ? 'fullRouteSwitch' : 'homeRouteSwitch',
+
+                  backgroundColor: AppColors.orange,
+
+                  foregroundColor: Colors.white,
+
+                  elevation: 3,
+
+                  tooltip: 'Switch alternative route',
+
+                  onPressed: () {
+                    // Helper next route select karega
+                    _trip.switchToNextRoute();
+                  },
+
+                  child: const Icon(Icons.alt_route, size: 23),
+                ),
+              ),
+
+            // ==================================
+            // ROUTE LOADING INDICATOR
+            // ==================================
+            if (_trip.isLoadingRoutes)
+              const Positioned(
+                top: 12,
+                left: 12,
+
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+
+                    borderRadius: BorderRadius.all(Radius.circular(10)),
+                  ),
+
+                  child: Padding(
+                    padding: EdgeInsets.all(10),
+
+                    child: SizedBox(
+                      height: 20,
+                      width: 20,
+
+                      child: CircularProgressIndicator(
+                        color: AppColors.orange,
+                        strokeWidth: 2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+            // ==================================
+            // ROUTING ERROR MESSAGE
+            // ==================================
+            if (_trip.routeError != null)
+              Positioned(
+                left: 10,
+                right: 10,
+                top: 10,
+
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _trip.routeError!,
+                          style: const TextStyle(
+                            color: AppColors.grey,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _trip.loadRoutes,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  // ============================================
+  // 11. OPEN FULLSCREEN MAP
+  // ============================================
 
   void openFullMap() {
     Navigator.push(
       context,
+
       MaterialPageRoute(
         builder: (mapContext) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Select Destination')),
-            body: AppOsmMap(
-              currentLocation: currentLocation,
-              destination: destination,
-              onFindLocation: loadCurrentLocation,
-              onDestinationSelected: (point) {
-                selectDestination(point);
-                Navigator.pop(mapContext);
-              },
+            backgroundColor: AppColors.cream,
+
+            appBar: AppBar(
+              title: const Text('Select Destination'),
+
+              backgroundColor: AppColors.cream,
+
+              foregroundColor: AppColors.black,
+            ),
+
+            // Same reusable route map
+            body: _buildRouteMap(
+              isFullScreen: true,
+              fullScreenContext: mapContext,
             ),
           );
         },
@@ -213,21 +545,52 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     );
   }
 
-  void showMessage(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+  // ============================================
+  // 12. DRIVER MODE BADGE
+  // ============================================
+
+  Widget _buildDriverModeBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+
+        borderRadius: BorderRadius.circular(30),
+
+        border: Border.all(color: AppColors.border),
+      ),
+
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+
+        children: [
+          Icon(Icons.circle, color: AppColors.orange, size: 9),
+
+          SizedBox(width: 8),
+
+          Text(
+            'DRIVER MODE',
+
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+          ),
+        ],
+      ),
+    );
   }
 
   // ============================================
-  // VERIFICATION REQUIRED DIALOG
+  // 13. VERIFICATION REQUIRED DIALOG
   // ============================================
 
   Future<bool> _showVerificationDialog(String actionName) async {
     final bool? result = await showDialog<bool>(
       context: context,
+
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: AppColors.cream,
+
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
@@ -238,15 +601,19 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
 
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+
                 children: [
-                  // Orange shield icon
+                  // Orange verification icon
                   Container(
                     width: 68,
                     height: 68,
+
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFE8DB),
+
                       borderRadius: BorderRadius.circular(20),
                     ),
+
                     child: const Icon(
                       Icons.verified_user_outlined,
                       size: 36,
@@ -258,7 +625,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
 
                   const Text(
                     'Verification Required',
+
                     textAlign: TextAlign.center,
+
                     style: TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.bold,
@@ -271,7 +640,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   Text(
                     'To $actionName, please complete '
                     'your driver verification first.',
+
                     textAlign: TextAlign.center,
+
                     style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.grey,
@@ -284,10 +655,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   // Required verification details
                   Container(
                     width: double.infinity,
+
                     padding: const EdgeInsets.all(14),
+
                     decoration: BoxDecoration(
                       color: const Color(0xFFFFFEFC),
+
                       borderRadius: BorderRadius.circular(12),
+
                       border: Border.all(color: AppColors.border),
                     ),
 
@@ -302,6 +677,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                             'CNIC, driving licence, '
                             'vehicle details and '
                             'required photos',
+
                             style: TextStyle(
                               fontSize: 12,
                               color: AppColors.black,
@@ -323,14 +699,19 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                           onPressed: () {
                             Navigator.pop(dialogContext, false);
                           },
+
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.black,
+
                             side: const BorderSide(color: AppColors.border),
+
                             padding: const EdgeInsets.symmetric(vertical: 13),
+
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
+
                           child: const Text('Not Now'),
                         ),
                       ),
@@ -343,15 +724,21 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                           onPressed: () {
                             Navigator.pop(dialogContext, true);
                           },
+
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.orange,
+
                             foregroundColor: Colors.white,
+
                             elevation: 0,
+
                             padding: const EdgeInsets.symmetric(vertical: 13),
+
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
+
                           child: const Text('Verify Now'),
                         ),
                       ),
@@ -365,21 +752,33 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
       },
     );
 
-    // Cancel ya dialog dismiss hone par false
+    // Dialog dismiss hone par false
     return result == true;
   }
 
   // ============================================
-  // REUSABLE DRIVER VERIFICATION GUARD
+  // 14. DRIVER VERIFICATION GUARD
   // ============================================
 
-  Future<bool> _requireDriverVerification(String actionName) async {
-    // Driver already verified hai
-    if (_isDriverVerified) {
-      return true;
+  Future<bool?> _refreshDriverVerification({bool showError = false}) async {
+    try {
+      final status = await HumrahApi.instance.request(
+        'GET',
+        '/api/driver-verification/status',
+      ) as Map;
+      final verified = status['driverVerified'] == true;
+      if (mounted) setState(() => _isDriverVerified = verified);
+      return verified;
+    } catch (_) {
+      if (mounted && showError) {
+        showMessage('Unable to check driver verification. Please try again.');
+      }
+      return null;
     }
+  }
 
-    // Duplicate verification process na kholo
+  Future<bool> _requireDriverVerification(String actionName) async {
+    // Duplicate verification screen prevent karo
     if (_verificationInProgress) {
       return false;
     }
@@ -387,130 +786,222 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     _verificationInProgress = true;
 
     try {
-      // Unverified driver ko dialog dikhao
-      final bool shouldVerify = await _showVerificationDialog(actionName);
+      final verified = await _refreshDriverVerification(showError: true);
+      if (!mounted || verified == null) return false;
+      if (verified) return true;
+      final shouldVerify = await _showVerificationDialog(actionName);
 
       if (!mounted || !shouldVerify) {
         return false;
       }
 
-      // Existing three-step verification screen kholo
-      final bool? verified = await Navigator.push<bool>(
+      // Existing 3-step verification form
+      final bool? result = await Navigator.push<bool>(
         context,
+
         MaterialPageRoute(
           builder: (context) => const DriverVerificationScreen(),
         ),
       );
 
-      if (!mounted || verified != true) {
+      if (!mounted || result != true) {
         return false;
       }
 
-      // Offline demo form successfully complete hui
-      setState(() {
-        _isDriverVerified = true;
-      });
-
-      return true;
+      return await _refreshDriverVerification(showError: true) == true;
     } finally {
       _verificationInProgress = false;
     }
   }
 
   // ============================================
-  // GENERIC GUARDED DRIVER ACTION
+  // 15. REUSABLE DRIVER TASK GUARD
   // ============================================
 
   Future<void> _runDriverTask({
     required String actionName,
     required VoidCallback onAllowed,
   }) async {
-    // Pehle verification check karo
-    final bool allowed = await _requireDriverVerification(actionName);
+    final allowed = await _requireDriverVerification(actionName);
 
-    if (!mounted || !allowed) return;
+    if (!mounted || !allowed) {
+      return;
+    }
 
-    // Verification successful ho to actual action
     onAllowed();
   }
 
   // ============================================
-  // OFFER A RIDE ACTION
+  // 16. OFFER A RIDE
   // ============================================
 
   Future<void> _handleOfferRide() async {
-    await _runDriverTask(
-      actionName: 'offer a ride',
+    // Repeated taps par multiple navigation na ho
+    if (_offerRideInProgress) return;
 
-      onAllowed: () {
-        // Driver verified hai, ab locations check karo
-        if (!canOfferRide) {
-          showMessage('Pickup and destination are required!');
-          return;
-        }
+    setState(() {
+      _offerRideInProgress = true;
+    });
 
-        // Original Route Stopovers screen kholo
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DriverRouteStopoversScreen(
-              pickupText: pickupController.text.trim(),
-              destinationText: destinationController.text.trim(),
-              pickupPoint: selectedPickup,
-              destinationPoint: destination,
-            ),
+    try {
+      // ==================================
+      // DRIVER VERIFICATION
+      // ==================================
+
+      final allowed = await _requireDriverVerification('offer a ride');
+
+      if (!mounted || !allowed) {
+        return;
+      }
+
+      // ==================================
+      // PICKUP VALIDATION
+      // ==================================
+
+      final pickupReady = await _trip.resolveTypedLocation(
+        LocationTarget.pickup,
+      );
+
+      if (!mounted) return;
+
+      if (!pickupReady) {
+        showMessage(_trip.lastError ?? 'Please select pickup location');
+
+        return;
+      }
+
+      // ==================================
+      // DESTINATION VALIDATION
+      // ==================================
+
+      final destinationReady = await _trip.resolveTypedLocation(
+        LocationTarget.destination,
+      );
+
+      if (!mounted) return;
+
+      if (!destinationReady) {
+        showMessage(_trip.lastError ?? 'Please select destination');
+
+        return;
+      }
+
+      // Dono resolved coordinates check karo
+      final pickupPoint = _trip.selectedPickup;
+      final destinationPoint = _trip.destination;
+
+      if (pickupPoint == null || destinationPoint == null) {
+        showMessage('Please select valid locations');
+
+        return;
+      }
+
+      // ==================================
+      // ROUTE STOPOVERS NAVIGATION
+      // ==================================
+
+      Navigator.push(
+        context,
+
+        MaterialPageRoute(
+          builder: (context) => DriverRouteStopoversScreen(
+            pickupText: _trip.pickupController.text.trim(),
+
+            destinationText: _trip.destinationController.text.trim(),
+
+            pickupPoint: pickupPoint,
+
+            destinationPoint: destinationPoint,
+            onContinue: (draft) {
+              // Route & Stopovers complete hone par
+              // next screen open karo, ride draft preserve rahega
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DriverVehicleSeatsScreen(draft: draft),
+                ),
+              );
+            },
           ),
-        );
-      },
-    );
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _offerRideInProgress = false;
+        });
+      }
+    }
   }
 
   // ============================================
-  // DRAWER ACTIONS
+  // 17. DRAWER ACTIONS
   // ============================================
 
   void _onDriverDrawerItem(String title) {
     final item = title.trim().toLowerCase();
-
-    // Driver drawer ka Offer Ride bhi guarded hai
-    if (item == 'offer a ride' || item == 'offer ride') {
-      _handleOfferRide();
+    if (item == 'settings') {
+      openProfile();
       return;
     }
-
-    // Future Create / Publish actions restricted hain
-    if (item.startsWith('create ') || item.startsWith('publish ')) {
-      _runDriverTask(
-        actionName: item,
-        onAllowed: () {
-          showMessage('$title screen will be connected later');
-        },
+    if (item == 'my rides' || item == 'upcoming rides') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const DriverMyRidesScreen()),
       );
       return;
     }
 
-    // Browsing, settings aur profile accessible rahenge
+    // Drawer se Offer Ride open
+    if (item == 'offer a ride' || item == 'offer ride') {
+      unawaited(_handleOfferRide());
+      return;
+    }
+
+    // Future create/publish actions restricted
+    if (item.startsWith('create ') || item.startsWith('publish ')) {
+      unawaited(
+        _runDriverTask(
+          actionName: item,
+
+          onAllowed: () {
+            showMessage('$title screen will be connected later');
+          },
+        ),
+      );
+
+      return;
+    }
+
+    // Other actions filhal placeholders
     showMessage('$title screen will be connected later');
   }
 
   // ============================================
-  // QUICK ACTION WIDGET
+  // 18. QUICK ACTION ITEM
   // ============================================
 
-  Widget quickAction(IconData icon, String title) {
+  Widget _quickAction(IconData icon, String title) {
     return Expanded(
       child: InkWell(
         onTap: () {
-          // Ye abhi sirf browsing placeholders hain
-          showMessage('$title screen will be added later');
+          if (title == 'My Rides') {
+            _onDriverDrawerItem(title);
+          } else {
+            showMessage('$title screen will be added later');
+          }
         },
+
         child: Column(
           children: [
             Icon(icon, size: 30, color: AppColors.orange),
+
             const SizedBox(height: 8),
+
             Text(
               title,
               textAlign: TextAlign.center,
+
               style: const TextStyle(
                 fontSize: 12,
                 color: AppColors.grey,
@@ -524,208 +1015,193 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   }
 
   // ============================================
-  // DRIVER HOME UI
+  // 19. QUICK ACTIONS SECTION
+  // ============================================
+
+  Widget _buildQuickActions() {
+    return Container(
+      width: double.infinity,
+
+      margin: const EdgeInsets.only(top: 0),
+
+      padding: const EdgeInsets.all(20),
+
+      decoration: const BoxDecoration(
+        color: Colors.white,
+
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(24),
+          topRight: Radius.circular(24),
+        ),
+      ),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+
+        children: [
+          // Bottom sheet style handle
+          Center(
+            child: Container(
+              width: 44,
+              height: 4,
+
+              decoration: BoxDecoration(
+                color: AppColors.border,
+
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          const Text(
+            'Quick Actions',
+
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.black,
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          Row(
+            children: [
+              _quickAction(Icons.directions_car_outlined, 'My Rides'),
+
+              _quickAction(Icons.groups_outlined, 'Regular Groups'),
+
+              _quickAction(Icons.bookmark_outline, 'Saved Routes'),
+            ],
+          ),
+
+          const SizedBox(height: 30),
+
+          // OFFER RIDE BUTTON
+          AppButton(
+            title: _offerRideInProgress ? 'Please wait...' : 'Offer a Ride',
+
+            height: 52,
+            borderRadius: 12,
+
+            onPressed: () {
+              if (!_offerRideInProgress) {
+                unawaited(_handleOfferRide());
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================
+  // 20. MAIN DRIVER HOME UI
   // ============================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       key: scaffoldKey,
+
       backgroundColor: AppColors.cream,
 
+      // ======================================
+      // DRAWER
+      // ======================================
       drawer: HumRahDrawer(
         mode: HumRahMode.driver,
-        userName: 'Ahmed Khan',
-        userEmail: 'ahmed.khan@example.com',
+
+        userName: AccountSession.instance.fullName.isEmpty
+            ? 'Ahmed Khan'
+            : AccountSession.instance.fullName,
+        userEmail: AccountSession.instance.email.isEmpty
+            ? 'ahmed.khan@example.com'
+            : AccountSession.instance.email,
 
         onProfileTap: openProfile,
+
         onMenuItemTap: _onDriverDrawerItem,
 
         onSwitchModeTap: () {
-          showMessage('Switch to Rider Mode will be connected later');
+          switchHumRahMode(context, HumRahMode.rider);
         },
       ),
 
+      // ======================================
+      // BODY
+      // ======================================
       body: SafeArea(
         child: Column(
           children: [
-            // FIXED HUMRAH TOPBAR
+            // FIXED TOP BAR
             HumRahTopBar(
               onMenuTap: () {
                 scaffoldKey.currentState?.openDrawer();
               },
+
               onSafetyTap: () {
                 showMessage('Safety features coming later');
               },
             ),
 
+            // SCROLLABLE DRIVER HOME CONTENT
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   children: [
                     const SizedBox(height: 20),
 
-                    // DRIVER MODE BADGE
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(30),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.circle, color: AppColors.orange, size: 9),
-                          SizedBox(width: 8),
-                          Text(
-                            'DRIVER MODE',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
+                    if (const bool.fromEnvironment('HUMRAH_DEMO'))
+                      const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: Text(
+                          'OFFLINE DEMO · Sample route, location, ETA and cost',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.orange,
                           ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // PICKUP & DESTINATION CARD
-                    Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 20),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Colors.black12,
-                            blurRadius: 8,
-                            offset: Offset(0, 4),
-                          ),
-                        ],
-                      ),
-
-                      child: Column(
-                        children: [
-                          AppLocationField(
-                            label: 'PICKUP LOCATION',
-                            hint: 'Enter pickup location',
-                            controller: pickupController,
-                            dotColor: Colors.green,
-                            trailingIcon: Icons.my_location,
-                            onChanged: onPickupChanged,
-                            onIconPressed: useCurrentLocation,
-                          ),
-
-                          const SizedBox(height: 12),
-                          const Divider(height: 1),
-                          const SizedBox(height: 12),
-
-                          AppLocationField(
-                            label: 'DESTINATION',
-                            hint: 'Where are you going?',
-                            controller: destinationController,
-                            dotColor: AppColors.orange,
-                            trailingIcon: Icons.search,
-                            onChanged: onDestinationChanged,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // EXISTING OPENSTREETMAP WIDGET
-                    Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 20),
-                      height: 274,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: AppOsmMap(
-                        key: ValueKey(currentLocation?.toString() ?? 'initial'),
-                        currentLocation: currentLocation,
-                        destination: destination,
-                        onDestinationSelected: selectDestination,
-                        onFindLocation: loadCurrentLocation,
-                        onExpand: openFullMap,
-                      ),
-                    ),
-
-                    // QUICK ACTIONS SECTION
-                    Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.only(top: 0),
-                      padding: const EdgeInsets.all(20),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(24),
-                          topRight: Radius.circular(24),
                         ),
                       ),
 
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Center(
-                            child: Container(
-                              width: 44,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: AppColors.border,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                          ),
+                    // DRIVER MODE BADGE
+                    _buildDriverModeBadge(),
 
-                          const SizedBox(height: 20),
+                    const SizedBox(height: 16),
 
-                          const Text(
-                            'Quick Actions',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                    // PICKUP / DESTINATION CARD
+                    _buildLocationCard(),
 
-                          const SizedBox(height: 20),
+                    const SizedBox(height: 16),
 
-                          Row(
-                            children: [
-                              quickAction(
-                                Icons.directions_car_outlined,
-                                'My Rides',
-                              ),
-                              quickAction(
-                                Icons.groups_outlined,
-                                'Regular Groups',
-                              ),
-                              quickAction(
-                                Icons.bookmark_outline,
-                                'Saved Routes',
-                              ),
-                            ],
-                          ),
+                    // ==================================
+                    // MAP + FLOATING ROUTE BUTTON
+                    // ==================================
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 20),
 
-                          const SizedBox(height: 30),
+                      height: 274,
 
-                          // VERIFIED DRIVER ONLY
-                          AppButton(
-                            title: 'Offer a Ride',
-                            height: 52,
-                            borderRadius: 12,
-                            onPressed: _handleOfferRide,
-                          ),
-                        ],
+                      clipBehavior: Clip.antiAlias,
+
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+
+                        border: Border.all(color: AppColors.border),
                       ),
+
+                      // Map + route switching widget
+                      child: _buildRouteMap(),
                     ),
+
+                    // Available Routes cards intentionally
+                    // show nahi honge
+
+                    // QUICK ACTIONS SECTION
+                    _buildQuickActions(),
                   ],
                 ),
               ),

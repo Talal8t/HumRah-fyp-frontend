@@ -1,3 +1,5 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
+import 'package:fyp/services/humrah_api.dart';
 import 'package:flutter/material.dart';
 
 import 'package:fyp/theme/app_colors.dart';
@@ -5,8 +7,7 @@ import 'package:fyp/widgets/topbar.dart';
 import 'package:fyp/widgets/contact_action_tile.dart';
 
 import 'add_edit_vehicle_screen.dart';
-import 'vehicle_photos_screen.dart';
-import 'driver_document_photo_screen.dart';
+import 'saved_driver_documents.dart';
 
 class VehicleDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> vehicle;
@@ -49,56 +50,137 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
 
     if (!mounted || updated == null) return;
 
-    setState(() {
-      _vehicle = updated;
-    });
-
-    // Updated vehicle My Vehicles list ko bhejo
-    widget.onVehicleChanged(updated);
-  }
-
-  // Vehicle ki existing 3 photos view/update karo
-  Future<void> _openVehiclePhotos() async {
-    final currentPhotos = Map<String, String>.from(
-      _vehicle['photos'] ?? <String, String>{},
-    );
-
-    final result = await Navigator.push<Map<String, String>>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => VehiclePhotosScreen(initialPhotos: currentPhotos),
-      ),
-    );
-
-    if (!mounted || result == null) return;
-
-    setState(() {
-      _vehicle['photos'] = result;
-    });
-
-    widget.onVehicleChanged(Map<String, dynamic>.from(_vehicle));
-  }
-
-  // Ek registration photo view/update karo
-  Future<void> _openRegistration() async {
-    final result = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => DriverDocumentPhotoScreen(
-          documentTitle: 'Vehicle Registration',
-          initialPath: _vehicle['registrationPhoto'] as String?,
+    final vehicleId = _vehicle['vehicleId'];
+    try {
+      await HumrahApi.instance.request(
+        'PUT',
+        '/api/driver/vehicles/$vehicleId',
+        body: {
+          'make': updated['make'],
+          'model': updated['model'],
+          'modelYear': int.tryParse(updated['year'].toString()),
+          'color': updated['color'],
+          'passengerCapacity': _vehicle['passengerCapacity'],
+        },
+      );
+      final data = await HumrahApi.instance.request(
+        'GET',
+        '/api/driver/vehicles/$vehicleId',
+      ) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _vehicle = {
+          ...data,
+          'year': data['modelYear'],
+          'registration': data['registrationNumber'],
+        };
+      });
+      widget.onVehicleChanged(_vehicle);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        HumrahSnackBar(
+          source: 'vehicle_details_screen.dart:83',
+          content: Text(
+            error is ApiException ? error.message : 'Unable to save vehicle.',
+          ),
         ),
-      ),
-    );
-
-    if (!mounted || result == null) return;
-
-    setState(() {
-      _vehicle['registrationPhoto'] = result;
-    });
-
-    widget.onVehicleChanged(Map<String, dynamic>.from(_vehicle));
+      );
+    }
   }
+
+  Future<void> _openVehicleDocuments(
+    Map<String, String> types,
+    String title,
+  ) async {
+    try {
+      final documents = await loadDriverDocuments();
+      if (!mounted) return;
+      String key(Object? value) => value is String
+          ? value.toUpperCase().replaceAll(RegExp(r'[ -]'), '')
+          : '';
+      final plate = key(_vehicle['registration']);
+      final registrations = documents
+          .where((doc) => doc['documentType'] == 'VEHICLE_REGISTRATION')
+          .toList();
+      // Initial verification registration aur legacy photos ID order mein save hui thi.
+      final oldest = registrations.isEmpty ? null : registrations.last;
+      final legacyPlate = key(oldest?['vehicleRegistrationNumber']);
+      final legacyMatches =
+          oldest != null &&
+          plate.isNotEmpty &&
+          (legacyPlate == plate ||
+              (legacyPlate.isEmpty &&
+                  registrations.length == 1 &&
+                  widget.otherRegistrations.isEmpty));
+      final legacyId = oldest?['documentId'] as int?;
+      final followingId = registrations.length > 1
+          ? registrations[registrations.length - 2]['documentId'] as int
+          : null;
+      final saved = <String, Map<String, dynamic>>{};
+      for (final doc in documents) {
+        final type = doc['documentType'] as String?;
+        if (!types.containsKey(type)) continue;
+        final docPlate = key(doc['vehicleRegistrationNumber']);
+        final id = doc['documentId'] as int;
+        final legacyFile =
+            legacyMatches &&
+            legacyId != null &&
+            docPlate.isEmpty &&
+            id >= legacyId &&
+            (followingId == null || id < followingId);
+        if ((plate.isNotEmpty && docPlate == plate) || legacyFile) {
+          saved.putIfAbsent(type!, () => doc);
+        }
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(title),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final item in types.entries)
+                ListTile(
+                  title: Text(item.value),
+                  subtitle: Text(
+                    saved.containsKey(item.key)
+                        ? 'View saved file'
+                        : 'No file linked to this vehicle',
+                  ),
+                  onTap: saved.containsKey(item.key)
+                      ? () => openSavedDriverDocument(
+                          dialogContext,
+                          saved[item.key]!['documentId'] as int,
+                          item.value,
+                        )
+                      : null,
+                ),
+            ],
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          HumrahSnackBar(
+            source: 'vehicle_details_screen.dart:167',
+            content: Text('Unable to load vehicle documents. Please retry.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _openVehiclePhotos() => _openVehicleDocuments({
+    'VEHICLE_FRONT': 'Front',
+    'VEHICLE_REAR': 'Rear',
+    'VEHICLE_SIDE': 'Side',
+  }, 'Vehicle Photos');
+
+  Future<void> _openRegistration() => _openVehicleDocuments({
+    'VEHICLE_REGISTRATION': 'Registration document',
+  }, 'Registration Documents');
 
   // Reusable read-only detail row
   Widget _detail(String label, String value) {
@@ -233,7 +315,7 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
 
                     ContactActionTile(
                       title: 'Registration Documents',
-                      subtitle: 'View or replace registration photo',
+                      subtitle: 'View saved registration document',
                       onTap: _openRegistration,
                     ),
 

@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Disconnected route" clip-path="url(#clip0_0_10)">
+<path id="Vector" d="M51 1H21C9.9543 1 1 9.9543 1 21V51C1 62.0457 9.9543 71 21 71H51C62.0457 71 71 62.0457 71 51V21C71 9.9543 62.0457 1 51 1Z" fill="#FFFEFC" stroke="#DDD8D1"/>
+<path id="Vector_2" d="M19 49V35C19 32.8783 19.8429 30.8434 21.3431 29.3431C22.8434 27.8429 24.8783 27 27 27H32M42 45H45C47.1217 45 49.1566 44.1571 50.6569 42.6569C52.1571 41.1566 53 39.1217 53 37V23" stroke-width="2" stroke-linecap="round" stroke="#6F6B66"/>
+<path id="Vector_3" d="M32 37L40 29M32 45L40 37" stroke-width="2" stroke-linecap="round" stroke="#E86A2A"/>
+<path id="Vector_4" d="M19 54C21.2091 54 23 52.2091 23 50C23 47.7909 21.2091 46 19 46C16.7909 46 15 47.7909 15 50C15 52.2091 16.7909 54 19 54Z" fill="#FFFEFC" stroke-width="2" stroke="#E86A2A"/>
+<path id="Vector_5" d="M53 26C55.2091 26 57 24.2091 57 22C57 19.7909 55.2091 18 53 18C50.7909 18 49 19.7909 49 22C49 24.2091 50.7909 26 53 26Z" fill="#FFFEFC" stroke-width="2" stroke="#222222"/>
+</g>
+<defs>
+<clipPath id="clip0_0_10">
+<rect width="72" height="72" fill="white"/>
+</clipPath>
+</defs>
+</svg>

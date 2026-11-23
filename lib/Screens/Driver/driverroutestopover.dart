@@ -1,3 +1,6 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
+import 'package:fyp/services/humrah_api.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -32,6 +35,7 @@ class DriverRouteStopoversScreen extends StatefulWidget {
 
   // Parent screen navigation ko handle kar sakti hai
   final ValueChanged<RideDraft>? onContinue;
+  final RideDraft? initialDraft;
 
   const DriverRouteStopoversScreen({
     super.key,
@@ -40,6 +44,7 @@ class DriverRouteStopoversScreen extends StatefulWidget {
     this.pickupPoint,
     this.destinationPoint,
     this.onContinue,
+    this.initialDraft,
   });
 
   @override
@@ -92,6 +97,7 @@ class _DriverRouteStopoversScreenState
   @override
   void initState() {
     super.initState();
+    stopovers.addAll(widget.initialDraft?.stopovers ?? const []);
 
     // Driver Home se address text receive karo
     pickupController = TextEditingController(text: widget.pickupText);
@@ -133,7 +139,11 @@ class _DriverRouteStopoversScreenState
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      HumrahSnackBar(
+        source: 'driverroutestopover.dart:143',
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -370,7 +380,9 @@ class _DriverRouteStopoversScreenState
       setState(() {
         _bestRoute = null;
         _isCalculatingRoute = false;
-        _routeError = 'Unable to calculate road route';
+        _routeError = error is ApiException
+            ? error.message
+            : 'Unable to contact the routing service. Please retry.';
       });
 
       return null;
@@ -937,10 +949,18 @@ class _DriverRouteStopoversScreenState
     }
 
     if (_routeError != null) {
-      return Text(
-        _routeError!,
-
-        style: const TextStyle(fontSize: 12, color: Colors.redAccent),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _routeError!,
+            style: const TextStyle(fontSize: 12, color: Colors.redAccent),
+          ),
+          TextButton(
+            onPressed: _refreshRoute,
+            child: const Text('Retry route'),
+          ),
+        ],
       );
     }
 
@@ -1014,6 +1034,18 @@ class _DriverRouteStopoversScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
 
                   children: [
+                    if (const bool.fromEnvironment('HUMRAH_DEMO'))
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          'Sample route preview · Fixed demonstration distance and duration. Polyline is not a calculated road route.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.orange,
+                          ),
+                        ),
+                      ),
+
                     // SCREEN TITLE
                     const Text(
                       'Your route',
@@ -1176,4 +1208,32 @@ class _DriverRouteStopoversScreenState
       ),
     );
   }
+}
+
+Future<RideDraft?> editDriverRoute(BuildContext context, RideDraft draft) {
+  return Navigator.push<RideDraft>(
+    context,
+    MaterialPageRoute(
+      builder: (editorContext) => DriverRouteStopoversScreen(
+        pickupText: draft.pickupText,
+        destinationText: draft.destinationText,
+        pickupPoint: draft.pickupPoint,
+        destinationPoint: draft.destinationPoint,
+        initialDraft: draft,
+        onContinue: (route) => Navigator.pop(
+          editorContext,
+          RideDraft(
+            pickupText: route.pickupText,
+            destinationText: route.destinationText,
+            pickupPoint: route.pickupPoint,
+            destinationPoint: route.destinationPoint,
+            stopovers: route.stopovers,
+            selectedRoute: route.selectedRoute,
+            vehicleConfiguration: draft.vehicleConfiguration,
+            rideDetails: draft.rideDetails,
+          ),
+        ),
+      ),
+    ),
+  );
 }

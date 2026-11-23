@@ -1,3 +1,4 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:fyp/Screens/Driver/driver_documents_screen.dart';
 import 'package:fyp/theme/app_colors.dart';
@@ -121,7 +122,8 @@ class DriverVerificationStatusScreen extends StatelessWidget {
 
               onSafetyTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  HumrahSnackBar(
+                    source: 'driver_verification_status_screen.dart:126',
                     content: Text('Safety tools will be connected later'),
                   ),
                 );

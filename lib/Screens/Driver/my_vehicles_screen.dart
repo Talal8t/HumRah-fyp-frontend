@@ -1,3 +1,5 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
+import 'package:fyp/services/humrah_api.dart';
 import 'package:flutter/material.dart';
 
 import 'package:fyp/theme/app_colors.dart';
@@ -5,6 +7,7 @@ import 'package:fyp/widgets/topbar.dart';
 import 'package:fyp/widgets/contact_action_tile.dart';
 
 import 'add_edit_vehicle_screen.dart';
+import 'driververification.dart';
 import 'vehicle_details_screen.dart';
 
 class MyVehiclesScreen extends StatefulWidget {
@@ -15,29 +18,85 @@ class MyVehiclesScreen extends StatefulWidget {
 }
 
 class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
-  // No model, no database: vehicles ki temporary list
   final List<Map<String, dynamic>> _vehicles = [];
 
-  // ADD VEHICLE
+  @override
+  void initState() {
+    super.initState();
+    _loadVehicles();
+  }
+
+  Future<void> _loadVehicles() async {
+    try {
+      final data = await HumrahApi.instance.request(
+        'GET',
+        '/api/driver/vehicles',
+      ) as List;
+      if (!mounted) return;
+      setState(() {
+        _vehicles.clear();
+        for (final vehicle in data.cast<Map<String, dynamic>>()) {
+          _vehicles.add({
+            ...vehicle,
+            'year': vehicle['modelYear'],
+            'registration': vehicle['registrationNumber'],
+          });
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        HumrahSnackBar(
+          source: 'my_vehicles_screen.dart:50',
+          content: Text(
+            error is ApiException ? error.message : 'Unable to load vehicles.',
+          ),
+        ),
+      );
+    }
+  }
+
+  bool _addingVehicle = false;
+
   Future<void> _addVehicle() async {
-    final registrations = _vehicles
-        .map((vehicle) => vehicle['registration'].toString())
-        .toList();
-
-    final result = await Navigator.push<Map<String, dynamic>>(
-      context,
-      MaterialPageRoute(
-        builder: (context) =>
-            AddEditVehicleScreen(existingRegistrations: registrations),
-      ),
-    );
-
-    if (!mounted || result == null) return;
-
-    // Naya vehicle list mein add karo
-    setState(() {
-      _vehicles.add(result);
-    });
+    if (_addingVehicle) return;
+    setState(() => _addingVehicle = true);
+    try {
+      final status = await HumrahApi.instance.request(
+        'GET',
+        '/api/driver-verification/status',
+      ) as Map;
+      if (!mounted) return;
+      final route = status['driverVerified'] == true
+          ? AddEditVehicleScreen(
+              existingRegistrations: [
+                for (final vehicle in _vehicles)
+                  if (vehicle['registration'] is String)
+                    vehicle['registration'] as String,
+              ],
+            )
+          : const DriverVerificationScreen();
+      final result = await Navigator.push<Object>(
+        context,
+        MaterialPageRoute(builder: (_) => route),
+      );
+      if (mounted && result != null) await _loadVehicles();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          HumrahSnackBar(
+            source: 'my_vehicles_screen.dart:88',
+            content: Text(
+              error is ApiException
+                  ? error.message
+                  : 'Unable to check driver verification.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _addingVehicle = false);
+    }
   }
 
   // VEHICLE DETAILS OPEN
@@ -335,7 +394,7 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
           child: SizedBox(
             height: 54,
             child: ElevatedButton(
-              onPressed: _addVehicle,
+              onPressed: _addingVehicle ? null : _addVehicle,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.orange,
                 foregroundColor: Colors.white,

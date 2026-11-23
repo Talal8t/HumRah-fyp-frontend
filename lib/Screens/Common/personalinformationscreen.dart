@@ -1,20 +1,26 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
+import 'package:fyp/services/humrah_api.dart';
 import 'package:flutter/material.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/topbar.dart';
-import 'package:fyp/screens/common/edit_personal_information_screen.dart';
+import 'package:fyp/Screens/Common/edit_personal_information_screen.dart';
 
 class PersonalInformationScreen extends StatefulWidget {
+  final HumrahApi? api;
   final String fullName;
   final String? gender;
 
   // Optional callback existing code ke saath compatibility ke liye
   final VoidCallback? onEditInformation;
+  final ValueChanged<Map<String, String?>>? onChanged;
 
   const PersonalInformationScreen({
     super.key,
     required this.fullName,
+    this.api,
     this.gender,
     this.onEditInformation,
+    this.onChanged,
   });
 
   @override
@@ -54,10 +60,34 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
     }
 
     // Save Changes ke baad UI refresh karo
+    final api = widget.api ?? HumrahApi.instance;
+    try {
+      await api.request(
+        'PUT',
+        '/api/profile/personal',
+        body: {
+          'fullName': result['fullName'] ?? _fullName,
+          'gender': result['gender'],
+        },
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        HumrahSnackBar(
+          source: 'personalinformationscreen.dart:77',
+          content: Text(
+            error is ApiException ? error.message : 'Unable to save profile.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (!mounted || !api.isLoggedIn) return;
     setState(() {
       _fullName = result['fullName'] ?? _fullName;
       _gender = result['gender'];
     });
+    widget.onChanged?.call({'fullName': _fullName, 'gender': _gender});
   }
 
   @override
@@ -87,7 +117,8 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
 
               onSafetyTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  HumrahSnackBar(
+                    source: 'personalinformationscreen.dart:121',
                     content: Text('Safety screen will be connected later'),
                   ),
                 );

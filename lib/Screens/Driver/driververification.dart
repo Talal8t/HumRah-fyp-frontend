@@ -1,3 +1,6 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
+import 'package:fyp/services/humrah_api.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -143,8 +146,12 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
   }
 
   void showMessage(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      HumrahSnackBar(
+        source: 'driververification.dart:151',
+        content: Text(message),
+      ),
+    );
   }
 
   // ============================================
@@ -170,7 +177,10 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
   // STEP VALIDATION + NAVIGATION
   // ============================================
 
+  bool submitting = false;
+
   void nextStep() {
+    if (submitting) return;
     // Current form ke fields validate karo
     if (!formKeys[currentStep].currentState!.validate()) {
       return;
@@ -214,9 +224,75 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
         currentStep++;
       });
     } else {
-      // Saare required fields validate ho chuke
-      // Offline demo completion result Home ko return karo
-      Navigator.pop(context, true);
+      _submitVerification();
+    }
+  }
+
+  Future<void> _submitVerification() async {
+    setState(() => submitting = true);
+    try {
+      // Backend ke do zaroori fields purane form mein nahi hain.
+      final details = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (_) => const _VerificationDetailsDialog(),
+      );
+      if (details == null || !mounted) return;
+      const imageFields = {
+        'CnicFront': 'cnicFront',
+        'CnicBack': 'cnicBack',
+        'IdentityPhoto': 'driverPhoto',
+        'DrivingLicenseImage': 'licenseFront',
+        'VehicleRegistrationDocument': 'registrationDocument',
+        'VehicleFrontPhoto': 'vehicleFront',
+        'VehicleRearPhoto': 'vehicleRear',
+        'VehicleSidePhoto': 'vehicleSide',
+      };
+      final files = <http.MultipartFile>[];
+      for (final field in imageFields.entries) {
+        final image = images[field.value];
+        if (image == null) {
+          showMessage('Please select all required photos');
+          return;
+        }
+        files.add(
+          http.MultipartFile.fromBytes(
+            field.key,
+            await image.readAsBytes(),
+            filename: image.name,
+          ),
+        );
+      }
+      final response = await HumrahApi.instance.upload(
+        '/api/driver-verification/submit',
+        {
+          ...details,
+          'CnicNumber': cnicController.text.trim(),
+          'LicenseNumber': licenseController.text.trim(),
+          'LicenseExpiryDate': expiryDate!.toIso8601String().split('T').first,
+          'Make': makeController.text.trim(),
+          'Model': modelController.text.trim(),
+          'ModelYear': yearController.text.trim(),
+          'Color': colorController.text.trim(),
+          'RegistrationNumber': registrationController.text.trim(),
+        },
+        files,
+      );
+      if (!mounted) return;
+      if (response is Map && response['driverVerified'] == true) {
+        Navigator.pop(context, true);
+      } else {
+        showMessage('Verification is not confirmed yet.');
+      }
+    } catch (error) {
+      if (mounted) {
+        showMessage(
+          error is ApiException
+              ? error.message
+              : 'Unable to submit verification.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => submitting = false);
     }
   }
 
@@ -767,6 +843,80 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _VerificationDetailsDialog extends StatefulWidget {
+  const _VerificationDetailsDialog();
+
+  @override
+  State<_VerificationDetailsDialog> createState() =>
+      _VerificationDetailsDialogState();
+}
+
+class _VerificationDetailsDialogState
+    extends State<_VerificationDetailsDialog> {
+  final authority = TextEditingController();
+  final capacity = TextEditingController();
+  final form = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    authority.dispose();
+    capacity.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Vehicle details'),
+      content: Form(
+        key: form,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: authority,
+              decoration: const InputDecoration(
+                labelText: 'Registration authority',
+              ),
+              validator: (value) =>
+                  (value ?? '').trim().isEmpty ? 'Required' : null,
+            ),
+            TextFormField(
+              controller: capacity,
+              decoration: const InputDecoration(
+                labelText: 'Passenger capacity',
+              ),
+              keyboardType: TextInputType.number,
+              validator: (value) {
+                final seats = int.tryParse((value ?? '').trim());
+                return seats == null || seats < 1 || seats > 20
+                    ? 'Enter 1 to 20'
+                    : null;
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () {
+            if (!form.currentState!.validate()) return;
+            Navigator.pop(context, {
+              'RegistrationAuthority': authority.text.trim(),
+              'PassengerCapacity': capacity.text.trim(),
+            });
+          },
+          child: const Text('Submit'),
+        ),
+      ],
     );
   }
 }

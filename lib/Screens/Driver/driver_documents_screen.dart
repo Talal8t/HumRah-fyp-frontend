@@ -1,3 +1,7 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
+
+import 'saved_driver_documents.dart';
+
 import 'package:flutter/material.dart';
 
 import 'package:fyp/theme/app_colors.dart';
@@ -39,8 +43,7 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
     'cnicFront': 'CNIC Front',
     'cnicBack': 'CNIC Back',
     'driverPhoto': 'Driver Photograph',
-    'licenseFront': 'License Front',
-    'licenseBack': 'License Back',
+    'licenseFront': 'Driving License',
     'registrationCard': 'Registration Card',
   };
 
@@ -48,6 +51,9 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
 
   late String _licenseNumber;
   DateTime? _licenseExpiry;
+  final _saved = <String, Map<String, dynamic>>{};
+  bool _loading = true;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -58,11 +64,43 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
 
     _licenseNumber = widget.initialLicenseNumber ?? '';
     _licenseExpiry = widget.initialLicenseExpiry;
+    _loadDocuments();
+  }
+
+  Future<void> _loadDocuments() async {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final documents = await loadDriverDocuments();
+      final keys = {
+        'CNIC_FRONT': 'cnicFront',
+        'CNIC_BACK': 'cnicBack',
+        'IDENTITY_PHOTO': 'driverPhoto',
+        'LICENSE': 'licenseFront',
+        'VEHICLE_REGISTRATION': 'registrationCard',
+      };
+      if (!mounted) return;
+      setState(() {
+        _saved.clear();
+        for (final document in documents) {
+          final key = keys[document['documentType']];
+          if (key != null) _saved.putIfAbsent(key, () => document);
+        }
+        final date = _saved['licenseFront']?['expiryDate'] as String?;
+        _licenseExpiry = date == null ? null : DateTime.tryParse(date);
+      });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   // Selected document ka status check karo
   bool _hasPhoto(String key) {
-    return (_photos[key] ?? '').isNotEmpty;
+    return _saved.containsKey(key) || (_photos[key] ?? '').isNotEmpty;
   }
 
   // Kitni required photos selected hain?
@@ -76,7 +114,8 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
 
     final currentDate = DateTime(today.year, today.month, today.day);
 
-    return _licenseNumber.trim().length >= 4 &&
+    return (_saved.containsKey('licenseFront') ||
+            _licenseNumber.trim().length >= 4) &&
         _licenseExpiry != null &&
         !_licenseExpiry!.isBefore(currentDate);
   }
@@ -104,6 +143,9 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
 
   // License number mask karo
   String get _maskedLicenseNumber {
+    final suffix = _saved['licenseFront']?['licenseNumberLastFour'];
+    if (suffix is String) return '•••• $suffix';
+    if (_saved.containsKey('licenseFront')) return 'On file';
     final number = _licenseNumber.trim();
 
     if (number.isEmpty) return 'Not added';
@@ -119,6 +161,26 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
   // DOCUMENT PHOTO SCREEN OPEN KARO
   // ==========================================
   Future<void> _openDocument(String key) async {
+    final document = _saved[key];
+    if (document != null) {
+      await openSavedDriverDocument(
+        context,
+        document['documentId'] as int,
+        _documentTitles[key]!,
+      );
+      return;
+    }
+    if (widget.onPhotosChanged == null) {
+      if (!_loading && !_failed) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          HumrahSnackBar(
+            source: 'driver_documents_screen.dart:177',
+            content: Text('No saved file for this document.'),
+          ),
+        );
+      }
+      return;
+    }
     final updatedPath = await Navigator.push<String>(
       context,
       MaterialPageRoute(
@@ -143,7 +205,7 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
   // EDIT LICENSE DETAILS
   // ==========================================
   Future<void> _editLicenseDetails() async {
-    final controller = TextEditingController(text: _licenseNumber);
+    var draftText = _licenseNumber;
 
     DateTime? selectedExpiry = _licenseExpiry;
 
@@ -159,8 +221,9 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    TextField(
-                      controller: controller,
+                    TextFormField(
+                      initialValue: draftText,
+                      onChanged: (value) => draftText = value,
                       maxLength: 30,
                       decoration: const InputDecoration(
                         labelText: 'License Number',
@@ -187,7 +250,7 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
                           lastDate: DateTime(today.year + 20, 12, 31),
                         );
 
-                        if (date != null) {
+                        if (date != null && context.mounted) {
                           updateDialog(() {
                             selectedExpiry = date;
                           });
@@ -214,11 +277,12 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
 
                 ElevatedButton(
                   onPressed: () {
-                    final number = controller.text.trim();
+                    final number = draftText.trim();
 
                     if (number.length < 4 || selectedExpiry == null) {
                       ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        const SnackBar(
+                        HumrahSnackBar(
+                          source: 'driver_documents_screen.dart:284',
                           content: Text('Enter license number and expiry'),
                         ),
                       );
@@ -235,7 +299,8 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
 
                     if (selectedExpiry!.isBefore(dateOnly)) {
                       ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        const SnackBar(
+                        HumrahSnackBar(
+                          source: 'driver_documents_screen.dart:302',
                           content: Text('License expiry cannot be in the past'),
                         ),
                       );
@@ -255,8 +320,6 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
         );
       },
     );
-
-    controller.dispose();
 
     if (!mounted || result == null) return;
 
@@ -335,7 +398,12 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
                   const SizedBox(height: 5),
 
                   Text(
-                    added ? 'Added locally' : 'Not added',
+                    _loading
+                        ? 'Loading…'
+                        : _failed
+                        ? 'Unavailable'
+                        : (_saved[key]?['verificationStatus'] as String? ??
+                              (added ? 'On file' : 'Not added')),
                     style: TextStyle(
                       color: added ? const Color(0xFF20816B) : AppColors.black,
                       fontSize: 15,
@@ -356,7 +424,9 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
   // License metadata ka reusable display row
   Widget _licenseDetail(String label, String value) {
     return InkWell(
-      onTap: _editLicenseDetails,
+      onTap: widget.onLicenseChanged == null
+          ? () => _openDocument('licenseFront')
+          : _editLicenseDetails,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
@@ -429,6 +499,11 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
 
                     const SizedBox(height: 15),
 
+                    if (_failed)
+                      TextButton(
+                        onPressed: _loadDocuments,
+                        child: const Text('Unable to load documents. Retry'),
+                      ),
                     // IDENTITY DOCUMENTS
                     _sectionCard(
                       heading: 'IDENTITY DOCUMENTS',
@@ -443,7 +518,7 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
 
                     ContactActionTile(
                       title: 'View Identity Document',
-                      subtitle: 'CNIC front · Details / replacement',
+                      subtitle: 'CNIC front · View saved file',
                       onTap: () => _openDocument('cnicFront'),
                     ),
 
@@ -459,7 +534,6 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
                           _formatDate(_licenseExpiry),
                         ),
                         _documentRow('licenseFront'),
-                        _documentRow('licenseBack'),
                       ],
                     ),
 
@@ -467,7 +541,7 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
 
                     ContactActionTile(
                       title: 'View License Document',
-                      subtitle: 'License front · Details / replacement',
+                      subtitle: 'License front · View saved file',
                       onTap: () => _openDocument('licenseFront'),
                     ),
 

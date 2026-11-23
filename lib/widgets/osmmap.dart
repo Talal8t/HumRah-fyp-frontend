@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -7,17 +8,21 @@ import 'package:fyp/theme/app_colors.dart';
 class AppOsmMap extends StatefulWidget {
   final LatLng? currentLocation;
   final LatLng? destination;
+  final LatLng? pickup;
   final ValueChanged<LatLng> onDestinationSelected;
   final VoidCallback onFindLocation;
   final VoidCallback? onExpand;
-
+  // Road route ke points parent screen se milenge
+  final List<LatLng> routePoints;
   const AppOsmMap({
     super.key,
     this.currentLocation,
     this.destination,
+    this.pickup,
     required this.onDestinationSelected,
     required this.onFindLocation,
     this.onExpand,
+    this.routePoints = const [],
   });
 
   @override
@@ -26,6 +31,39 @@ class AppOsmMap extends StatefulWidget {
 
 class _AppOsmMapState extends State<AppOsmMap> {
   final MapController mapController = MapController();
+
+  bool _ready = false;
+
+  void _fitTrip() {
+    if (!mounted || !_ready) return;
+    final points = {
+      ?(widget.pickup ?? widget.currentLocation),
+      ...widget.routePoints,
+      ?widget.destination,
+    }.toList();
+    if (points.length > 1) {
+      mapController.fitCamera(
+        CameraFit.coordinates(
+          coordinates: points,
+          padding: const EdgeInsets.all(48),
+          maxZoom: 16,
+        ),
+      );
+    } else if (points.isNotEmpty) {
+      mapController.move(points.first, 15);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AppOsmMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentLocation != widget.currentLocation ||
+        oldWidget.pickup != widget.pickup ||
+        oldWidget.destination != widget.destination ||
+        !listEquals(oldWidget.routePoints, widget.routePoints)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fitTrip());
+    }
+  }
 
   // Starting map area until GPS is available
   final LatLng defaultLocation = const LatLng(33.5651, 73.0479);
@@ -58,6 +96,10 @@ class _AppOsmMapState extends State<AppOsmMap> {
             options: MapOptions(
               initialCenter: widget.currentLocation ?? defaultLocation,
               initialZoom: 14,
+              onMapReady: () {
+                _ready = true;
+                WidgetsBinding.instance.addPostFrameCallback((_) => _fitTrip());
+              },
               minZoom: 3,
               maxZoom: 19,
 
@@ -74,7 +116,16 @@ class _AppOsmMapState extends State<AppOsmMap> {
                 // Replace with your actual Android applicationId
                 userAgentPackageName: 'com.example.fyp',
               ),
-
+              PolylineLayer(
+                polylines: [
+                  if (widget.routePoints.length >= 2)
+                    Polyline(
+                      points: widget.routePoints,
+                      color: AppColors.orange,
+                      strokeWidth: 5,
+                    ),
+                ],
+              ),
               MarkerLayer(
                 markers: [
                   // Current location marker
@@ -100,6 +151,18 @@ class _AppOsmMapState extends State<AppOsmMap> {
                       ),
                     ),
 
+                  if (widget.pickup case final pickup?
+                      when pickup != widget.currentLocation)
+                    Marker(
+                      point: pickup,
+                      width: 36,
+                      height: 36,
+                      child: const Icon(
+                        Icons.location_on,
+                        size: 34,
+                        color: Colors.green,
+                      ),
+                    ),
                   // Destination marker
                   if (widget.destination != null)
                     Marker(

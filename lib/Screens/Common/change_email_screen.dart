@@ -1,3 +1,4 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/topbar.dart';
@@ -138,7 +139,8 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
 
               onSafetyTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  HumrahSnackBar(
+                    source: 'change_email_screen.dart:143',
                     content: Text('Safety screen will be connected later'),
                   ),
                 );

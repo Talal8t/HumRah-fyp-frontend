@@ -44,11 +44,17 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    bool hasEightCharacters = passwordController.text.length >= 8;
+    final password = passwordController.text;
+    final meetsPolicy =
+        password.length >= 8 &&
+        RegExp(r'[A-Z]').hasMatch(password) &&
+        RegExp(r'[a-z]').hasMatch(password) &&
+        RegExp(r'[0-9]').hasMatch(password) &&
+        RegExp(r'[^A-Za-z0-9\s]').hasMatch(password);
 
     bool passwordsMatch = passwordController.text == confirmController.text;
 
-    bool canContinue = hasEightCharacters && passwordsMatch;
+    bool canContinue = meetsPolicy && passwordsMatch;
 
     return Scaffold(
       backgroundColor: AppColors.cream,
@@ -220,14 +226,10 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
 
                       // Password requirement
                       Text(
-                        hasEightCharacters
-                            ? '✓ At least 8 characters'
-                            : '○ At least 8 characters',
+                        meetsPolicy ? '✓ Password meets all requirements' : 'Use at least 8 characters, an uppercase letter, a lowercase letter, a number, and a symbol.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: hasEightCharacters
-                              ? Colors.green
-                              : AppColors.grey,
+                          color: meetsPolicy ? Colors.green : AppColors.grey,
                         ),
                       ),
 
@@ -266,6 +268,8 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
                             builder: (context) => ProfileSetupScreen(
                               identifier: widget.identifier,
                               useEmail: widget.useEmail,
+                              password: passwordController.text,
+                              confirmPassword: confirmController.text,
                             ),
                           ),
                         );

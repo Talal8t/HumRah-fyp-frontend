@@ -136,12 +136,16 @@ class AppButton extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 10),
-                            Text(
-                              loadingText,
-                              style: TextStyle(
-                                color: foreground,
-                                fontSize: fontSize,
-                                fontWeight: FontWeight.bold,
+                            Flexible(
+                              child: Text(
+                                loadingText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: foreground,
+                                  fontSize: fontSize,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ],
@@ -155,14 +159,16 @@ class AppButton extends StatelessWidget {
                               const SizedBox(width: 8),
                             ],
 
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: foreground,
-                                fontSize: fontSize,
-                                fontWeight: FontWeight.bold,
+                            Flexible(
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: foreground,
+                                  fontSize: fontSize,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
 

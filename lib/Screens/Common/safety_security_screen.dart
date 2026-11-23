@@ -1,3 +1,4 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:fyp/Screens/Common/account_verification_screen.dart';
 import 'package:fyp/Screens/Common/change_password_screen.dart';
@@ -57,7 +58,11 @@ class _SafetySecurityScreenState extends State<SafetySecurityScreen> {
   // Temporary message dikhane ka reusable function
   void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      HumrahSnackBar(
+        source: 'safety_security_screen.dart:62',
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 

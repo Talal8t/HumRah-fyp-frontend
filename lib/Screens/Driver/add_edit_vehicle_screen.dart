@@ -1,3 +1,6 @@
+import 'package:fyp/widgets/humrah_snack_bar.dart';
+import 'package:fyp/services/humrah_api.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -36,6 +39,8 @@ class _AddEditVehicleScreenState extends State<AddEditVehicleScreen> {
   late final TextEditingController _registration;
   late final TextEditingController _color;
   late final TextEditingController _capacity;
+  final _authority = TextEditingController();
+  bool _saving = false;
 
   Map<String, String> _photos = {};
   String? _registrationPhoto;
@@ -75,6 +80,7 @@ class _AddEditVehicleScreenState extends State<AddEditVehicleScreen> {
     _registration.dispose();
     _color.dispose();
     _capacity.dispose();
+    _authority.dispose();
     super.dispose();
   }
 
@@ -176,7 +182,9 @@ class _AddEditVehicleScreenState extends State<AddEditVehicleScreen> {
 
     // Kisi doosri saved vehicle ka registration duplicate na ho
     final duplicate = widget.existingRegistrations.any(
-      (number) => number.trim().toUpperCase() == registration,
+      (number) =>
+          number.toUpperCase().replaceAll(RegExp(r'[ -]'), '') ==
+          registration.replaceAll(RegExp(r'[ -]'), ''),
     );
 
     if (duplicate) {
@@ -229,14 +237,16 @@ class _AddEditVehicleScreenState extends State<AddEditVehicleScreen> {
     ].every((key) => (_photos[key] ?? '').isNotEmpty);
   }
 
-  void _saveVehicle() {
+  Future<void> _saveVehicle() async {
+    if (_saving) return;
     // Sabse pehle input fields validate karo
     if (!_formKey.currentState!.validate()) return;
 
     // Exactly 3 vehicle photos required hain
-    if (!_hasThreePhotos) {
+    if (!_isEditing && !_hasThreePhotos) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        HumrahSnackBar(
+          source: 'add_edit_vehicle_screen.dart:249',
           content: Text('Please add Front, Rear and Side vehicle photos'),
         ),
       );
@@ -244,9 +254,11 @@ class _AddEditVehicleScreenState extends State<AddEditVehicleScreen> {
     }
 
     // Ek registration photo bhi required hai
-    if (_registrationPhoto == null || _registrationPhoto!.isEmpty) {
+    if (!_isEditing &&
+        (_registrationPhoto == null || _registrationPhoto!.isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        HumrahSnackBar(
+          source: 'add_edit_vehicle_screen.dart:261',
           content: Text('Please add the vehicle registration document'),
         ),
       );
@@ -262,10 +274,59 @@ class _AddEditVehicleScreenState extends State<AddEditVehicleScreen> {
       'color': _color.text.trim(),
       'capacity': int.parse(_capacity.text.trim()),
       'photos': Map<String, String>.from(_photos),
-      'registrationPhoto': _registrationPhoto!,
+      'registrationPhoto': _registrationPhoto,
     };
 
-    Navigator.pop(context, vehicle);
+    if (_isEditing) {
+      Navigator.pop(context, vehicle);
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      final photos = {
+        'VehicleRegistrationDocument': _registrationPhoto!,
+        'VehicleFrontPhoto': _photos['front']!,
+        'VehicleRearPhoto': _photos['rear']!,
+        'VehicleSidePhoto': _photos['side']!,
+      };
+      // File bytes upload karo aur list server se reload hogi.
+      await HumrahApi.instance.upload(
+        '/api/driver/vehicles',
+        {
+          'Make': _make.text.trim(),
+          'Model': _model.text.trim(),
+          'ModelYear': _year.text.trim(),
+          'Color': _color.text.trim(),
+          'RegistrationNumber': _registration.text.trim(),
+          'RegistrationAuthority': _authority.text.trim(),
+          'PassengerCapacity': _capacity.text.trim(),
+        },
+        [
+          for (final photo in photos.entries)
+            http.MultipartFile.fromBytes(
+              photo.key,
+              await XFile(photo.value).readAsBytes(),
+              filename: XFile(photo.value).name,
+            ),
+        ],
+      );
+      if (mounted) Navigator.pop(context, vehicle);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        HumrahSnackBar(
+          source: 'add_edit_vehicle_screen.dart:319',
+          content: Text(
+            error is ApiException
+                ? error.message
+                : 'Unable to add the vehicle.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -354,6 +415,14 @@ class _AddEditVehicleScreenState extends State<AddEditVehicleScreen> {
                               validator: _validateRegistration,
                               maxLength: 20,
                             ),
+                            if (!_isEditing)
+                              _field(
+                                label: 'Registration authority',
+                                hint: 'e.g. Punjab',
+                                controller: _authority,
+                                validator: _validateText,
+                                maxLength: 50,
+                              ),
                             _field(
                               label: 'Color',
                               hint: 'Enter color',
@@ -425,7 +494,7 @@ class _AddEditVehicleScreenState extends State<AddEditVehicleScreen> {
           child: SizedBox(
             height: 54,
             child: ElevatedButton(
-              onPressed: _saveVehicle,
+              onPressed: _saving ? null : _saveVehicle,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.orange,
                 foregroundColor: Colors.white,

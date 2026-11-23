@@ -9,6 +9,8 @@ import 'emergency_contacts_screen.dart';
 
 class ContactInformationScreen extends StatefulWidget {
   final String email;
+  final ValueChanged<Map<String, dynamic>>? onChanged;
+  final bool isPhoneVerified;
   final String? phoneNumber;
   final bool isEmailVerified;
 
@@ -22,6 +24,8 @@ class ContactInformationScreen extends StatefulWidget {
   const ContactInformationScreen({
     super.key,
     required this.email,
+    this.onChanged,
+    this.isPhoneVerified = false,
     this.phoneNumber,
     this.isEmailVerified = false,
     this.emergencyContactsCount = 0,
@@ -38,6 +42,8 @@ class _ContactInformationScreenState extends State<ContactInformationScreen> {
   late List<Map<String, dynamic>> _emergencyContacts;
   late String? _phoneNumber;
   late bool _isPhoneVerified;
+  late String _email;
+  late bool _isEmailVerified;
   @override
   void initState() {
     super.initState();
@@ -45,7 +51,9 @@ class _ContactInformationScreenState extends State<ContactInformationScreen> {
     _phoneNumber = widget.phoneNumber;
 
     // Abhi parent se phone verification flag nahi aa raha
-    _isPhoneVerified = false;
+    _isPhoneVerified = widget.isPhoneVerified;
+    _email = widget.email;
+    _isEmailVerified = widget.isEmailVerified;
     // Parent ki list ki copy rakho
     _emergencyContacts = widget.initialEmergencyContacts
         .map((c) => Map<String, dynamic>.from(c))
@@ -69,6 +77,7 @@ class _ContactInformationScreenState extends State<ContactInformationScreen> {
       _phoneNumber = result['phoneNumber'] as String?;
       _isPhoneVerified = result['isPhoneVerified'] == true;
     });
+    _notifyParent();
   }
 
   void _openEmergencyContacts() {
@@ -85,25 +94,47 @@ class _ContactInformationScreenState extends State<ContactInformationScreen> {
             setState(() {
               _emergencyContacts = updatedContacts;
             });
+            _notifyParent();
           },
         ),
       ),
     );
   }
 
+  void _notifyParent() {
+    widget.onChanged?.call({
+      'email': _email,
+      'phoneNumber': _phoneNumber,
+      'isEmailVerified': _isEmailVerified,
+      'isPhoneVerified': _isPhoneVerified,
+      'emergencyContacts': _emergencyContacts,
+    });
+  }
+
+  Future<void> _openEmailScreen() async {
+    final result = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeEmailScreen(
+          currentEmail: _email,
+          isEmailVerified: _isEmailVerified,
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      _email = result['email'] as String? ?? _email;
+      _isEmailVerified = result['isEmailVerified'] == true;
+    });
+    _notifyParent();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final emailSubtitle = widget.email.trim().isEmpty
+    final emailSubtitle = _email.trim().isEmpty
         ? 'Not added · Add email address'
-        : '${widget.email} · '
-              '${widget.isEmailVerified ? "Verified" : "Not verified"}';
-
-    final hasPhone =
-        widget.phoneNumber != null && widget.phoneNumber!.trim().isNotEmpty;
-
-    final phoneSubtitle = hasPhone
-        ? widget.phoneNumber!.trim()
-        : 'Not added · Add phone number';
+        : '$_email · '
+              '${_isEmailVerified ? "Verified (offline)" : "Not verified"}';
 
     final count = _emergencyContacts.length;
 
@@ -157,17 +188,7 @@ class _ContactInformationScreenState extends State<ContactInformationScreen> {
                     ContactActionTile(
                       title: 'Email address',
                       subtitle: emailSubtitle,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ChangeEmailScreen(
-                              currentEmail: widget.email,
-                              isEmailVerified: widget.isEmailVerified,
-                            ),
-                          ),
-                        );
-                      },
+                      onTap: _openEmailScreen,
                     ),
 
                     const SizedBox(height: 15),
