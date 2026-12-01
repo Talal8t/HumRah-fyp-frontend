@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/models/registration_draft.dart';
 
 import '../../theme/app_colors.dart';
 import '../../widgets/app_button.dart';
@@ -6,14 +7,16 @@ import '../../widgets/text_field.dart';
 import 'profilesetup.dart';
 
 class CreatePasswordScreen extends StatefulWidget {
-  final String identifier;
-  final bool useEmail;
+  // Pichli screen se registration ki information hasil karo
+  final RegistrationDraft draft;
 
-  const CreatePasswordScreen({
-    super.key,
-    required this.identifier,
-    required this.useEmail,
-  });
+  const CreatePasswordScreen({super.key, required this.draft});
+
+  // Registration object se email ya phone hasil karo
+  String get identifier => draft.identifier;
+
+  // Registration method hasil karo
+  bool get useEmail => draft.useEmail;
 
   @override
   State<CreatePasswordScreen> createState() => _CreatePasswordScreenState();
@@ -42,13 +45,67 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
     super.dispose();
   }
 
+  // Password ki har requirement ka status dikhane ke liye
+  Widget buildRequirement(String title, bool isValid) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          // Condition true ho to green tick dikhao
+          Icon(
+            isValid ? Icons.check_circle : Icons.radio_button_unchecked,
+            size: 16,
+            color: isValid ? Colors.green : AppColors.grey,
+          ),
+
+          const SizedBox(width: 8),
+
+          // Requirement ka text dikhao
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 12,
+                color: isValid ? Colors.green : AppColors.grey,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    bool hasEightCharacters = passwordController.text.length >= 8;
+    // User ka entered password hasil karo
+    final password = passwordController.text;
 
-    bool passwordsMatch = passwordController.text == confirmController.text;
+    // Check karo password kam az kam 8 characters ka hai
+    final bool hasEightCharacters = password.length >= 8;
 
-    bool canContinue = hasEightCharacters && passwordsMatch;
+    // Kam az kam aik capital letter check karo
+    final bool hasUppercase = RegExp(r'[A-Z]').hasMatch(password);
+
+    // Kam az kam aik small letter check karo
+    final bool hasLowercase = RegExp(r'[a-z]').hasMatch(password);
+
+    // Kam az kam aik number check karo
+    final bool hasNumber = RegExp(r'[0-9]').hasMatch(password);
+
+    // Kam az kam aik non-alphanumeric character check karo
+    final bool hasSpecialCharacter = RegExp(r'[^a-zA-Z0-9]').hasMatch(password);
+
+    // Dono passwords same honay chahiye
+    final bool passwordsMatch = password == confirmController.text;
+
+    // Tamam conditions true hon to Continue enable karo
+    final bool canContinue =
+        hasEightCharacters &&
+        hasUppercase &&
+        hasLowercase &&
+        hasNumber &&
+        hasSpecialCharacter &&
+        passwordsMatch;
 
     return Scaffold(
       backgroundColor: AppColors.cream,
@@ -193,16 +250,6 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
                               ),
                             ),
                           ),
-
-                          const SizedBox(width: 8),
-
-                          const Text(
-                            'Verified',
-                            style: TextStyle(
-                              color: AppColors.orange,
-                              fontSize: 12,
-                            ),
-                          ),
                         ],
                       ),
 
@@ -219,16 +266,32 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
                       const SizedBox(height: 10),
 
                       // Password requirement
-                      Text(
-                        hasEightCharacters
-                            ? '✓ At least 8 characters'
-                            : '○ At least 8 characters',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: hasEightCharacters
-                              ? Colors.green
-                              : AppColors.grey,
-                        ),
+                      // Password ki tamam requirements user ko dikhao
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          buildRequirement(
+                            'At least 8 characters',
+                            hasEightCharacters,
+                          ),
+
+                          buildRequirement(
+                            'At least one uppercase letter',
+                            hasUppercase,
+                          ),
+
+                          buildRequirement(
+                            'At least one lowercase letter',
+                            hasLowercase,
+                          ),
+
+                          buildRequirement('At least one number', hasNumber),
+
+                          buildRequirement(
+                            'At least one special character',
+                            hasSpecialCharacter,
+                          ),
+                        ],
                       ),
 
                       const SizedBox(height: 20),
@@ -255,24 +318,43 @@ class _CreatePasswordScreenState extends State<CreatePasswordScreen> {
               ),
 
               // Bottom Continue button
+              // Profile Setup screen par janay ke liye Continue button
               AppButton(
                 title: 'Continue',
                 height: 48,
                 onPressed: canContinue
                     ? () {
+                        // Pichli registration information preserve karo
+                        // Aur naye passwords registration object mein add karo
+                        final updatedDraft = RegistrationDraft(
+                          useEmail: widget.draft.useEmail,
+                          identifier: widget.draft.identifier,
+
+                          // Current screen se password hasil karo
+                          password: passwordController.text,
+                          confirmPassword: confirmController.text,
+
+                          // Existing profile information preserve karo
+                          fullName: widget.draft.fullName,
+                          gender: widget.draft.gender,
+                          otherContact: widget.draft.otherContact,
+                          emergencyContacts: widget.draft.emergencyContacts,
+                        );
+
+                        // Keyboard band karo
+                        FocusScope.of(context).unfocus();
+
+                        // Complete registration information agli screen ko bhejo
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => ProfileSetupScreen(
-                              identifier: widget.identifier,
-                              useEmail: widget.useEmail,
-                            ),
+                            builder: (context) =>
+                                ProfileSetupScreen(draft: updatedDraft),
                           ),
                         );
                       }
                     : null,
               ),
-
               const SizedBox(height: 20),
 
               // Bottom Login link

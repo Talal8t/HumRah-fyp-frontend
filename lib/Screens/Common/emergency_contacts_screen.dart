@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/services/api_service.dart';
+import 'package:fyp/services/profile_service.dart';
+import 'package:fyp/services/protected_api_service.dart';
+import 'package:fyp/services/session_service.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/topbar.dart';
 
@@ -24,45 +28,60 @@ class EmergencyContactsScreen extends StatefulWidget {
 
 class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
   // No model class: simple list of Maps
-  late List<Map<String, dynamic>> _contacts;
+  late List<Map<String, dynamic>> _contacts = [];
+  final api = ApiService();
+  final session = SessionService();
 
+  late final protectedApi = ProtectedApiService(api: api, session: session);
+
+  late final profileService = ProfileService(protectedApi: protectedApi);
+
+  bool _isLoading = true;
+  bool _isBusy = false;
+
+  String? _errorMessage;
   @override
   void initState() {
     super.initState();
 
-    // Existing contacts ki copy banao
-    // Maximum 3 entries allow karo
-    _contacts = widget.initialContacts
-        .take(3)
-        .map(
-          (contact) => <String, dynamic>{
-            'name': contact['name']?.toString() ?? '',
-            'phone': contact['phone']?.toString() ?? '',
-            'relationship': contact['relationship']?.toString() ?? 'Other',
-            'isPrimary': contact['isPrimary'] == true,
-          },
-        )
-        .where(
-          (contact) =>
-              (contact['name'] as String).trim().isNotEmpty &&
-              (contact['phone'] as String).trim().isNotEmpty,
-        )
-        .toList();
-
-    // Agar contacts hain to exactly one primary rakho
-    if (_contacts.isNotEmpty) {
-      final primaryIndex = _contacts.indexWhere(
-        (contact) => contact['isPrimary'] == true,
-      );
-
-      _markPrimary(primaryIndex < 0 ? 0 : primaryIndex);
-    }
+    loadContacts();
   }
 
-  // Exactly one contact ko primary mark karo
-  void _markPrimary(int index) {
-    for (int i = 0; i < _contacts.length; i++) {
-      _contacts[i]['isPrimary'] = i == index;
+  // Backend se actual emergency contacts retrieve karo
+  Future<void> loadContacts() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // ProfileService ke through API call karo
+      final contacts = await profileService.getEmergencyContacts();
+
+      if (!mounted) return;
+
+      // Actual contacts state mein save karo
+      setState(() {
+        _contacts = contacts;
+      });
+
+      // Parent screen ko updated contacts bhejo
+      _notifyParent();
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _contacts = [];
+        _errorMessage = 'Unable to load emergency contacts.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -78,103 +97,130 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  // ADD aur EDIT dono same form open karenge
+  // Add ya Edit contact screen open karo
   Future<void> _openContactForm({int? editIndex}) async {
-    if (editIndex == null && _contacts.length >= 3) {
-      _showMessage('Maximum 3 emergency contacts allowed');
+    if (_isLoading || _isBusy || _errorMessage != null) {
       return;
     }
 
-    final result = await Navigator.push<Map<String, dynamic>>(
+    // Maximum 3 contacts add kar sakte hain
+    if (editIndex == null && _contacts.length >= 3) {
+      _showMessage('Maximum 3 emergency contacts allowed');
+
+      return;
+    }
+
+    await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => AddEditEmergencyContactScreen(
+          // Edit par actual contact pass karo
           contact: editIndex == null
               ? null
               : Map<String, dynamic>.from(_contacts[editIndex]),
 
-          mustBePrimary: editIndex == null
-              ? _contacts.isEmpty
-              : _contacts.length == 1,
+          // First contact automatically primary hoga
+          mustBePrimary: editIndex == null ? _contacts.isEmpty : false,
 
-          // Edit wale contact ko duplicate checking se exclude karo
+          // Duplicate phone checking ke liye list
           otherPhoneNumbers: [
             for (int i = 0; i < _contacts.length; i++)
-              if (i != editIndex) _contacts[i]['phone'].toString(),
+              if (i != editIndex) _contacts[i]['phoneNumber']?.toString() ?? '',
           ],
         ),
       ),
     );
 
-    // Cancel hua to result null hoga
-    if (!mounted || result == null) return;
+    if (!mounted) return;
 
-    // Extra safety check
-    if (editIndex == null && _contacts.length >= 3) return;
-
-    setState(() {
-      if (editIndex == null) {
-        // Naya contact add karo
-        _contacts.add(Map<String, dynamic>.from(result));
-
-        final newIndex = _contacts.length - 1;
-
-        // First contact ya explicitly selected primary
-        if (_contacts.length == 1 || result['isPrimary'] == true) {
-          _markPrimary(newIndex);
-        }
-      } else {
-        // Existing contact edit karo
-        final wasPrimary = _contacts[editIndex]['isPrimary'] == true;
-
-        _contacts[editIndex] = Map<String, dynamic>.from(result);
-
-        if (result['isPrimary'] == true) {
-          _markPrimary(editIndex);
-        } else if (wasPrimary) {
-          // Primary unselect karne par doosra primary choose karo
-          if (_contacts.length == 1) {
-            _markPrimary(editIndex);
-          } else {
-            _markPrimary(editIndex == 0 ? 1 : 0);
-          }
-        }
-      }
-
-      // Agar kisi wajah se primary missing hai, first ko set karo
-      if (_contacts.isNotEmpty &&
-          !_contacts.any((c) => c['isPrimary'] == true)) {
-        _markPrimary(0);
-      }
-    });
-
-    _notifyParent();
+    // Database se latest contacts retrieve karo
+    await loadContacts();
   }
 
   // Contact ko primary banane ka action
-  void _setPrimary(int index) {
+  // Contact ko database mein primary banao
+  Future<void> _setPrimary(int index) async {
+    if (_isLoading || _isBusy || _errorMessage != null) {
+      return;
+    }
+
+    final contact = _contacts[index];
+
+    // Already primary hai toh API call ki zaroorat nahi
+    if (contact['isPrimary'] == true) {
+      return;
+    }
+
+    // Database ki actual contact ID retrieve karo
+    final contactId = contact['contactId'];
+
+    if (contactId is! int) {
+      _showMessage('Invalid contact ID.');
+      return;
+    }
+
     setState(() {
-      _markPrimary(index);
+      _isBusy = true;
     });
 
-    _notifyParent();
-    _showMessage('Primary contact updated');
+    try {
+      // Backend API call karo
+      final error = await profileService.setPrimaryEmergencyContact(contactId);
+
+      if (!mounted) return;
+
+      if (error == null) {
+        _showMessage('Primary contact updated');
+      } else {
+        _showMessage(error);
+      }
+
+      // Database se latest contacts retrieve karo
+      await loadContacts();
+    } catch (e) {
+      if (!mounted) return;
+
+      _showMessage('Unable to confirm primary contact update.');
+
+      await loadContacts();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isBusy = false;
+        });
+      }
+    }
   }
 
-  // Delete contact with confirmation
+  // Contact ko database se remove karo
   Future<void> _deleteContact(int index) async {
-    // Minimum 1 contact mandatory hai
+    if (_isLoading || _isBusy || _errorMessage != null) {
+      return;
+    }
+
+    // Minimum one contact mandatory hai
     if (_contacts.length <= 1) {
       _showMessage('At least one emergency contact is required');
       return;
     }
 
+    // Database ki actual contact ID
+    final contactId = _contacts[index]['contactId'];
+
+    if (contactId is! int) {
+      _showMessage('Invalid contact ID.');
+      return;
+    }
+
+    // User se confirmation lo
     final bool? confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Remove contact?'),
+
           content: const Text('Do you want to remove this emergency contact?'),
+
           actions: [
             TextButton(
               onPressed: () {
@@ -182,6 +228,7 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
               },
               child: const Text('Cancel'),
             ),
+
             TextButton(
               onPressed: () {
                 Navigator.pop(dialogContext, true);
@@ -193,24 +240,46 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
       },
     );
 
-    if (!mounted || confirm != true) return;
+    if (!mounted || confirm != true || _isBusy) return;
 
     setState(() {
-      final wasPrimary = _contacts[index]['isPrimary'] == true;
-
-      _contacts.removeAt(index);
-
-      // Primary delete ho to remaining first primary banega
-      if (wasPrimary || !_contacts.any((c) => c['isPrimary'] == true)) {
-        _markPrimary(0);
-      }
+      _isBusy = true;
     });
 
-    _notifyParent();
+    try {
+      // Backend DELETE API call karo
+      final error = await profileService.deleteEmergencyContact(contactId);
+
+      if (!mounted) return;
+
+      if (error == null) {
+        _showMessage('Emergency contact removed');
+      } else {
+        _showMessage(error);
+      }
+
+      // Database se latest contacts retrieve karo
+      await loadContacts();
+    } catch (e) {
+      if (!mounted) return;
+
+      _showMessage('Unable to confirm contact removal.');
+
+      await loadContacts();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isBusy = false;
+        });
+      }
+    }
   }
 
   // Figma ke Manage saved contacts button ka action
   void _showManageContacts() {
+    if (_isLoading || _isBusy || _errorMessage != null) {
+      return;
+    }
     if (_contacts.isEmpty) {
       _showMessage('Add your first emergency contact');
       return;
@@ -247,10 +316,10 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(
-                      _contacts[i]['name'].toString(),
+                      _contacts[i]['contactName'].toString(),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    subtitle: Text(_contacts[i]['phone'].toString()),
+                    subtitle: Text(_contacts[i]['phoneNumber'].toString()),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -308,13 +377,17 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
   // Figma ke saved contacts card mein ek item
   Widget _contactDetails(Map<String, dynamic> contact) {
     final bool primary = contact['isPrimary'] == true;
-
+    debugPrint('UI Primary status: $primary');
+    debugPrint('Name available: ${contact['contactName']}');
+    debugPrint('Phone available: ${contact['phoneNumber']}');
+    debugPrint('Relationship: ${contact['relationship']}');
+    debugPrint('Primary: ${contact['isPrimary']}');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           '${primary ? "PRIMARY · " : ""}'
-          '${contact['name'].toString().toUpperCase()}',
+          '${contact['contactName'].toString().toUpperCase()}',
           style: const TextStyle(
             color: AppColors.grey,
             fontSize: 11,
@@ -323,7 +396,7 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
         ),
         const SizedBox(height: 5),
         Text(
-          contact['phone'].toString(),
+          contact['phoneNumber'].toString(),
           style: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
@@ -332,8 +405,9 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
         ),
         const SizedBox(height: 5),
         Text(
-          '${contact['relationship']} · '
+          '${contact['relationship'] ?? 'Not specified'} · '
           '${primary ? "Primary contact" : "Secondary contact"}',
+
           style: const TextStyle(color: AppColors.orange, fontSize: 11),
         ),
       ],
@@ -390,7 +464,20 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(color: AppColors.border),
                       ),
-                      child: _contacts.isEmpty
+                      child: _isLoading
+                          ? const Center(child: CircularProgressIndicator())
+                          : _errorMessage != null
+                          ? Column(
+                              children: [
+                                Text(_errorMessage!),
+                                TextButton(
+                                  onPressed: _isBusy ? null : loadContacts,
+                                  child: const Text('Retry'),
+                                ),
+                              ],
+                            )
+                          : _contacts.isEmpty
+                          // Yahan existing empty contact widget
                           ? const Text(
                               'No contacts added. Add your first emergency contact.',
                               style: TextStyle(
@@ -525,7 +612,10 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
             width: double.infinity,
             child: ElevatedButton(
               // 3 contacts hone par button disabled
-              onPressed: canAdd ? () => _openContactForm() : null,
+              onPressed:
+                  canAdd && !_isLoading && !_isBusy && _errorMessage == null
+                  ? () => _openContactForm()
+                  : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.orange,
                 foregroundColor: Colors.white,

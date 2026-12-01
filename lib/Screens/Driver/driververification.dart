@@ -6,6 +6,11 @@ import '../../widgets/app_button.dart';
 import '../../widgets/text_field.dart';
 import '../../widgets/image_picker.dart';
 
+import 'package:fyp/services/api_service.dart';
+import 'package:fyp/services/session_service.dart';
+import 'package:fyp/services/protected_api_service.dart';
+import 'package:fyp/services/driver_verification_service.dart';
+
 class DriverVerificationScreen extends StatefulWidget {
   const DriverVerificationScreen({super.key});
 
@@ -16,13 +21,31 @@ class DriverVerificationScreen extends StatefulWidget {
 
 class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
   int currentStep = 0;
+  final api = ApiService();
+  final session = SessionService();
 
+  late final protectedApi = ProtectedApiService(api: api, session: session);
+
+  late final verificationService = DriverVerificationService(
+    protectedApi: protectedApi,
+  );
+
+  // Submission ki loading state
+  bool _isSubmitting = false;
+
+  // Uncertain submission ko dobara blindly send na karo
+  bool _submissionUncertain = false;
   // Har step ki alag form validation
   final formKeys = [
     GlobalKey<FormState>(),
     GlobalKey<FormState>(),
     GlobalKey<FormState>(),
   ];
+  // Driver ke ilawa available passenger seats
+  final capacityController = TextEditingController();
+
+  // Registration kis authority se hui hai
+  final authorityController = TextEditingController();
 
   // STEP 1: IDENTITY
   final cnicController = TextEditingController();
@@ -42,13 +65,181 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
 
   // Tamam selected photos yahan store hongi
   final Map<String, XFile?> images = {};
+  Future<void> _submitVerification() async {
+    if (_isSubmitting || _submissionUncertain) return;
 
+    if (expiryDate == null || vehicleType == null) {
+      showMessage('Complete all required details.');
+      return;
+    }
+
+    // Backend UTC date use karta hai
+    final now = DateTime.now().toUtc();
+
+    final today = DateTime(now.year, now.month, now.day);
+
+    // Sirf expired licence reject karo
+    if (DateUtils.dateOnly(expiryDate!).isBefore(today)) {
+      showMessage('Driving license has expired.');
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    // Check karo actual upload start hui hai ya nahi
+    bool uploadStarted = false;
+
+    try {
+      final sessionId = await session.getSessionId();
+
+      if (sessionId == null) {
+        throw StateError('Please log in again.');
+      }
+
+      // Backend se submission permission check karo
+      final status = await verificationService.getStatus();
+
+      if (!mounted) return;
+
+      if (status['canSubmit'] != true) {
+        showMessage(
+          'Verification cannot be submitted. '
+          'Go back and refresh your profile.',
+        );
+
+        return;
+      }
+
+      // CNIC number normalize karo
+      final cnic = cnicController.text
+          .replaceAll('-', '')
+          .replaceAll(' ', '')
+          .trim();
+
+      // Text fields backend DTO ke according
+      final fields = <String, String>{
+        'cnicNumber': cnic,
+
+        'licenseNumber': licenseController.text.trim(),
+
+        'licenseExpiryDate': expiryDate!.toIso8601String().split('T').first,
+
+        'vehicleType': vehicleType!,
+
+        'make': makeController.text.trim(),
+
+        'model': modelController.text.trim(),
+
+        'modelYear': yearController.text.trim(),
+
+        'color': colorController.text.trim(),
+
+        'registrationNumber': registrationController.text.trim(),
+
+        'passengerCapacity': capacityController.text.trim(),
+
+        'registrationAuthority': authorityController.text.trim(),
+      };
+
+      // Flutter image keys aur backend fields
+      final imageFields = <String, String>{
+        'cnicFront': 'cnicFront',
+        'cnicBack': 'cnicBack',
+        'identityPhoto': 'driverPhoto',
+        'drivingLicenseImage': 'licenseFront',
+        'vehicleRegistrationDocument': 'registrationDocument',
+        'vehicleFrontPhoto': 'vehicleFront',
+        'vehicleRearPhoto': 'vehicleRear',
+        'vehicleSidePhoto': 'vehicleSide',
+      };
+
+      final files = <String, String>{};
+
+      // Selected images request mein attach karo
+      for (final entry in imageFields.entries) {
+        final photo = images[entry.value];
+
+        if (photo == null) {
+          throw StateError('Please select all required photos.');
+        }
+
+        // JPG aur PNG formats allow karo
+        final path = photo.path.toLowerCase();
+
+        if (!path.endsWith('.jpg') &&
+            !path.endsWith('.jpeg') &&
+            !path.endsWith('.png')) {
+          throw StateError('Only JPG and PNG images are allowed.');
+        }
+
+        files[entry.key] = photo.path;
+      }
+
+      // Upload se pehle session dobara check karo
+      if (await session.getSessionId() != sessionId) {
+        throw StateError('Session changed. Please log in again.');
+      }
+
+      if (!mounted) return;
+
+      uploadStarted = true;
+
+      // Actual multipart API request
+      final result = await verificationService.submitVerification(
+        fields: fields,
+        files: files,
+      );
+
+      if (!mounted) return;
+
+      final verified = result['driverVerified'] == true;
+
+      showMessage(
+        verified
+            ? 'Driver verification completed.'
+            : 'Verification submitted successfully.',
+      );
+
+      // True ka matlab submission successful hai.
+      // Parent screen actual backend status reload karegi.
+      Navigator.pop(context, true);
+    } on StateError catch (e) {
+      if (!mounted) return;
+
+      showMessage(e.message);
+    } catch (e) {
+      if (!mounted) return;
+
+      if (uploadStarted) {
+        setState(() {
+          _submissionUncertain = true;
+        });
+
+        showMessage(
+          'Unable to confirm submission. '
+          'Go back and check verification status '
+          'before trying again.',
+        );
+      } else {
+        showMessage('Unable to check verification status.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
   // ============================================
   // IMAGE PICKER
   // ============================================
 
   Future<void> pickPhoto(String key) async {
     // User camera ya gallery select karega
+    if (_isSubmitting) return;
     final ImageSource? source = await showModalBottomSheet<ImageSource>(
       context: context,
       builder: (sheetContext) {
@@ -91,7 +282,15 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
       );
 
       if (!mounted || photo == null) return;
+      // Image format check karo
+      final path = photo.path.toLowerCase();
 
+      if (!path.endsWith('.jpg') &&
+          !path.endsWith('.jpeg') &&
+          !path.endsWith('.png')) {
+        showMessage('Only JPG and PNG images are allowed.');
+        return;
+      }
       setState(() {
         // Selected image existing custom widget ko milegi
         images[key] = photo;
@@ -152,11 +351,22 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
   // ============================================
 
   Future<void> selectExpiryDate() async {
+    if (_isSubmitting) return;
+
+    final now = DateTime.now().toUtc();
+
+    final today = DateTime(now.year, now.month, now.day);
+
     final selected = await showDatePicker(
       context: context,
-      initialDate: DateTime.now().add(const Duration(days: 365)),
-      firstDate: DateTime.now().add(const Duration(days: 1)),
-      lastDate: DateTime(DateTime.now().year + 20),
+
+      initialDate: expiryDate != null && !expiryDate!.isBefore(today)
+          ? expiryDate!
+          : today.add(const Duration(days: 365)),
+
+      firstDate: today,
+
+      lastDate: DateTime(today.year + 20),
     );
 
     if (!mounted || selected == null) return;
@@ -169,8 +379,8 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
   // ============================================
   // STEP VALIDATION + NAVIGATION
   // ============================================
-
-  void nextStep() {
+  Future<void> nextStep() async {
+    if (_isSubmitting || _submissionUncertain) return;
     // Current form ke fields validate karo
     if (!formKeys[currentStep].currentState!.validate()) {
       return;
@@ -188,7 +398,7 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
         return;
       }
 
-      requiredImages = ['licenseFront', 'licenseBack'];
+      requiredImages = ['licenseFront'];
     } else {
       // Sirf ek registration document
       // Aur exactly 3 vehicle images
@@ -214,25 +424,29 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
         currentStep++;
       });
     } else {
-      // Saare required fields validate ho chuke
-      // Offline demo completion result Home ko return karo
-      Navigator.pop(context, true);
+      // Final step par actual backend request
+      await _submitVerification();
     }
   }
 
   void previousStep() {
+    if (_isSubmitting) return;
+
     if (currentStep > 0) {
       setState(() {
         currentStep--;
       });
     } else {
-      // User verification incomplete chhor raha hai
       Navigator.pop(context);
     }
   }
 
   @override
   void dispose() {
+    capacityController.dispose();
+    authorityController.dispose();
+
+    api.close();
     cnicController.dispose();
     licenseController.dispose();
     yearController.dispose();
@@ -374,17 +588,10 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
 
         const SizedBox(height: 16),
 
-        twoColumns(
-          AppImageUploadField(
-            title: 'License Front',
-            image: images['licenseFront'],
-            onTap: () => pickPhoto('licenseFront'),
-          ),
-          AppImageUploadField(
-            title: 'License Back',
-            image: images['licenseBack'],
-            onTap: () => pickPhoto('licenseBack'),
-          ),
+        AppImageUploadField(
+          title: 'Driving License',
+          image: images['licenseFront'],
+          onTap: () => pickPhoto('licenseFront'),
         ),
       ],
     );
@@ -430,12 +637,17 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
                   border: OutlineInputBorder(),
                 ),
                 hint: const Text('Select type'),
-                items: ['Car', 'SUV', 'Van / MPV'].map((type) {
+                items: ['Car', 'Motorcycle'].map((type) {
                   return DropdownMenuItem(value: type, child: Text(type));
                 }).toList(),
                 onChanged: (value) {
                   setState(() {
                     vehicleType = value;
+
+                    // Motorcycle par aik passenger allowed hai
+                    if (value == 'Motorcycle') {
+                      capacityController.text = '1';
+                    }
                   });
                 },
                 validator: (value) {
@@ -455,8 +667,10 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
             keyboardType: TextInputType.number,
             validator: (value) {
               final year = int.tryParse((value ?? '').trim());
-
-              if (year == null || year < 1980 || year > DateTime.now().year) {
+              // Backend next-year model bhi accept karta hai
+              if (year == null ||
+                  year < 1980 ||
+                  year > DateTime.now().toUtc().year + 1) {
                 return 'Invalid year';
               }
 
@@ -482,7 +696,36 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
         ),
 
         const SizedBox(height: 30),
+        const SizedBox(height: 16),
 
+        buildField(
+          'Passenger Capacity',
+          '4',
+          capacityController,
+          keyboardType: TextInputType.number,
+
+          validator: (value) {
+            final capacity = int.tryParse((value ?? '').trim());
+
+            if (capacity == null || capacity < 1) {
+              return 'Enter valid passenger capacity';
+            }
+
+            if (vehicleType == 'Motorcycle' && capacity != 1) {
+              return 'Motorcycle allows one passenger';
+            }
+
+            if (vehicleType == 'Car' && capacity > 20) {
+              return 'Maximum capacity is 20';
+            }
+
+            return null;
+          },
+        ),
+
+        const SizedBox(height: 16),
+
+        buildField('Registration Authority', 'Punjab', authorityController),
         // VEHICLE DOCUMENTS
         const Text(
           'Vehicle Documents',
@@ -532,12 +775,14 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
 
         const SizedBox(height: 16),
 
+        // Vehicle ki front aur rear photos
         twoColumns(
           AppImageUploadField(
             title: 'Front View',
             image: images['vehicleFront'],
             onTap: () => pickPhoto('vehicleFront'),
           ),
+
           AppImageUploadField(
             title: 'Rear View',
             image: images['vehicleRear'],
@@ -547,6 +792,7 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
 
         const SizedBox(height: 16),
 
+        // Vehicle ki side photo
         AppImageUploadField(
           title: 'Side View',
           image: images['vehicleSide'],
@@ -634,137 +880,162 @@ class _DriverVerificationScreenState extends State<DriverVerificationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.cream,
+    return PopScope(
+      canPop: !_isSubmitting,
+      child: Scaffold(
+        backgroundColor: AppColors.cream,
 
-      body: SafeArea(
-        child: Column(
-          children: [
-            // FIXED HEADER
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        body: SafeArea(
+          child: Column(
+            children: [
+              // FIXED HEADER
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
 
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  IconButton(
-                    onPressed: previousStep,
-                    icon: const Icon(Icons.arrow_back),
-                  ),
-
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.handshake_outlined,
-                        color: AppColors.orange,
-                        size: 64,
-                      ),
-
-                      const SizedBox(width: 12),
-
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: 'Hum',
-                                    style: TextStyle(color: AppColors.black),
-                                  ),
-                                  TextSpan(
-                                    text: 'Rah',
-                                    style: TextStyle(color: AppColors.orange),
-                                  ),
-                                ],
-                              ),
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-
-                            const Text(
-                              'Different people. '
-                              'One shared journey.',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: AppColors.grey,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  const Text(
-                    'Driver Verification',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.black,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    IconButton(
+                      onPressed: previousStep,
+                      icon: const Icon(Icons.arrow_back),
                     ),
-                  ),
 
-                  const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.handshake_outlined,
+                          color: AppColors.orange,
+                          size: 64,
+                        ),
 
-                  const Text(
-                    'Complete your driver and vehicle '
-                    'details before you can offer rides.',
-                    style: TextStyle(fontSize: 14, color: AppColors.grey),
-                  ),
+                        const SizedBox(width: 12),
 
-                  const SizedBox(height: 18),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text.rich(
+                                TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: 'Hum',
+                                      style: TextStyle(color: AppColors.black),
+                                    ),
+                                    TextSpan(
+                                      text: 'Rah',
+                                      style: TextStyle(color: AppColors.orange),
+                                    ),
+                                  ],
+                                ),
+                                style: TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
 
-                  buildStepper(),
+                              const Text(
+                                'Different people. '
+                                'One shared journey.',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: AppColors.grey,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
 
-                  const SizedBox(height: 8),
-                ],
-              ),
-            ),
+                    const SizedBox(height: 16),
 
-            const Divider(height: 1),
+                    const Text(
+                      'Driver Verification',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.black,
+                      ),
+                    ),
 
-            // SCROLLABLE FORM
-            Expanded(
-              child: SingleChildScrollView(
-                key: ValueKey(currentStep),
-                padding: const EdgeInsets.all(24),
+                    const SizedBox(height: 8),
 
-                child: Form(
-                  key: formKeys[currentStep],
+                    const Text(
+                      'Complete your driver and vehicle '
+                      'details before you can offer rides.',
+                      style: TextStyle(fontSize: 14, color: AppColors.grey),
+                    ),
 
-                  child: currentStep == 0
-                      ? buildIdentityStep()
-                      : currentStep == 1
-                      ? buildLicenseStep()
-                      : buildVehicleStep(),
+                    const SizedBox(height: 18),
+
+                    buildStepper(),
+
+                    const SizedBox(height: 8),
+                  ],
                 ),
               ),
-            ),
 
-            // STICKY BOTTOM CTA
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              decoration: const BoxDecoration(
-                color: AppColors.cream,
-                border: Border(top: BorderSide(color: AppColors.border)),
+              const Divider(height: 1),
+
+              // SCROLLABLE FORM
+              Expanded(
+                child: SingleChildScrollView(
+                  key: ValueKey(currentStep),
+                  padding: const EdgeInsets.all(24),
+
+                  child: AbsorbPointer(
+                    absorbing: _isSubmitting,
+                    child: Form(
+                      key: formKeys[currentStep],
+
+                      child: currentStep == 0
+                          ? buildIdentityStep()
+                          : currentStep == 1
+                          ? buildLicenseStep()
+                          : buildVehicleStep(),
+                    ),
+                  ),
+                ),
               ),
 
-              child: AppButton(
-                title: currentStep == 2
-                    ? 'Complete Offline Verification'
-                    : 'Continue',
-                height: 48,
-                onPressed: nextStep,
+              // STICKY BOTTOM CTA
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
+                ),
+                decoration: const BoxDecoration(
+                  color: AppColors.cream,
+                  border: Border(top: BorderSide(color: AppColors.border)),
+                ),
+
+                child: _isSubmitting
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.orange,
+                        ),
+                      )
+                    : _submissionUncertain
+                    ? const Text(
+                        'Check verification status before submitting again.',
+                        textAlign: TextAlign.center,
+                      )
+                    : AppButton(
+                        title: currentStep == 2
+                            ? 'Submit for Verification'
+                            : 'Continue',
+                        height: 48,
+                        onPressed: () {
+                          nextStep();
+                        },
+                      ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

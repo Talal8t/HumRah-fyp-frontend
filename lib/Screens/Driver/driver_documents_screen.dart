@@ -2,277 +2,188 @@ import 'package:flutter/material.dart';
 
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/topbar.dart';
-import 'package:fyp/widgets/contact_action_tile.dart';
+
+import 'package:fyp/services/api_service.dart';
+import 'package:fyp/services/session_service.dart';
+import 'package:fyp/services/protected_api_service.dart';
+import 'package:fyp/services/driver_document_service.dart';
 
 import 'driver_document_photo_screen.dart';
 
 class DriverDocumentsScreen extends StatefulWidget {
-  // Parent se previously selected photos receive kar sakte hain
-  final Map<String, String> initialPhotos;
-
-  final String? initialLicenseNumber;
-  final DateTime? initialLicenseExpiry;
-
-  // Parent screen ko changes inform karne ke callbacks
-  final ValueChanged<Map<String, String>>? onPhotosChanged;
-  final void Function(String, DateTime)? onLicenseChanged;
-  final ValueChanged<bool>? onChecklistChanged;
-
-  const DriverDocumentsScreen({
-    super.key,
-    this.initialPhotos = const {},
-    this.initialLicenseNumber,
-    this.initialLicenseExpiry,
-    this.onPhotosChanged,
-    this.onLicenseChanged,
-    this.onChecklistChanged,
-  });
+  const DriverDocumentsScreen({super.key});
 
   @override
   State<DriverDocumentsScreen> createState() => _DriverDocumentsScreenState();
 }
 
 class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
-  // Separate model ki zaroorat nahi
-  // Har document photo ka ek fixed key hai
+  // =====================================
+  // BACKEND SERVICES
+  // =====================================
+
+  final api = ApiService();
+  final session = SessionService();
+
+  late final protectedApi = ProtectedApiService(api: api, session: session);
+
+  late final documentService = DriverDocumentService(
+    protectedApi: protectedApi,
+  );
+
+  // Backend se received actual documents
+  List<Map<String, dynamic>> _documents = [];
+
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  // Backend document types ke readable names
   static const Map<String, String> _documentTitles = {
-    'cnicFront': 'CNIC Front',
-    'cnicBack': 'CNIC Back',
-    'driverPhoto': 'Driver Photograph',
-    'licenseFront': 'License Front',
-    'licenseBack': 'License Back',
-    'registrationCard': 'Registration Card',
+    'CNIC_FRONT': 'CNIC Front',
+    'CNIC_BACK': 'CNIC Back',
+    'IDENTITY_PHOTO': 'Driver Photograph',
+    'LICENSE': 'Driving License',
+    'VEHICLE_REGISTRATION': 'Registration Document',
+    'VEHICLE_FRONT': 'Front View',
+    'VEHICLE_REAR': 'Rear View',
+    'VEHICLE_SIDE': 'Side View',
   };
-
-  late Map<String, String> _photos;
-
-  late String _licenseNumber;
-  DateTime? _licenseExpiry;
 
   @override
   void initState() {
     super.initState();
 
-    // Existing photos ki separate copy
-    _photos = Map<String, String>.from(widget.initialPhotos);
-
-    _licenseNumber = widget.initialLicenseNumber ?? '';
-    _licenseExpiry = widget.initialLicenseExpiry;
+    // Screen open hone par actual documents retrieve karo
+    loadDocuments();
   }
 
-  // Selected document ka status check karo
-  bool _hasPhoto(String key) {
-    return (_photos[key] ?? '').isNotEmpty;
+  // =====================================
+  // LOAD DOCUMENTS
+  // =====================================
+
+  Future<void> loadDocuments() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final documents = await documentService.getMyDocuments();
+
+      // Har document ki actual ID available honi chahiye
+      if (documents.any((document) => document['documentId'] is! int)) {
+        throw FormatException('Invalid document ID.');
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _documents = documents;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _documents = [];
+
+        _errorMessage = 'Unable to load your documents.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
-  // Kitni required photos selected hain?
-  int get _addedPhotos {
-    return _documentTitles.keys.where((key) => _hasPhoto(key)).length;
+  // =====================================
+  // GET DOCUMENT TITLE
+  // =====================================
+
+  String _getDocumentTitle(String type) {
+    return _documentTitles[type] ?? type;
   }
 
-  // License metadata valid hai ya nahi
-  bool get _licenseDetailsValid {
-    final today = DateTime.now();
+  // =====================================
+  // FORMAT DATE
+  // =====================================
 
-    final currentDate = DateTime(today.year, today.month, today.day);
+  String _formatDate(dynamic value) {
+    if (value == null) return 'Not available';
 
-    return _licenseNumber.trim().length >= 4 &&
-        _licenseExpiry != null &&
-        !_licenseExpiry!.isBefore(currentDate);
-  }
+    final date = DateTime.tryParse(value.toString());
 
-  // Sirf document checklist complete hone ka status
-  // Isse complete driver verification automatically true mat karo
-  bool get _documentsComplete {
-    return _addedPhotos == _documentTitles.length && _licenseDetailsValid;
-  }
-
-  // Changes parent tak bhejo
-  void _notifyChanges() {
-    widget.onPhotosChanged?.call(Map<String, String>.from(_photos));
-    widget.onChecklistChanged?.call(_documentsComplete);
-  }
-
-  // Reusable date formatting
-  String _formatDate(DateTime? date) {
-    if (date == null) return 'Not added';
+    if (date == null) return 'Not available';
 
     return '${date.day.toString().padLeft(2, '0')}/'
         '${date.month.toString().padLeft(2, '0')}/'
         '${date.year}';
   }
 
-  // License number mask karo
-  String get _maskedLicenseNumber {
-    final number = _licenseNumber.trim();
+  // =====================================
+  // DOCUMENT STATUS
+  // =====================================
 
-    if (number.isEmpty) return 'Not added';
+  String _getStatus(Map<String, dynamic> document) {
+    final status = document['verificationStatus'];
 
-    final visible = number.length > 4
-        ? number.substring(number.length - 4)
-        : number;
+    if (status == 'Approved') {
+      return 'Approved (Offline Demo)';
+    }
 
-    return '••••$visible';
+    return status?.toString() ?? 'Status unavailable';
   }
 
-  // ==========================================
-  // DOCUMENT PHOTO SCREEN OPEN KARO
-  // ==========================================
-  Future<void> _openDocument(String key) async {
-    final updatedPath = await Navigator.push<String>(
+  Color _getStatusColor(Map<String, dynamic> document) {
+    final status = document['verificationStatus'];
+
+    if (status == 'Approved') {
+      return const Color(0xFF20816B);
+    }
+
+    if (status == 'Rejected') {
+      return Colors.red;
+    }
+
+    return AppColors.orange;
+  }
+
+  // =====================================
+  // OPEN ACTUAL SAVED DOCUMENT
+  // =====================================
+
+  Future<void> _openDocument(Map<String, dynamic> document) async {
+    final documentId = document['documentId'];
+
+    if (documentId is! int || documentId <= 0) {
+      return;
+    }
+
+    final type = document['documentType']?.toString() ?? 'Document';
+
+    await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => DriverDocumentPhotoScreen(
-          documentTitle: _documentTitles[key]!,
-          initialPath: _photos[key],
+        builder: (context) => SavedDriverDocumentScreen(
+          documentId: documentId,
+          documentTitle: _getDocumentTitle(type),
         ),
       ),
     );
 
-    // User ne cancel kiya
-    if (!mounted || updatedPath == null) return;
+    if (!mounted) return;
 
-    setState(() {
-      _photos[key] = updatedPath;
-    });
-
-    _notifyChanges();
+    // Wapas aane par actual documents refresh karo
+    await loadDocuments();
   }
 
-  // ==========================================
-  // EDIT LICENSE DETAILS
-  // ==========================================
-  Future<void> _editLicenseDetails() async {
-    final controller = TextEditingController(text: _licenseNumber);
-
-    DateTime? selectedExpiry = _licenseExpiry;
-
-    final result = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, updateDialog) {
-            return AlertDialog(
-              title: const Text('Driving License Details'),
-
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: controller,
-                      maxLength: 30,
-                      decoration: const InputDecoration(
-                        labelText: 'License Number',
-                        hintText: 'Enter license number',
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        final today = DateTime.now();
-
-                        final initialDate =
-                            selectedExpiry != null &&
-                                selectedExpiry!.isAfter(today)
-                            ? selectedExpiry!
-                            : today.add(const Duration(days: 365));
-
-                        final date = await showDatePicker(
-                          context: dialogContext,
-                          initialDate: initialDate,
-                          firstDate: today,
-                          lastDate: DateTime(today.year + 20, 12, 31),
-                        );
-
-                        if (date != null) {
-                          updateDialog(() {
-                            selectedExpiry = date;
-                          });
-                        }
-                      },
-                      icon: const Icon(Icons.calendar_month),
-                      label: Text(
-                        selectedExpiry == null
-                            ? 'Select Expiry Date'
-                            : _formatDate(selectedExpiry),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-                  },
-                  child: const Text('Cancel'),
-                ),
-
-                ElevatedButton(
-                  onPressed: () {
-                    final number = controller.text.trim();
-
-                    if (number.length < 4 || selectedExpiry == null) {
-                      ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        const SnackBar(
-                          content: Text('Enter license number and expiry'),
-                        ),
-                      );
-                      return;
-                    }
-
-                    final today = DateTime.now();
-
-                    final dateOnly = DateTime(
-                      today.year,
-                      today.month,
-                      today.day,
-                    );
-
-                    if (selectedExpiry!.isBefore(dateOnly)) {
-                      ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        const SnackBar(
-                          content: Text('License expiry cannot be in the past'),
-                        ),
-                      );
-                      return;
-                    }
-
-                    Navigator.pop(dialogContext, {
-                      'number': number,
-                      'expiry': selectedExpiry,
-                    });
-                  },
-                  child: const Text('Save'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    controller.dispose();
-
-    if (!mounted || result == null) return;
-
-    setState(() {
-      _licenseNumber = result['number'] as String;
-      _licenseExpiry = result['expiry'] as DateTime;
-    });
-
-    widget.onLicenseChanged?.call(_licenseNumber, _licenseExpiry!);
-
-    _notifyChanges();
-  }
-
-  // ==========================================
+  // =====================================
   // REUSABLE SECTION CARD
-  // ==========================================
+  // =====================================
+
   Widget _sectionCard({
     required String heading,
     required List<Widget> children,
@@ -280,13 +191,16 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
+
       decoration: BoxDecoration(
         color: const Color(0xFFFFFEFC),
         borderRadius: BorderRadius.circular(17),
         border: Border.all(color: AppColors.border),
       ),
+
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+
         children: [
           Text(
             heading,
@@ -305,88 +219,179 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
     );
   }
 
-  // ==========================================
-  // REUSABLE DOCUMENT ROW
-  // ==========================================
-  Widget _documentRow(String key) {
-    final bool added = _hasPhoto(key);
+  // =====================================
+  // DOCUMENT ROW
+  // =====================================
+
+  Widget _documentRow(Map<String, dynamic> document) {
+    final type = document['documentType']?.toString() ?? 'Document';
 
     return InkWell(
-      onTap: () => _openDocument(key),
+      onTap: () => _openDocument(document),
 
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 10),
 
         child: Row(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+
                 children: [
                   Text(
-                    _documentTitles[key]!.toUpperCase(),
+                    _getDocumentTitle(type),
+
                     style: const TextStyle(
-                      color: AppColors.grey,
-                      fontSize: 11,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
-                    ),
-                  ),
-
-                  const SizedBox(height: 5),
-
-                  Text(
-                    added ? 'Added locally' : 'Not added',
-                    style: TextStyle(
-                      color: added ? const Color(0xFF20816B) : AppColors.black,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const Icon(Icons.chevron_right, color: AppColors.orange),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // License metadata ka reusable display row
-  Widget _licenseDetail(String label, String value) {
-    return InkWell(
-      onTap: _editLicenseDetails,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: const TextStyle(color: AppColors.grey, fontSize: 11),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    value,
-                    style: const TextStyle(
                       color: AppColors.black,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
+
+                  const SizedBox(height: 5),
+
+                  Text(
+                    _getStatus(document),
+
+                    style: TextStyle(
+                      color: _getStatusColor(document),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+
+                  // Licence expiry backend se show karo
+                  if (document['expiryDate'] != null)
+                    Text(
+                      'Expiry: '
+                      '${_formatDate(document['expiryDate'])}',
+
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.grey,
+                      ),
+                    ),
+
+                  if (document['uploadedAt'] != null)
+                    Text(
+                      'Uploaded: '
+                      '${_formatDate(document['uploadedAt'])}',
+
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.grey,
+                      ),
+                    ),
                 ],
               ),
             ),
+
             const Icon(Icons.chevron_right, color: AppColors.orange),
           ],
         ),
       ),
     );
   }
+
+  // =====================================
+  // PERSONAL DOCUMENTS BY TYPE
+  // =====================================
+
+  List<Widget> _personalDocumentRows(String type) {
+    final documents = _documents
+        .where(
+          (document) =>
+              document['documentType'] == type && document['vehicleId'] == null,
+        )
+        .toList();
+
+    // Document available nahi hai
+    if (documents.isEmpty) {
+      return [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+
+          title: Text(_getDocumentTitle(type)),
+
+          subtitle: const Text('Not submitted'),
+        ),
+      ];
+    }
+
+    // Tamam returned records show karo
+    return documents.map(_documentRow).toList();
+  }
+
+  // =====================================
+  // GET VEHICLE IDs
+  // =====================================
+
+  List<int> get _vehicleIds {
+    final ids = <int>[];
+
+    for (final document in _documents) {
+      final id = document['vehicleId'];
+
+      if (id is int && !ids.contains(id)) {
+        ids.add(id);
+      }
+    }
+
+    return ids;
+  }
+
+  // =====================================
+  // VEHICLE DOCUMENTS CARD
+  // =====================================
+
+  Widget _buildVehicleDocuments(int vehicleId) {
+    final documents = _documents
+        .where((document) => document['vehicleId'] == vehicleId)
+        .toList();
+
+    return _sectionCard(
+      heading: 'VEHICLE DOCUMENTS · #$vehicleId',
+
+      children: [for (final document in documents) _documentRow(document)],
+    );
+  }
+
+  // =====================================
+  // OTHER / LEGACY DOCUMENTS
+  // =====================================
+
+  List<Map<String, dynamic>> get _otherDocuments {
+    const personalTypes = [
+      'CNIC_FRONT',
+      'CNIC_BACK',
+      'IDENTITY_PHOTO',
+      'LICENSE',
+    ];
+
+    return _documents
+        .where(
+          (document) =>
+              document['vehicleId'] == null &&
+              !personalTypes.contains(document['documentType']),
+        )
+        .toList();
+  }
+
+  // =====================================
+  // DISPOSE
+  // =====================================
+
+  @override
+  void dispose() {
+    api.close();
+
+    super.dispose();
+  }
+
+  // =====================================
+  // MAIN SCREEN
+  // =====================================
 
   @override
   Widget build(BuildContext context) {
@@ -399,7 +404,9 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
             HumRahTopBar(
               showBackButton: true,
               safetyIconOnly: false,
+
               onMenuTap: () => Navigator.pop(context),
+
               onSafetyTap: () {},
             ),
 
@@ -409,167 +416,141 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
 
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+
                   children: [
                     const Text(
                       'Documents & Licenses',
+
                       style: TextStyle(
-                        color: AppColors.black,
                         fontSize: 23,
                         fontWeight: FontWeight.bold,
+                        color: AppColors.black,
                       ),
                     ),
 
                     const SizedBox(height: 15),
 
                     const Text(
-                      'Check document status, expiry, and '
-                      'permitted replacements.',
-                      style: TextStyle(color: AppColors.grey, fontSize: 12),
+                      'Check your submitted documents, '
+                      'verification status and expiry dates.',
+
+                      style: TextStyle(fontSize: 12, color: AppColors.grey),
                     ),
 
                     const SizedBox(height: 15),
 
-                    // IDENTITY DOCUMENTS
-                    _sectionCard(
-                      heading: 'IDENTITY DOCUMENTS',
-                      children: [
-                        _documentRow('cnicFront'),
-                        _documentRow('cnicBack'),
-                        _documentRow('driverPhoto'),
-                      ],
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    ContactActionTile(
-                      title: 'View Identity Document',
-                      subtitle: 'CNIC front · Details / replacement',
-                      onTap: () => _openDocument('cnicFront'),
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    // DRIVING LICENSE
-                    _sectionCard(
-                      heading: 'DRIVING LICENSE',
-                      children: [
-                        _licenseDetail('LICENSE NUMBER', _maskedLicenseNumber),
-                        _licenseDetail(
-                          'EXPIRY DATE',
-                          _formatDate(_licenseExpiry),
+                    // LOADING STATE
+                    if (_isLoading)
+                      const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.orange,
                         ),
-                        _documentRow('licenseFront'),
-                        _documentRow('licenseBack'),
-                      ],
-                    ),
+                      )
+                    // ERROR STATE
+                    else if (_errorMessage != null) ...[
+                      Center(child: Text(_errorMessage!)),
 
-                    const SizedBox(height: 15),
-
-                    ContactActionTile(
-                      title: 'View License Document',
-                      subtitle: 'License front · Details / replacement',
-                      onTap: () => _openDocument('licenseFront'),
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    // VEHICLE REGISTRATION
-                    _sectionCard(
-                      heading: 'VEHICLE DOCUMENTS',
-                      children: [_documentRow('registrationCard')],
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    ContactActionTile(
-                      title: 'View Vehicle Document',
-                      subtitle: 'Registration document and status',
-                      onTap: () => _openDocument('registrationCard'),
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    // OVERALL DOCUMENT CHECKLIST
-                    _sectionCard(
-                      heading: 'DOCUMENT CHECKLIST',
-                      children: [
-                        Text(
-                          '$_addedPhotos of '
-                          '${_documentTitles.length} '
-                          'required photos added',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: AppColors.black,
-                          ),
+                      Center(
+                        child: TextButton(
+                          onPressed: loadDocuments,
+                          child: const Text('Retry'),
                         ),
-
-                        const SizedBox(height: 8),
-
-                        Text(
-                          _licenseDetailsValid
-                              ? 'License details complete'
-                              : 'License details incomplete',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.grey,
-                          ),
-                        ),
-
-                        const SizedBox(height: 8),
-
-                        Text(
-                          _documentsComplete
-                              ? 'Document checklist complete'
-                              : 'Required documents are missing',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: _documentsComplete
-                                ? const Color(0xFF20816B)
-                                : AppColors.orange,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    // DOCUMENT SAFETY INFORMATION
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFFEFC),
-                        borderRadius: BorderRadius.circular(17),
-                        border: Border.all(color: AppColors.border),
                       ),
-                      child: const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    ]
+                    // ACTUAL DATABASE DOCUMENTS
+                    else ...[
+                      // IDENTITY DOCUMENTS
+                      _sectionCard(
+                        heading: 'IDENTITY DOCUMENTS',
+
                         children: [
-                          Text(
-                            'Document safety',
+                          ..._personalDocumentRows('CNIC_FRONT'),
+
+                          const Divider(color: AppColors.border),
+
+                          ..._personalDocumentRows('CNIC_BACK'),
+
+                          const Divider(color: AppColors.border),
+
+                          ..._personalDocumentRows('IDENTITY_PHOTO'),
+                        ],
+                      ),
+
+                      const SizedBox(height: 15),
+
+                      // DRIVING LICENSE
+                      _sectionCard(
+                        heading: 'DRIVING LICENSE',
+
+                        children: [..._personalDocumentRows('LICENSE')],
+                      ),
+
+                      const SizedBox(height: 15),
+
+                      // Har vehicle ke documents
+                      for (final vehicleId in _vehicleIds) ...[
+                        _buildVehicleDocuments(vehicleId),
+
+                        const SizedBox(height: 15),
+                      ],
+
+                      // Vehicle ID ke baghair purane documents
+                      if (_otherDocuments.isNotEmpty) ...[
+                        _sectionCard(
+                          heading: 'OTHER DOCUMENTS',
+
+                          children: [
+                            for (final document in _otherDocuments)
+                              _documentRow(document),
+                          ],
+                        ),
+
+                        const SizedBox(height: 15),
+                      ],
+
+                      // DOCUMENT COUNT
+                      _sectionCard(
+                        heading: 'DOCUMENT SUMMARY',
+
+                        children: [
+                          Text('${_documents.length} submitted documents'),
+
+                          const SizedBox(height: 8),
+
+                          const Text(
+                            'Manage vehicle document uploads '
+                            'from My Vehicles.',
+
                             style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.black,
+                              fontSize: 12,
+                              color: AppColors.grey,
                             ),
                           ),
+                        ],
+                      ),
 
-                          SizedBox(height: 8),
+                      const SizedBox(height: 15),
 
+                      // DOCUMENT SAFETY
+                      _sectionCard(
+                        heading: 'DOCUMENT SAFETY',
+
+                        children: const [
                           Text(
-                            'Selected images are used for '
-                            'offline demo validation. '
-                            'They do not establish document '
-                            'authenticity or identity ownership.',
+                            'Documents are privately stored. '
+                            'Offline demo approval does not '
+                            'confirm government document '
+                            'authenticity or ownership.',
+
                             style: TextStyle(
-                              color: AppColors.grey,
                               fontSize: 12,
+                              color: AppColors.grey,
                               height: 1.5,
                             ),
                           ),
                         ],
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

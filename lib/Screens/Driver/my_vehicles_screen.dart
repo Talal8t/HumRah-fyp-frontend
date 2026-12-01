@@ -7,6 +7,11 @@ import 'package:fyp/widgets/contact_action_tile.dart';
 import 'add_edit_vehicle_screen.dart';
 import 'vehicle_details_screen.dart';
 
+import 'package:fyp/services/api_service.dart';
+import 'package:fyp/services/session_service.dart';
+import 'package:fyp/services/protected_api_service.dart';
+import 'package:fyp/services/driver_vehicle_service.dart';
+
 class MyVehiclesScreen extends StatefulWidget {
   const MyVehiclesScreen({super.key});
 
@@ -15,16 +20,85 @@ class MyVehiclesScreen extends StatefulWidget {
 }
 
 class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
-  // No model, no database: vehicles ki temporary list
-  final List<Map<String, dynamic>> _vehicles = [];
+  // Backend se received actual vehicles
+  List<Map<String, dynamic>> _vehicles = [];
 
-  // ADD VEHICLE
+  // Loading aur error states
+  bool _isLoading = true;
+  String? _errorMessage; // BACKEND SERVICES
+  final api = ApiService();
+  final session = SessionService();
+
+  late final protectedApi = ProtectedApiService(api: api, session: session);
+
+  late final vehicleService = DriverVehicleService(protectedApi: protectedApi);
+
+  @override
+  void dispose() {
+    // HTTP client close karo
+    api.close();
+
+    super.dispose();
+  }
+
+  // Backend se current user ki vehicles retrieve karo
+  Future<void> loadVehicles() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final vehicles = await vehicleService.getMyVehicles();
+
+      // Check karo har vehicle ki actual ID available hai
+      if (vehicles.any((vehicle) => vehicle['vehicleId'] is! int)) {
+        throw FormatException('Invalid vehicle ID.');
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _vehicles = vehicles;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _vehicles = [];
+
+        _errorMessage = 'Unable to load your vehicles.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Screen open hone par vehicles retrieve karo
+    loadVehicles();
+  }
+
   Future<void> _addVehicle() async {
+    if (_isLoading || _errorMessage != null) {
+      return;
+    }
+
     final registrations = _vehicles
-        .map((vehicle) => vehicle['registration'].toString())
+        .map((vehicle) => vehicle['registrationNumber']?.toString() ?? '')
+        .where((number) => number.isNotEmpty)
         .toList();
 
-    final result = await Navigator.push<Map<String, dynamic>>(
+    await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (context) =>
@@ -32,77 +106,130 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
       ),
     );
 
-    if (!mounted || result == null) return;
+    if (!mounted) return;
 
-    // Naya vehicle list mein add karo
-    setState(() {
-      _vehicles.add(result);
-    });
+    await loadVehicles();
   }
 
-  // VEHICLE DETAILS OPEN
-  void _openVehicleDetails(int index) {
-    final otherRegistrations = <String>[
-      for (int i = 0; i < _vehicles.length; i++)
-        if (i != index) _vehicles[i]['registration'].toString(),
-    ];
+  Future<void> _openVehicleDetails(int vehicleId) async {
+    if (_isLoading || _errorMessage != null) {
+      return;
+    }
 
-    Navigator.push(
+    await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (context) => VehicleDetailsScreen(
-          vehicle: _vehicles[index],
-          otherRegistrations: otherRegistrations,
-
-          // Edit hone par original list update karo
-          onVehicleChanged: (updatedVehicle) {
-            if (!mounted) return;
-
-            setState(() {
-              _vehicles[index] = updatedVehicle;
-            });
-          },
-        ),
+        builder: (context) => VehicleDetailsScreen(vehicleId: vehicleId),
       ),
     );
+
+    if (!mounted) return;
+
+    // Vehicle edit/remove/deactivate ke baad
+    // database se actual list dobara retrieve karo
+    await loadVehicles();
   }
 
-  // Figma vehicle summary card
+  // Vehicle ki verification status
+  String _getVerificationStatus(Map<String, dynamic> vehicle) {
+    if (vehicle['isVerified'] == true) {
+      return 'Verified (Offline Demo)';
+    }
+
+    if (vehicle['isVerified'] == false) {
+      return 'Verification Required';
+    }
+
+    return 'Verification status unavailable';
+  }
+
+  // Vehicle ki active state
+  String _getActiveStatus(Map<String, dynamic> vehicle) {
+    if (vehicle['deletedAt'] != null) {
+      return 'Removed vehicle';
+    }
+
+    final rowVersion = vehicle['rowVersion'];
+
+    // Legacy response mein managed state
+    // available na bhi ho sakti hai
+    if (rowVersion is! String || rowVersion.isEmpty) {
+      return 'Active status unavailable';
+    }
+
+    if (vehicle['isActive'] == true) {
+      return 'Active vehicle';
+    }
+
+    if (vehicle['isActive'] == false) {
+      return 'Inactive vehicle';
+    }
+
+    return 'Active status unavailable';
+  }
+
   Widget _vehicleCard(int index) {
     final vehicle = _vehicles[index];
 
-    final make = vehicle['make'].toString();
-    final model = vehicle['model'].toString();
-    final year = vehicle['year'].toString();
-    final color = vehicle['color'].toString();
+    // Actual database vehicle ID
+    final int vehicleId = vehicle['vehicleId'] as int;
 
-    final registration = vehicle['registration'].toString();
+    // Backend se received vehicle information
+    final make = vehicle['make'] ?? 'Unknown make';
+    final model = vehicle['model'] ?? '';
+    final year = vehicle['modelYear'] ?? 'Unknown year';
+    final color = vehicle['color'] ?? 'Unknown color';
+    final type = vehicle['vehicleType'] ?? 'Type unavailable';
 
-    // List mein partial registration show karo
-    final maskedRegistration = registration.length > 3
+    final registration = vehicle['registrationNumber']?.toString() ?? '';
+
+    final capacity =
+        vehicle['passengerCapacity']?.toString() ?? 'Not available';
+
+    final bool isVerified = vehicle['isVerified'] == true;
+
+    // Registration number partially display karo
+    final maskedRegistration = registration.isEmpty
+        ? 'Not available'
+        : registration.length > 3
         ? '${registration.substring(0, 3)}-•••'
         : '•••';
+
+    final statusColor = isVerified
+        ? const Color(0xFF20816B)
+        : const Color(0xFFAD531D);
+
+    final statusBackground = isVerified
+        ? const Color(0xFFE5F3ED)
+        : const Color(0xFFFFF0E4);
 
     return Column(
       children: [
         InkWell(
-          onTap: () => _openVehicleDetails(index),
+          onTap: () => _openVehicleDetails(vehicleId),
+
           borderRadius: BorderRadius.circular(17),
 
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
+
             decoration: BoxDecoration(
               color: const Color(0xFFFFFEFC),
+
               borderRadius: BorderRadius.circular(17),
+
               border: Border.all(color: AppColors.border),
             ),
 
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+
               children: [
+                // VEHICLE NAME
                 Text(
                   '$make $model',
+
                   style: const TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w600,
@@ -112,8 +239,10 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
 
                 const SizedBox(height: 11),
 
+                // YEAR, COLOR AND VEHICLE TYPE
                 Text(
-                  '$year · $color',
+                  '$year · $color · $type',
+
                   style: const TextStyle(fontSize: 13, color: AppColors.grey),
                 ),
 
@@ -121,12 +250,15 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
 
                 const Text(
                   'REGISTRATION',
+
                   style: TextStyle(fontSize: 11, color: AppColors.grey),
                 ),
+
                 const SizedBox(height: 5),
 
                 Text(
                   maskedRegistration,
+
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -137,13 +269,15 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
 
                 const Text(
                   'PASSENGER CAPACITY',
+
                   style: TextStyle(fontSize: 11, color: AppColors.grey),
                 ),
 
                 const SizedBox(height: 5),
 
                 Text(
-                  vehicle['capacity'].toString(),
+                  capacity,
+
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -152,34 +286,40 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
 
                 const SizedBox(height: 12),
 
+                // ACTUAL VERIFICATION STATUS
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
+
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE5F3ED),
+                    color: statusBackground,
+
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Text(
-                    'Complete (Offline Demo)',
+
+                  child: Text(
+                    _getVerificationStatus(vehicle),
+
                     style: TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF20816B),
+                      color: statusColor,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
 
-                if (index == 0) ...[
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Primary vehicle',
-                    style: TextStyle(
-                      color: AppColors.orange,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                const SizedBox(height: 12),
+
+                // ACTUAL ACTIVE STATUS
+                Text(
+                  _getActiveStatus(vehicle),
+
+                  style: const TextStyle(
+                    color: AppColors.grey,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
+                ),
               ],
             ),
           ),
@@ -189,8 +329,11 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
 
         ContactActionTile(
           title: 'View Vehicle Details',
+
           subtitle: 'See registration, photos and details',
-          onTap: () => _openVehicleDetails(index),
+
+          // List index ki jagah actual database ID
+          onTap: () => _openVehicleDetails(vehicleId),
         ),
 
         const SizedBox(height: 15),
@@ -238,7 +381,35 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
 
                     const SizedBox(height: 15),
 
-                    if (_vehicles.isEmpty)
+                    // Vehicles load ho rahi hain
+                    if (_isLoading)
+                      const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.orange,
+                        ),
+                      )
+                    // API failure
+                    else if (_errorMessage != null) ...[
+                      Center(
+                        child: Text(
+                          _errorMessage!,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+
+                      Center(
+                        child: TextButton(
+                          onPressed: loadVehicles,
+
+                          child: const Text(
+                            'Retry',
+                            style: TextStyle(color: AppColors.orange),
+                          ),
+                        ),
+                      ),
+                    ]
+                    // Backend se koi vehicle receive nahi hui
+                    else if (_vehicles.isEmpty)
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(20),
@@ -279,8 +450,9 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
                       ),
 
                     // Saved vehicles dynamically show karo
-                    for (int i = 0; i < _vehicles.length; i++) _vehicleCard(i),
-
+                    if (!_isLoading && _errorMessage == null)
+                      for (int i = 0; i < _vehicles.length; i++)
+                        _vehicleCard(i),
                     const SizedBox(height: 15),
 
                     Container(
@@ -335,7 +507,9 @@ class _MyVehiclesScreenState extends State<MyVehiclesScreen> {
           child: SizedBox(
             height: 54,
             child: ElevatedButton(
-              onPressed: _addVehicle,
+              onPressed: _isLoading || _errorMessage != null
+                  ? null
+                  : _addVehicle,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.orange,
                 foregroundColor: Colors.white,

@@ -7,6 +7,13 @@ import 'package:fyp/Screens/Common/signup.dart';
 
 class RegistrationAccountScreen extends StatelessWidget {
   const RegistrationAccountScreen({super.key});
+  // User ko selected registration method ke sath signup screen par bhejo
+  void openSignup(BuildContext context, bool useEmail) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => SignUpScreen(useEmail: useEmail)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,35 +56,37 @@ class RegistrationAccountScreen extends StatelessWidget {
 
                       const SizedBox(width: 12),
 
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: 'Hum',
-                                  style: TextStyle(color: AppColors.black),
-                                ),
-                                TextSpan(
-                                  text: 'Rah',
-                                  style: TextStyle(color: AppColors.orange),
-                                ),
-                              ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: 'Hum',
+                                    style: TextStyle(color: AppColors.black),
+                                  ),
+                                  TextSpan(
+                                    text: 'Rah',
+                                    style: TextStyle(color: AppColors.orange),
+                                  ),
+                                ],
+                              ),
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
+                            const Text(
+                              'Different people. One shared journey.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.grey,
+                              ),
                             ),
-                          ),
-                          const Text(
-                            'Different people. One shared journey.',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: AppColors.grey,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -104,18 +113,13 @@ class RegistrationAccountScreen extends StatelessWidget {
                 const SizedBox(height: 64),
 
                 // EMAIL SIGN UP BUTTON
+                // Email ke zariye account create karne ka option
                 AppButton(
                   title: 'Continue with Email',
                   icon: Icons.mail_outline,
                   height: 52,
                   onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            const SignUpScreen(useEmail: true),
-                      ),
-                    );
+                    openSignup(context, true);
                   },
                 ),
 
@@ -138,17 +142,11 @@ class RegistrationAccountScreen extends StatelessWidget {
                   variant: AppButtonVariant.outlined,
                   textColor: AppColors.black,
                   onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            const SignUpScreen(useEmail: false),
-                      ),
-                    );
+                    openSignup(context, false);
                   },
                 ),
 
-                const SizedBox(height: 220),
+                const SizedBox(height: 48),
 
                 // ALREADY HAVE ACCOUNT
                 Row(

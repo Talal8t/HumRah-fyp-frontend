@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/topbar.dart';
+import 'package:fyp/services/api_service.dart';
+import 'package:fyp/services/session_service.dart';
+import 'package:fyp/services/protected_api_service.dart';
+import 'package:fyp/services/profile_service.dart';
 
 class EditPersonalInformationScreen extends StatefulWidget {
   final String fullName;
@@ -21,6 +25,16 @@ class _EditPersonalInformationScreenState
     extends State<EditPersonalInformationScreen> {
   // Form validation ke liye unique key
   final _formKey = GlobalKey<FormState>();
+  // Backend communication ke liye services
+  final api = ApiService();
+  final session = SessionService();
+
+  late final protectedApi = ProtectedApiService(api: api, session: session);
+
+  late final profileService = ProfileService(protectedApi: protectedApi);
+
+  // Save request ki loading state
+  bool _isSaving = false;
 
   // User ke name input ko control karne ke liye
   late final TextEditingController _nameController;
@@ -44,7 +58,12 @@ class _EditPersonalInformationScreenState
 
     // Pehle se saved name input field mein show karo
     _nameController = TextEditingController(text: widget.fullName);
-
+    // Existing backend value ko accidentally remove mat karo
+    if (widget.gender != null &&
+        widget.gender!.trim().isNotEmpty &&
+        !_genderOptions.contains(widget.gender)) {
+      _genderOptions.add(widget.gender!);
+    }
     // Sirf supported gender options select karo
     _selectedGender = _genderOptions.contains(widget.gender)
         ? widget.gender
@@ -53,8 +72,11 @@ class _EditPersonalInformationScreenState
 
   @override
   void dispose() {
-    // Controller ki resources release karo
     _nameController.dispose();
+
+    // HTTP client close karo
+    api.close();
+
     super.dispose();
   }
 
@@ -73,7 +95,7 @@ class _EditPersonalInformationScreenState
 
   // Screen se safely wapas jane ka common function
   Future<void> _handleBack() async {
-    if (_allowPop || _showingDialog) return;
+    if (_allowPop || _showingDialog || _isSaving) return;
 
     // Agar changes hain to confirmation lena zaroori hai
     if (_hasUnsavedChanges) {
@@ -133,16 +155,62 @@ class _EditPersonalInformationScreenState
     });
   }
 
-  // Form validate karke updated information return karo
-  void _saveChanges() {
+  // Personal information backend mein save karo
+  Future<void> _saveChanges() async {
+    // Multiple save requests prevent karo
+    if (_isSaving || _allowPop || _showingDialog) {
+      return;
+    }
+
+    // Form validate karo
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    final updatedName = _nameController.text.trim();
+    // Keyboard close karo
+    FocusScope.of(context).unfocus();
 
-    // Save ki hui values previous screen ko bhejo
-    _closeScreen({'fullName': updatedName, 'gender': _selectedGender});
+    // Updated information hasil karo
+    final updatedName = _nameController.text.trim();
+    final updatedGender = _selectedGender;
+
+    // Loading start karo
+    setState(() {
+      _isSaving = true;
+    });
+
+    String? error;
+
+    try {
+      // Actual backend API call
+      error = await profileService.updatePersonalInfo(
+        fullName: updatedName,
+        gender: updatedGender,
+      );
+    } catch (e) {
+      error =
+          'Unable to confirm the update. '
+          'Check your profile before trying again.';
+    }
+
+    // Check karo screen abhi active hai
+    if (!mounted) return;
+
+    // Loading stop karo
+    setState(() {
+      _isSaving = false;
+    });
+
+    // Backend error aaye to screen close mat karo
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+
+      return;
+    }
+
+    // Sirf successful HTTP 204 ke baad values return karo
+    _closeScreen({'fullName': updatedName, 'gender': updatedGender});
   }
 
   InputDecoration _inputDecoration({String? hintText}) {
@@ -258,6 +326,7 @@ class _EditPersonalInformationScreenState
                               const SizedBox(height: 7),
 
                               TextFormField(
+                                enabled: !_isSaving && !_allowPop,
                                 controller: _nameController,
                                 textCapitalization: TextCapitalization.words,
                                 textInputAction: TextInputAction.done,
@@ -340,12 +409,13 @@ class _EditPersonalInformationScreenState
                                   );
                                 }).toList(),
 
-                                onChanged: (value) {
-                                  // Gender select karne par state update karo
-                                  setState(() {
-                                    _selectedGender = value;
-                                  });
-                                },
+                                onChanged: _isSaving || _allowPop
+                                    ? null
+                                    : (value) {
+                                        setState(() {
+                                          _selectedGender = value;
+                                        });
+                                      },
                               ),
 
                               const SizedBox(height: 12),
@@ -400,7 +470,7 @@ class _EditPersonalInformationScreenState
                     width: double.infinity,
                     height: 44,
                     child: TextButton(
-                      onPressed: _handleBack,
+                      onPressed: _isSaving || _allowPop ? null : _handleBack,
                       child: const Text(
                         'Cancel',
                         style: TextStyle(
@@ -420,7 +490,7 @@ class _EditPersonalInformationScreenState
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
-                    onPressed: _saveChanges,
+                    onPressed: _isSaving || _allowPop ? null : _saveChanges,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.orange,
                       foregroundColor: Colors.white,
@@ -429,13 +499,23 @@ class _EditPersonalInformationScreenState
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text(
-                      'Save Changes',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    child: _isSaving
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text(
+                            'Save Changes',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
                   ),
                 ),
               ],

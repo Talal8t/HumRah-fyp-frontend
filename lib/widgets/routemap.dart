@@ -1,18 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:fyp/models/stopover.dart';
-import 'package:fyp/theme/app_colors.dart';
+import 'package:fyp/models/route_result.dart';
+import 'package:fyp/widgets/offline_map.dart';
 
 class RouteMap extends StatelessWidget {
   final LatLng? pickupPoint;
+
   final LatLng? destinationPoint;
+
   final LatLng? selectedPoint;
 
   final List<Stopover> stopovers;
 
+  // Actual OSRM routes
+  final List<RouteOption> routes;
+
+  final int selectedRouteIndex;
+
   final ValueChanged<LatLng>? onMapTap;
+
   final VoidCallback? onExpand;
 
   const RouteMap({
@@ -21,145 +29,62 @@ class RouteMap extends StatelessWidget {
     this.destinationPoint,
     this.selectedPoint,
     this.stopovers = const [],
+    this.routes = const [],
+    this.selectedRouteIndex = 0,
     this.onMapTap,
     this.onExpand,
   });
 
   @override
   Widget build(BuildContext context) {
-    // Choose initial map center
+    // Initial camera location
     final LatLng mapCenter =
         selectedPoint ??
         pickupPoint ??
-        (stopovers.isNotEmpty ? stopovers.first.point : null) ??
         destinationPoint ??
         const LatLng(33.5651, 73.0479);
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+    return OfflineMap(
+      center: mapCenter,
 
-      child: Stack(
-        children: [
-          FlutterMap(
-            options: MapOptions(
-              initialCenter: mapCenter,
-              initialZoom: 13,
-              minZoom: 3,
-              maxZoom: 19,
+      zoom: 13,
 
-              // Receive coordinates when user taps map
-              onTap: onMapTap == null
-                  ? null
-                  : (tapPosition, point) {
-                      onMapTap!(point);
-                    },
-            ),
+      // Actual road routes shared map ko do
+      routes: routes,
 
-            children: [
-              // REAL OPENSTREETMAP TILES
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      selectedRouteIndex: selectedRouteIndex,
 
-                // Replace with your real Android applicationId
-                userAgentPackageName: 'com.example.fyp',
-              ),
+      markers: [
+        // Pickup marker
+        if (pickupPoint != null)
+          OfflineMapMarker(point: pickupPoint!, color: '#16A34A', label: 'P'),
 
-              // ALL MARKERS
-              MarkerLayer(
-                markers: [
-                  // PICKUP: GREEN
-                  if (pickupPoint != null)
-                    Marker(
-                      point: pickupPoint!,
-                      width: 42,
-                      height: 42,
-                      child: const Icon(
-                        Icons.location_on,
-                        size: 38,
-                        color: Colors.green,
-                      ),
-                    ),
-
-                  // DESTINATION: ORANGE
-                  if (destinationPoint != null)
-                    Marker(
-                      point: destinationPoint!,
-                      width: 42,
-                      height: 42,
-                      child: const Icon(
-                        Icons.location_on,
-                        size: 38,
-                        color: AppColors.orange,
-                      ),
-                    ),
-
-                  // MULTIPLE STOPS: NUMBERED MARKERS
-                  for (int i = 0; i < stopovers.length; i++)
-                    Marker(
-                      point: stopovers[i].point,
-                      width: 34,
-                      height: 34,
-
-                      child: Container(
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.deepPurple,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                        ),
-                        child: Text(
-                          '${i + 1}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                  // CURRENTLY SELECTED STOPOVER
-                  if (selectedPoint != null)
-                    Marker(
-                      point: selectedPoint!,
-                      width: 46,
-                      height: 46,
-                      child: const Icon(
-                        Icons.add_location_alt,
-                        size: 42,
-                        color: AppColors.orange,
-                      ),
-                    ),
-                ],
-              ),
-
-              // OSM attribution
-              const RichAttributionWidget(
-                attributions: [
-                  TextSourceAttribution('OpenStreetMap contributors'),
-                ],
-              ),
-            ],
+        // Destination marker
+        if (destinationPoint != null)
+          OfflineMapMarker(
+            point: destinationPoint!,
+            color: '#E86A2A',
+            label: 'D',
           ),
 
-          // EXPAND MAP BUTTON
-          if (onExpand != null)
-            Positioned(
-              top: 10,
-              right: 10,
-              child: Material(
-                color: Colors.white,
-                elevation: 2,
-                borderRadius: BorderRadius.circular(12),
+        // Numbered stopover markers
+        for (int i = 0; i < stopovers.length; i++)
+          OfflineMapMarker(
+            point: stopovers[i].point,
 
-                child: IconButton(
-                  tooltip: 'Expand map',
-                  icon: const Icon(Icons.open_in_full),
-                  onPressed: onExpand,
-                ),
-              ),
-            ),
-        ],
-      ),
+            color: '#673AB7',
+
+            label: '${i + 1}',
+          ),
+
+        // Currently selected stopover
+        if (selectedPoint != null)
+          OfflineMapMarker(point: selectedPoint!, color: '#E86A2A', label: '+'),
+      ],
+
+      onMapTap: onMapTap,
+
+      onExpand: onExpand,
     );
   }
 }

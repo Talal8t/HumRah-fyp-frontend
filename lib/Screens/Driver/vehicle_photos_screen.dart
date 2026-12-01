@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/image_picker.dart';
 import 'package:fyp/widgets/topbar.dart';
-import 'package:fyp/widgets/contact_action_tile.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'driver_document_photo_screen.dart';

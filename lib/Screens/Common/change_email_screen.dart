@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/topbar.dart';
+import 'package:fyp/services/api_service.dart';
+import 'package:fyp/services/session_service.dart';
+import 'package:fyp/services/protected_api_service.dart';
+import 'package:fyp/services/profile_service.dart';
 
 class ChangeEmailScreen extends StatefulWidget {
   final String currentEmail;
@@ -22,11 +26,30 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
 
   // New email field ka text read karne ke liye
   final TextEditingController _emailController = TextEditingController();
+  // Current password input ka controller
+  final TextEditingController _passwordController = TextEditingController();
 
+  // Password hide ya show karne ke liye
+  bool _obscurePassword = true;
+
+  // Save request ki loading state
+  bool _isSaving = false;
+
+  // Backend communication services
+  final api = ApiService();
+  final session = SessionService();
+
+  late final protectedApi = ProtectedApiService(api: api, session: session);
+
+  late final profileService = ProfileService(protectedApi: protectedApi);
   @override
   void dispose() {
-    // Screen close hone par controller clean karo
     _emailController.dispose();
+    _passwordController.dispose();
+
+    // HTTP client close karo
+    api.close();
+
     super.dispose();
   }
 
@@ -55,19 +78,64 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
   }
 
   // Verification link button ka function
-  void _saveEmail() {
-    // Email format aur duplicate email check karo
+  // Email backend mein save karo
+  Future<void> _saveEmail() async {
+    // Duplicate requests prevent karo
+    if (_isSaving) return;
+
+    // Email aur password validate karo
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
+    FocusScope.of(context).unfocus();
+
     final newEmail = _emailController.text.trim();
 
-    // Offline FYP validation successful
-    Navigator.pop(context, <String, dynamic>{
-      'email': newEmail,
-      'isEmailVerified': true,
+    // Password ko trim nahi karna
+    final currentPassword = _passwordController.text;
+
+    // Check karo user ka email already available hai
+    final hasExistingEmail = widget.currentEmail.trim().isNotEmpty;
+
+    setState(() {
+      _isSaving = true;
     });
+
+    String? error;
+
+    try {
+      // Actual backend request
+      error = await profileService.saveEmail(
+        newEmail: newEmail,
+        currentPassword: currentPassword,
+        hasExistingEmail: hasExistingEmail,
+      );
+    } catch (e) {
+      error =
+          'Unable to confirm the update. '
+          'Check your profile before trying again.';
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _isSaving = false;
+    });
+
+    // Error aaye to screen close mat karo
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+
+      return;
+    }
+
+    // Password controller clear karo
+    _passwordController.clear();
+
+    // Sirf successful backend response par wapas jao
+    Navigator.pop(context, <String, dynamic>{'email': newEmail});
   }
 
   // Reusable input decoration
@@ -116,294 +184,369 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
 
     final displayCurrentEmail = currentEmail.isEmpty
         ? 'Not added'
-        : currentEmail;
+        : widget.isEmailVerified
+        ? 'Verified (offline)'
+        : 'Not verified';
 
-    return Scaffold(
-      backgroundColor: AppColors.cream,
+    return PopScope(
+      canPop: !_isSaving,
+      child: Scaffold(
+        backgroundColor: AppColors.cream,
 
-      // ==========================================
-      // MAIN BODY
-      // ==========================================
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Existing HumRah reusable top bar
-            HumRahTopBar(
-              showBackButton: true,
-              safetyIconOnly: false,
-
-              onMenuTap: () {
-                Navigator.pop(context);
-              },
-
-              onSafetyTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Safety screen will be connected later'),
-                  ),
-                );
-              },
-            ),
-
-            // Main content scroll ho sakta hai
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 31, 20, 24),
-
-                child: Form(
-                  key: _formKey,
-
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-
-                    children: [
-                      // ==========================================
-                      // SCREEN TITLE
-                      // ==========================================
-                      const Text(
-                        'Change Email',
-                        style: TextStyle(
-                          color: AppColors.black,
-                          fontSize: 23,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      const SizedBox(height: 15),
-
-                      const Text(
-                        'We will verify a new email before updating your account.',
-                        style: TextStyle(
-                          color: AppColors.grey,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-
-                      const SizedBox(height: 15),
-
-                      // ==========================================
-                      // EMAIL DETAILS CARD
-                      // ==========================================
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFFEFC),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AppColors.border),
-                        ),
-
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-
-                          children: [
-                            // CURRENT EMAIL LABEL
-                            const Text(
-                              'CURRENT EMAIL',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: AppColors.grey,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-
-                            const SizedBox(height: 5),
-
-                            // Current email dynamic hai
-                            Text(
-                              displayCurrentEmail,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                color: AppColors.black,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-
-                            const SizedBox(height: 5),
-
-                            // Current email verification status
-                            Text(
-                              currentEmail.isNotEmpty && widget.isEmailVerified
-                                  ? 'Verified'
-                                  : 'Not verified',
-                              style: const TextStyle(
-                                color: AppColors.orange,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-
-                            const SizedBox(height: 12),
-
-                            const Divider(
-                              color: AppColors.border,
-                              thickness: 1,
-                              height: 1,
-                            ),
-
-                            const SizedBox(height: 12),
-
-                            // NEW EMAIL LABEL
-                            const Text(
-                              'New email address',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.grey,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-
-                            const SizedBox(height: 7),
-
-                            // ==========================================
-                            // NEW EMAIL INPUT
-                            // ==========================================
-                            TextFormField(
-                              controller: _emailController,
-
-                              keyboardType: TextInputType.emailAddress,
-                              textCapitalization: TextCapitalization.none,
-                              textInputAction: TextInputAction.done,
-
-                              autocorrect: false,
-                              enableSuggestions: false,
-
-                              autovalidateMode:
-                                  AutovalidateMode.onUserInteraction,
-
-                              style: const TextStyle(
-                                fontSize: 14,
-                                color: AppColors.black,
-                              ),
-
-                              decoration: _emailInputDecoration(),
-
-                              // Validation function reuse karo
-                              validator: _validateEmail,
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 15),
-
-                      // ==========================================
-                      // VERIFICATION INFORMATION CARD
-                      // ==========================================
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFFEFC),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AppColors.border),
-                        ),
-
-                        child: const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-
-                          children: [
-                            Text(
-                              'Verification required',
-                              style: TextStyle(
-                                fontSize: 15,
-                                color: AppColors.black,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-
-                            SizedBox(height: 8),
-
-                            Text(
-                              'Your current email remains verified until the new email is confirmed.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.grey,
-                                fontWeight: FontWeight.w500,
-                                height: 1.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-
-      // ==========================================
-      // STICKY BOTTOM BUTTONS
-      // ==========================================
-      bottomNavigationBar: SafeArea(
-        top: false,
-
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-
+        // ==========================================
+        // MAIN BODY
+        // ==========================================
+        body: SafeArea(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
-
             children: [
-              // CANCEL BUTTON
-              SizedBox(
-                width: double.infinity,
-                height: 44,
+              // Existing HumRah reusable top bar
+              HumRahTopBar(
+                showBackButton: true,
+                safetyIconOnly: false,
 
-                child: TextButton(
-                  onPressed: () {
-                    // Koi change save kiye baghair back jao
+                onMenuTap: () {
+                  if (!_isSaving) {
                     Navigator.pop(context);
-                  },
+                  }
+                },
 
-                  child: const Text(
-                    'Cancel',
-                    style: TextStyle(
-                      color: AppColors.grey,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                onSafetyTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Safety screen will be connected later'),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
 
-              const SizedBox(height: 8),
+              // Main content scroll ho sakta hai
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 31, 20, 24),
 
-              // SEND VERIFICATION LINK BUTTON
-              SizedBox(
-                width: double.infinity,
-                height: 54,
+                  child: Form(
+                    key: _formKey,
 
-                child: ElevatedButton(
-                  onPressed: _saveEmail,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
 
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.orange,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
+                      children: [
+                        // ==========================================
+                        // SCREEN TITLE
+                        // ==========================================
+                        Text(
+                          currentEmail.isEmpty ? 'Add Email' : 'Change Email',
+                          style: const TextStyle(
+                            color: AppColors.black,
+                            fontSize: 23,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
 
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
+                        const SizedBox(height: 15),
 
-                  child: const Text(
-                    'Save Email',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                        const Text(
+                          'Enter your new email and current password.',
+                          style: TextStyle(
+                            color: AppColors.grey,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+
+                        const SizedBox(height: 15),
+
+                        // ==========================================
+                        // EMAIL DETAILS CARD
+                        // ==========================================
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFEFC),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: AppColors.border),
+                          ),
+
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+
+                            children: [
+                              // CURRENT EMAIL LABEL
+                              const Text(
+                                'CURRENT EMAIL',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.grey,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+
+                              const SizedBox(height: 5),
+
+                              // Current email dynamic hai
+                              Text(
+                                displayCurrentEmail,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  color: AppColors.black,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+
+                              const SizedBox(height: 5),
+
+                              // Current email verification status
+                              Text(
+                                currentEmail.isNotEmpty &&
+                                        widget.isEmailVerified
+                                    ? 'Verified'
+                                    : 'Not verified',
+                                style: const TextStyle(
+                                  color: AppColors.orange,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+
+                              const SizedBox(height: 12),
+
+                              const Divider(
+                                color: AppColors.border,
+                                thickness: 1,
+                                height: 1,
+                              ),
+
+                              const SizedBox(height: 12),
+
+                              // NEW EMAIL LABEL
+                              const Text(
+                                'New email address',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.grey,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+
+                              const SizedBox(height: 7),
+
+                              // ==========================================
+                              // NEW EMAIL INPUT
+                              // ==========================================
+                              TextFormField(
+                                enabled: !_isSaving,
+                                controller: _emailController,
+
+                                keyboardType: TextInputType.emailAddress,
+                                textCapitalization: TextCapitalization.none,
+                                textInputAction: TextInputAction.done,
+
+                                autocorrect: false,
+                                enableSuggestions: false,
+
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
+
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.black,
+                                ),
+
+                                decoration: _emailInputDecoration(),
+
+                                // Validation function reuse karo
+                                validator: _validateEmail,
+                              ),
+                              const SizedBox(height: 16),
+
+                              // CURRENT PASSWORD LABEL
+                              const Text(
+                                'Current password',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.grey,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+
+                              const SizedBox(height: 7),
+
+                              // CURRENT PASSWORD INPUT
+                              TextFormField(
+                                controller: _passwordController,
+
+                                // Password hide ya show karo
+                                obscureText: _obscurePassword,
+
+                                enabled: !_isSaving,
+                                autocorrect: false,
+                                enableSuggestions: false,
+
+                                decoration: _emailInputDecoration().copyWith(
+                                  hintText: 'Enter your current password',
+
+                                  suffixIcon: IconButton(
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_off_outlined
+                                          : Icons.visibility_outlined,
+                                      color: AppColors.grey,
+                                    ),
+
+                                    onPressed: _isSaving
+                                        ? null
+                                        : () {
+                                            setState(() {
+                                              _obscurePassword =
+                                                  !_obscurePassword;
+                                            });
+                                          },
+                                  ),
+                                ),
+
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Current password is required';
+                                  }
+
+                                  return null;
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 15),
+
+                        // ==========================================
+                        // VERIFICATION INFORMATION CARD
+                        // ==========================================
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFEFC),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: AppColors.border),
+                          ),
+
+                          child: const Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+
+                            children: [
+                              Text(
+                                'Password required',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color: AppColors.black,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+
+                              SizedBox(height: 8),
+
+                              Text(
+                                'Confirm your current password to update your email. '
+                                'Email confirmation is handled in offline demo mode.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.grey,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ],
+          ),
+        ),
+
+        // ==========================================
+        // STICKY BOTTOM BUTTONS
+        // ==========================================
+        bottomNavigationBar: SafeArea(
+          top: false,
+
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+
+              children: [
+                // CANCEL BUTTON
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+
+                  child: TextButton(
+                    onPressed: _isSaving
+                        ? null
+                        : () {
+                            Navigator.pop(context);
+                          },
+
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(
+                        color: AppColors.grey,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                // SEND VERIFICATION LINK BUTTON
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+
+                  child: ElevatedButton(
+                    onPressed: _isSaving ? null : _saveEmail,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.orange,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+
+                    child: _isSaving
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : Text(
+                            currentEmail.isEmpty ? 'Add Email' : 'Save Email',
+
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

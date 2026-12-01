@@ -4,11 +4,21 @@ import 'package:fyp/theme/app_colors.dart';
 class AppLocationField extends StatelessWidget {
   final String label;
   final String hint;
+
   final TextEditingController controller;
+
   final Color dotColor;
   final IconData trailingIcon;
+
   final ValueChanged<String> onChanged;
+
   final VoidCallback? onIconPressed;
+
+  // Location field focus control karne ke liye
+  final FocusNode? focusNode;
+
+  // Field select hone par callback
+  final VoidCallback? onTap;
 
   const AppLocationField({
     super.key,
@@ -19,6 +29,8 @@ class AppLocationField extends StatelessWidget {
     required this.trailingIcon,
     required this.onChanged,
     this.onIconPressed,
+    this.focusNode,
+    this.onTap,
   });
 
   @override
@@ -29,18 +41,20 @@ class AppLocationField extends StatelessWidget {
         Container(
           width: 14,
           height: 14,
+
           decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
         ),
 
         const SizedBox(width: 12),
 
-        // Editable location input
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+
             children: [
               Text(
                 label,
+
                 style: const TextStyle(
                   fontSize: 11,
                   color: AppColors.grey,
@@ -52,13 +66,24 @@ class AppLocationField extends StatelessWidget {
 
               TextField(
                 controller: controller,
+
+                focusNode: focusNode,
+
+                onTap: onTap,
+
                 onChanged: onChanged,
+
                 textCapitalization: TextCapitalization.words,
+
                 style: const TextStyle(fontSize: 14, color: AppColors.black),
+
                 decoration: InputDecoration(
                   hintText: hint,
+
                   border: InputBorder.none,
+
                   isDense: true,
+
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
@@ -70,7 +95,9 @@ class AppLocationField extends StatelessWidget {
 
         IconButton(
           onPressed: onIconPressed,
+
           icon: Icon(trailingIcon),
+
           color: AppColors.orange,
         ),
       ],

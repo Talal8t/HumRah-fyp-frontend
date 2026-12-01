@@ -1,4 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:fyp/Screens/Common/loginscreen.dart';
+import 'package:fyp/services/api_service.dart';
+import 'package:fyp/services/session_service.dart';
 import 'package:fyp/theme/app_colors.dart';
 
 // HumRah ke do modes hain
@@ -8,7 +13,8 @@ class HumRahDrawer extends StatelessWidget {
   final HumRahMode mode;
   final String userName;
   final String userEmail;
-
+  // Backend se received profile photo
+  final Uint8List? profilePhoto;
   // Ye functions parent screen se milenge
   final VoidCallback onProfileTap;
   final VoidCallback onSwitchModeTap;
@@ -22,7 +28,129 @@ class HumRahDrawer extends StatelessWidget {
     required this.onProfileTap,
     required this.onSwitchModeTap,
     required this.onMenuItemTap,
+    this.profilePhoto,
   });
+  // Photo available na ho to naam ke initials show karo
+  String getInitials() {
+    final name = userName.trim();
+
+    if (name.isEmpty || name == 'Name not added') {
+      return '?';
+    }
+
+    final names = name.split(RegExp(r'\s+'));
+
+    if (names.length == 1) {
+      return names.first[0].toUpperCase();
+    }
+
+    return (names.first[0] + names.last[0]).toUpperCase();
+  }
+
+  Future<void> logout(BuildContext context) async {
+    // Logout ki loading state
+    bool isLoggingOut = false;
+
+    // Error message store karne ke liye
+    String? errorMessage;
+
+    // User se logout ki confirmation lo
+    final bool? serverRevoked = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            return PopScope(
+              canPop: !isLoggingOut,
+              child: AlertDialog(
+                title: const Text('Logout'),
+
+                content: Text(
+                  isLoggingOut
+                      ? 'Logging out...'
+                      : errorMessage ?? 'Are you sure you want to logout?',
+                ),
+
+                actions: [
+                  TextButton(
+                    // Logout chal raha ho to cancel disable karo
+                    onPressed: isLoggingOut
+                        ? null
+                        : () {
+                            Navigator.pop(dialogContext);
+                          },
+                    child: const Text('Cancel'),
+                  ),
+
+                  TextButton(
+                    // Dobara logout request bhejne se roko
+                    onPressed: isLoggingOut
+                        ? null
+                        : () async {
+                            setDialogState(() {
+                              isLoggingOut = true;
+                              errorMessage = null;
+                            });
+
+                            // Services ke objects banao
+                            final api = ApiService();
+                            final session = SessionService();
+
+                            try {
+                              // Backend aur mobile se logout karo
+                              final result = await session.logout(api);
+
+                              if (!dialogContext.mounted) return;
+
+                              // Logout ka result wapas bhejo
+                              Navigator.pop(dialogContext, result);
+                            } catch (_) {
+                              if (!dialogContext.mounted) return;
+
+                              setDialogState(() {
+                                isLoggingOut = false;
+                                errorMessage =
+                                    'Unable to logout. Please try again.';
+                              });
+                            } finally {
+                              // HTTP client ke resources release karo
+                              api.close();
+                            }
+                          },
+
+                    child: Text(isLoggingOut ? 'Logging out...' : 'Logout'),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    // User cancel kare to logout mat karo
+    if (serverRevoked == null || !context.mounted) {
+      return;
+    }
+
+    // Server logout confirm nahi hua
+    if (!serverRevoked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Logged out locally. Server logout could not be confirmed.',
+          ),
+        ),
+      );
+    }
+
+    // Purani tamam screens remove karke login kholo
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const Loginscreen()),
+      (route) => false,
+    );
+  }
 
   // Rider aur Driver check karne ke liye
   bool get isDriver => mode == HumRahMode.driver;
@@ -94,10 +222,40 @@ class HumRahDrawer extends StatelessWidget {
                 vertical: 12,
               ),
 
-              leading: const CircleAvatar(
+              leading: CircleAvatar(
                 radius: 25,
-                backgroundColor: Color(0xFFFFE6D6),
-                child: Icon(Icons.person_outline, color: AppColors.orange),
+                backgroundColor: const Color(0xFFFFE6D6),
+
+                // Actual photo available hai ya nahi
+                child: profilePhoto == null
+                    ? Text(
+                        getInitials(),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.orange,
+                        ),
+                      )
+                    : ClipOval(
+                        child: Image.memory(
+                          profilePhoto!,
+                          width: 50,
+                          height: 50,
+                          fit: BoxFit.cover,
+
+                          // Image display na ho to initials show karo
+                          errorBuilder: (context, error, stackTrace) {
+                            return Text(
+                              getInitials(),
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.orange,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
               ),
 
               title: Text(
@@ -173,6 +331,15 @@ class HumRahDrawer extends StatelessWidget {
                   menuItem(context, 'Settings', Icons.settings_outlined),
 
                   menuItem(context, 'FAQs', Icons.help_outline),
+                  // Logout ka button
+                  ListTile(
+                    leading: const Icon(Icons.logout, color: Colors.red),
+                    title: const Text(
+                      'Logout',
+                      style: TextStyle(color: Colors.red),
+                    ),
+                    onTap: () => logout(context),
+                  ),
                 ],
               ),
             ),

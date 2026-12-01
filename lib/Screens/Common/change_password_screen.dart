@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/topbar.dart';
+import 'package:fyp/services/api_service.dart';
+import 'package:fyp/services/session_service.dart';
+import 'package:fyp/services/protected_api_service.dart';
+import 'package:fyp/services/profile_service.dart';
+
+import 'loginscreen.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -12,7 +18,16 @@ class ChangePasswordScreen extends StatefulWidget {
 class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   // Form validation ke liye
   final _formKey = GlobalKey<FormState>();
+  // Backend communication services
+  final api = ApiService();
+  final session = SessionService();
 
+  late final protectedApi = ProtectedApiService(api: api, session: session);
+
+  late final profileService = ProfileService(protectedApi: protectedApi);
+
+  // Password update ki loading state
+  bool _isSaving = false;
   // Teen password fields ke controllers
   final _currentPasswordController = TextEditingController();
   final _newPasswordController = TextEditingController();
@@ -25,13 +40,16 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   @override
   void dispose() {
-    // Screen close hone par controllers dispose karo
+    // Controllers release karo
     _currentPasswordController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
+
+    // HTTP client close karo
+    api.close();
+
     super.dispose();
   }
-
   // =====================================
   // PASSWORD VALIDATION
   // =====================================
@@ -51,16 +69,32 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       return 'Please enter a new password';
     }
 
+    // Minimum 8 characters
     if (password.length < 8) {
       return 'Password must have at least 8 characters';
     }
 
-    if (!RegExp(r'[A-Za-z]').hasMatch(password) ||
-        !RegExp(r'[0-9]').hasMatch(password)) {
-      return 'Use at least one letter and one number';
+    // Uppercase letter required
+    if (!RegExp(r'[A-Z]').hasMatch(password)) {
+      return 'Use at least one uppercase letter';
     }
 
-    // Naya password purane jaisa nahi hona chahiye
+    // Lowercase letter required
+    if (!RegExp(r'[a-z]').hasMatch(password)) {
+      return 'Use at least one lowercase letter';
+    }
+
+    // Number required
+    if (!RegExp(r'[0-9]').hasMatch(password)) {
+      return 'Use at least one number';
+    }
+
+    // Special character required
+    if (!RegExp(r'[^A-Za-z0-9]').hasMatch(password)) {
+      return 'Use at least one special character';
+    }
+
+    // Naya password purane password jaisa na ho
     if (password == _currentPasswordController.text) {
       return 'New password must be different';
     }
@@ -84,26 +118,91 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   // UPDATE PASSWORD
   // =====================================
 
-  void _updatePassword() {
-    // Keyboard close karo
+  // Actual password update karo
+  Future<void> _updatePassword() async {
+    // Multiple requests prevent karo
+    if (_isSaving) return;
+
     FocusScope.of(context).unfocus();
 
-    // Saare fields ki validation check karo
+    // Form validation
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    // Abhi backend connected nahi hai
-    // Isliye actual password change nahi karna
-    // Password console mein print bhi nahi karna
+    // Password values hasil karo
+    final currentPassword = _currentPasswordController.text;
+
+    final newPassword = _newPasswordController.text;
+
+    final confirmPassword = _confirmPasswordController.text;
+
+    setState(() {
+      _isSaving = true;
+    });
+
+    String? error;
+
+    try {
+      // Backend API call
+      error = await profileService.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+        confirmPassword: confirmPassword,
+      );
+    } catch (e) {
+      error =
+          'Unable to confirm password update. '
+          'Please check your login before trying again.';
+    }
+
+    if (!mounted) return;
+
+    // Backend error aaye to screen close mat karo
+    if (error != null) {
+      setState(() {
+        _isSaving = false;
+      });
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+
+      return;
+    }
+
+    // HTTP 204 receive hua: password successfully changed
+    // Purani local session remove karo
+    bool sessionCleared = true;
+
+    try {
+      await session.clearSession();
+    } catch (e) {
+      sessionCleared = false;
+    }
+
+    if (!mounted) return;
+
+    // Password controllers empty karo
+    _currentPasswordController.clear();
+    _newPasswordController.clear();
+    _confirmPasswordController.clear();
+
+    // Successful update ka message
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'Password validation successful. '
-          'Actual password update requires backend integration.',
+          sessionCleared
+              ? 'Password updated. Please log in again.'
+              : 'Password updated, but local session cleanup '
+                    'failed. Please log in again.',
         ),
-        behavior: SnackBarBehavior.floating,
       ),
+    );
+
+    // Previous authenticated screens remove karo
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const Loginscreen()),
+      (route) => false,
     );
   }
 
@@ -129,7 +228,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
       // Eye icon show/hide password
       suffixIcon: IconButton(
-        onPressed: onVisibilityTap,
+        onPressed: _isSaving ? null : onVisibilityTap,
         icon: Icon(
           isVisible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
           color: AppColors.grey,
@@ -168,279 +267,302 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.cream,
+    return PopScope(
+      canPop: !_isSaving,
+      child: Scaffold(
+        backgroundColor: AppColors.cream,
 
-      // =====================================
-      // MAIN BODY
-      // =====================================
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Existing HumRah topbar
-            HumRahTopBar(
-              showBackButton: true,
-              safetyIconOnly: false,
-
-              onMenuTap: () {
-                Navigator.pop(context);
-              },
-
-              onSafetyTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Safety tools will be connected later'),
-                  ),
-                );
-              },
-            ),
-
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 31, 20, 24),
-
-                child: Form(
-                  key: _formKey,
-
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-
-                    children: [
-                      // SCREEN TITLE
-                      const Text(
-                        'Change password',
-                        style: TextStyle(
-                          fontSize: 23,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.black,
-                        ),
-                      ),
-
-                      const SizedBox(height: 15),
-
-                      // SCREEN DESCRIPTION
-                      const Text(
-                        'Use a strong unique password to protect your account.',
-                        style: TextStyle(fontSize: 12, color: AppColors.grey),
-                      ),
-
-                      const SizedBox(height: 15),
-
-                      // =====================================
-                      // PASSWORD FORM CARD
-                      // =====================================
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFFEFC),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AppColors.border),
-                        ),
-
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-
-                          children: [
-                            // CURRENT PASSWORD
-                            const Text(
-                              'Current password',
-                              style: TextStyle(
-                                color: AppColors.grey,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-
-                            const SizedBox(height: 6),
-
-                            TextFormField(
-                              controller: _currentPasswordController,
-
-                              obscureText: !_showCurrentPassword,
-
-                              autocorrect: false,
-                              enableSuggestions: false,
-
-                              decoration: _passwordDecoration(
-                                hint: 'Enter current password',
-                                isVisible: _showCurrentPassword,
-
-                                onVisibilityTap: () {
-                                  setState(() {
-                                    _showCurrentPassword =
-                                        !_showCurrentPassword;
-                                  });
-                                },
-                              ),
-
-                              validator: _validateCurrentPassword,
-                            ),
-
-                            const SizedBox(height: 14),
-
-                            // NEW PASSWORD
-                            const Text(
-                              'New password',
-                              style: TextStyle(
-                                color: AppColors.grey,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-
-                            const SizedBox(height: 6),
-
-                            TextFormField(
-                              controller: _newPasswordController,
-
-                              obscureText: !_showNewPassword,
-
-                              autocorrect: false,
-                              enableSuggestions: false,
-
-                              decoration: _passwordDecoration(
-                                hint: 'Enter new password',
-                                isVisible: _showNewPassword,
-
-                                onVisibilityTap: () {
-                                  setState(() {
-                                    _showNewPassword = !_showNewPassword;
-                                  });
-                                },
-                              ),
-
-                              validator: _validateNewPassword,
-                            ),
-
-                            const SizedBox(height: 14),
-
-                            // CONFIRM PASSWORD
-                            const Text(
-                              'Confirm password',
-                              style: TextStyle(
-                                color: AppColors.grey,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-
-                            const SizedBox(height: 6),
-
-                            TextFormField(
-                              controller: _confirmPasswordController,
-
-                              obscureText: !_showConfirmPassword,
-
-                              autocorrect: false,
-                              enableSuggestions: false,
-
-                              decoration: _passwordDecoration(
-                                hint: 'Re-enter new password',
-                                isVisible: _showConfirmPassword,
-
-                                onVisibilityTap: () {
-                                  setState(() {
-                                    _showConfirmPassword =
-                                        !_showConfirmPassword;
-                                  });
-                                },
-                              ),
-
-                              validator: _validateConfirmPassword,
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 15),
-
-                      // FIGMA INFORMATION TEXT
-                      const Text(
-                        'Require current password, validate the '
-                        'new password, and disable multiple '
-                        'submissions while saving.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.grey,
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-
-      // =====================================
-      // FIXED BOTTOM BUTTONS
-      // =====================================
-      bottomNavigationBar: SafeArea(
-        top: false,
-
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-
+        // =====================================
+        // MAIN BODY
+        // =====================================
+        body: SafeArea(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
-
             children: [
-              // CANCEL BUTTON
-              SizedBox(
-                width: double.infinity,
-                height: 44,
+              // Existing HumRah topbar
+              HumRahTopBar(
+                showBackButton: true,
+                safetyIconOnly: false,
 
-                child: TextButton(
-                  onPressed: () {
+                onMenuTap: () {
+                  if (!_isSaving) {
                     Navigator.pop(context);
-                  },
+                  }
+                },
 
-                  child: const Text(
-                    'Cancel',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.grey,
+                onSafetyTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Safety tools will be connected later'),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
 
-              const SizedBox(height: 8),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 31, 20, 24),
 
-              // UPDATE PASSWORD BUTTON
-              SizedBox(
-                width: double.infinity,
-                height: 54,
+                  child: Form(
+                    key: _formKey,
 
-                child: ElevatedButton(
-                  onPressed: _updatePassword,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
 
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.orange,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
+                      children: [
+                        // SCREEN TITLE
+                        const Text(
+                          'Change password',
+                          style: TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.black,
+                          ),
+                        ),
 
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
+                        const SizedBox(height: 15),
 
-                  child: const Text(
-                    'Update Password',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                        const Text(
+                          'Password must contain at least 8 characters, '
+                          'an uppercase letter, a lowercase letter, '
+                          'a number and a special character.\n\n'
+                          'You will need to sign in again after '
+                          'changing your password.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.grey,
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 15),
+
+                        // =====================================
+                        // PASSWORD FORM CARD
+                        // =====================================
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFEFC),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: AppColors.border),
+                          ),
+
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+
+                            children: [
+                              // CURRENT PASSWORD
+                              const Text(
+                                'Current password',
+                                style: TextStyle(
+                                  color: AppColors.grey,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+
+                              const SizedBox(height: 6),
+
+                              TextFormField(
+                                enabled: !_isSaving,
+                                controller: _currentPasswordController,
+
+                                obscureText: !_showCurrentPassword,
+
+                                autocorrect: false,
+                                enableSuggestions: false,
+
+                                decoration: _passwordDecoration(
+                                  hint: 'Enter current password',
+                                  isVisible: _showCurrentPassword,
+
+                                  onVisibilityTap: () {
+                                    setState(() {
+                                      _showCurrentPassword =
+                                          !_showCurrentPassword;
+                                    });
+                                  },
+                                ),
+
+                                validator: _validateCurrentPassword,
+                              ),
+
+                              const SizedBox(height: 14),
+
+                              // NEW PASSWORD
+                              const Text(
+                                'New password',
+                                style: TextStyle(
+                                  color: AppColors.grey,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+
+                              const SizedBox(height: 6),
+
+                              TextFormField(
+                                enabled: !_isSaving,
+                                controller: _newPasswordController,
+
+                                obscureText: !_showNewPassword,
+
+                                autocorrect: false,
+                                enableSuggestions: false,
+
+                                decoration: _passwordDecoration(
+                                  hint: 'Enter new password',
+                                  isVisible: _showNewPassword,
+
+                                  onVisibilityTap: () {
+                                    setState(() {
+                                      _showNewPassword = !_showNewPassword;
+                                    });
+                                  },
+                                ),
+
+                                validator: _validateNewPassword,
+                              ),
+
+                              const SizedBox(height: 14),
+
+                              // CONFIRM PASSWORD
+                              const Text(
+                                'Confirm password',
+                                style: TextStyle(
+                                  color: AppColors.grey,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+
+                              const SizedBox(height: 6),
+
+                              TextFormField(
+                                enabled: !_isSaving,
+                                controller: _confirmPasswordController,
+
+                                obscureText: !_showConfirmPassword,
+
+                                autocorrect: false,
+                                enableSuggestions: false,
+
+                                decoration: _passwordDecoration(
+                                  hint: 'Re-enter new password',
+                                  isVisible: _showConfirmPassword,
+
+                                  onVisibilityTap: () {
+                                    setState(() {
+                                      _showConfirmPassword =
+                                          !_showConfirmPassword;
+                                    });
+                                  },
+                                ),
+
+                                validator: _validateConfirmPassword,
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 15),
+
+                        // FIGMA INFORMATION TEXT
+                        const Text(
+                          'Require current password, validate the '
+                          'new password, and disable multiple '
+                          'submissions while saving.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.grey,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ],
+          ),
+        ),
+
+        // =====================================
+        // FIXED BOTTOM BUTTONS
+        // =====================================
+        bottomNavigationBar: SafeArea(
+          top: false,
+
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+
+              children: [
+                // CANCEL BUTTON
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+
+                  child: TextButton(
+                    onPressed: _isSaving
+                        ? null
+                        : () {
+                            Navigator.pop(context);
+                          },
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.grey,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                // UPDATE PASSWORD BUTTON
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+
+                  child: ElevatedButton(
+                    onPressed: _isSaving ? null : _updatePassword,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.orange,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+
+                    child: _isSaving
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text(
+                            'Update Password',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

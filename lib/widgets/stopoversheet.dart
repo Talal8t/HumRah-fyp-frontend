@@ -6,10 +6,16 @@ import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/app_button.dart';
 import 'package:fyp/widgets/routemap.dart';
 
+import 'dart:async';
+
+import 'package:fyp/models/location_result.dart';
+import 'package:fyp/services/location_service.dart';
+import 'package:fyp/widgets/location_suggestions.dart';
+
 class StopoverSheet extends StatefulWidget {
   final LatLng? pickupPoint;
   final LatLng? destinationPoint;
-
+  final LocationService locationService;
   final List<Stopover> otherStops;
   final Stopover? initialStopover;
 
@@ -19,6 +25,7 @@ class StopoverSheet extends StatefulWidget {
     this.destinationPoint,
     this.otherStops = const [],
     this.initialStopover,
+    required this.locationService,
   });
 
   @override
@@ -26,6 +33,27 @@ class StopoverSheet extends StatefulWidget {
 }
 
 class _StopoverSheetState extends State<StopoverSheet> {
+  // Place search text controller
+  final searchController = TextEditingController();
+
+  // Debounced search
+  Timer? _searchTimer;
+
+  // Actual location suggestions
+  List<LocationResult> _searchResults = [];
+
+  bool _showSuggestions = false;
+
+  bool _isSearching = false;
+
+  bool _isFindingName = false;
+
+  String? _searchError;
+
+  // Purane API responses ignore karo
+  int _searchVersion = 0;
+
+  int _selectionVersion = 0;
   late final TextEditingController nameController;
 
   LatLng? selectedPoint;
@@ -35,8 +63,9 @@ class _StopoverSheetState extends State<StopoverSheet> {
 
   // Both name and map location must be selected
   bool get canSave =>
-      selectedPoint != null && nameController.text.trim().isNotEmpty;
-
+      selectedPoint != null &&
+      nameController.text.trim().isNotEmpty &&
+      !_isFindingName;
   @override
   void initState() {
     super.initState();
@@ -50,7 +79,17 @@ class _StopoverSheetState extends State<StopoverSheet> {
 
   @override
   void dispose() {
+    // Pending search timer cancel karo
+    _searchTimer?.cancel();
+
+    _searchVersion++;
+
+    _selectionVersion++;
+
+    searchController.dispose();
+
     nameController.dispose();
+
     super.dispose();
   }
 
@@ -63,6 +102,7 @@ class _StopoverSheetState extends State<StopoverSheet> {
 
   // Open larger map for selecting a point
   Future<void> openFullMap() async {
+    FocusScope.of(context).unfocus();
     final LatLng? point = await Navigator.push<LatLng>(
       context,
       MaterialPageRoute(
@@ -88,6 +128,116 @@ class _StopoverSheetState extends State<StopoverSheet> {
     if (!mounted || point == null) return;
 
     choosePoint(point);
+  }
+
+  void searchPlaces(String value) {
+    _searchTimer?.cancel();
+
+    final version = ++_searchVersion;
+
+    // Purani reverse-geocoding request invalidate karo
+    _selectionVersion++;
+
+    final query = value.trim();
+
+    setState(() {
+      // New search par purani selection clear karo
+      selectedPoint = null;
+
+      nameController.clear();
+
+      _isFindingName = false;
+
+      _searchResults = [];
+
+      _showSuggestions = query.length >= 2;
+
+      _isSearching = query.length >= 2 && query.length <= 100;
+
+      _searchError = query.length > 100
+          ? 'Search must not exceed 100 characters.'
+          : null;
+    });
+
+    if (query.length < 2 || query.length > 100) {
+      return;
+    }
+
+    // Typing stop hone ke 400ms baad backend call karo
+    _searchTimer = Timer(const Duration(milliseconds: 400), () async {
+      try {
+        final results = await widget.locationService.searchLocations(query);
+
+        if (!mounted || version != _searchVersion) {
+          return;
+        }
+
+        setState(() {
+          _searchResults = results;
+
+          _isSearching = false;
+        });
+      } on StateError catch (e) {
+        if (!mounted || version != _searchVersion) {
+          return;
+        }
+
+        setState(() {
+          _searchError = e.message;
+
+          _isSearching = false;
+        });
+      } catch (e) {
+        if (!mounted || version != _searchVersion) {
+          return;
+        }
+
+        setState(() {
+          _searchError = 'Unable to search locations.';
+
+          _isSearching = false;
+        });
+      }
+    });
+  }
+
+  void closeSearch() {
+    _searchTimer?.cancel();
+
+    _searchVersion++;
+
+    if (!mounted) return;
+
+    setState(() {
+      _showSuggestions = false;
+
+      _isSearching = false;
+
+      _searchResults = [];
+
+      _searchError = null;
+    });
+  }
+
+  void selectSearchResult(LocationResult location) {
+    // Purani reverse-geocoding request invalidate karo
+    _selectionVersion++;
+
+    closeSearch();
+
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      // Actual location coordinates
+      selectedPoint = location.point;
+
+      // Actual backend location name
+      nameController.text = location.name;
+
+      searchController.text = location.name;
+
+      _isFindingName = false;
+    });
   }
 
   // Save and return the stopover to previous screen
@@ -169,24 +319,21 @@ class _StopoverSheetState extends State<StopoverSheet> {
                   const SizedBox(height: 20),
 
                   // PLACE SEARCH - NEXT LESSON
+                  // Actual backend location search
                   TextField(
-                    readOnly: true,
+                    controller: searchController,
 
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Place search comes in the next lesson. '
-                            'Select a point on the map.',
-                          ),
-                        ),
-                      );
-                    },
+                    onChanged: searchPlaces,
+
+                    textCapitalization: TextCapitalization.words,
 
                     decoration: InputDecoration(
-                      hintText: 'Search for a place (coming later)',
+                      hintText: 'Search for a place',
+
                       prefixIcon: const Icon(Icons.search),
+
                       filled: true,
+
                       fillColor: const Color(0xFFF8F6F2),
 
                       border: OutlineInputBorder(
@@ -194,6 +341,33 @@ class _StopoverSheetState extends State<StopoverSheet> {
                       ),
                     ),
                   ),
+
+                  // Actual database suggestions
+                  if (_showSuggestions) ...[
+                    const SizedBox(height: 8),
+
+                    SizedBox(
+                      height: 200,
+
+                      child: LocationSuggestions(
+                        locations: _searchResults,
+
+                        isLoading: _isSearching,
+
+                        errorMessage: _searchError,
+
+                        title: 'Select stopover',
+
+                        onSelected: selectSearchResult,
+
+                        onClose: () {
+                          closeSearch();
+
+                          FocusScope.of(context).unfocus();
+                        },
+                      ),
+                    ),
+                  ],
 
                   const SizedBox(height: 16),
 
@@ -225,6 +399,17 @@ class _StopoverSheetState extends State<StopoverSheet> {
 
                   const SizedBox(height: 8),
 
+                  // Reverse geocoding chal rahi ho to loading message dikhao
+                  if (_isFindingName)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+
+                      child: Text(
+                        'Finding nearby location...',
+                        style: TextStyle(fontSize: 12, color: AppColors.orange),
+                      ),
+                    ),
+
                   // SELECTED COORDINATES
                   Text(
                     selectedPoint == null
@@ -235,7 +420,6 @@ class _StopoverSheetState extends State<StopoverSheet> {
 
                     style: const TextStyle(color: AppColors.grey, fontSize: 12),
                   ),
-
                   const SizedBox(height: 16),
 
                   const Text(
@@ -255,7 +439,13 @@ class _StopoverSheetState extends State<StopoverSheet> {
                     textCapitalization: TextCapitalization.words,
 
                     onChanged: (_) {
-                      setState(() {});
+                      // User ne manually name change kiya hai
+                      // Pending reverse response isko overwrite na kare
+                      _selectionVersion++;
+
+                      setState(() {
+                        _isFindingName = false;
+                      });
                     },
 
                     decoration: InputDecoration(

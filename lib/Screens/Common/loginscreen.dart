@@ -1,9 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:fyp/Screens/Common/selectregistration.dart';
+import 'package:fyp/Screens/Common/forgot_password_screen.dart';
+import 'package:fyp/Screens/Common/mode_loading_screen.dart';
+import 'package:fyp/Screens/Common/registrationscreen.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/app_button.dart';
 import 'package:fyp/widgets/text_field.dart';
+import 'package:fyp/services/api_service.dart';
+import 'package:fyp/services/session_service.dart';
+import 'package:fyp/services/auth_service.dart';
+import 'package:fyp/Screens/Rider/riderhome.dart';
 import 'package:fyp/Screens/Driver/driverhome.dart';
+import 'package:fyp/Screens/Common/choosemode.dart';
+
+import 'package:fyp/services/mode_service.dart';
+import 'package:fyp/services/protected_api_service.dart';
 
 class Loginscreen extends StatefulWidget {
   const Loginscreen({super.key});
@@ -14,36 +24,160 @@ class Loginscreen extends StatefulWidget {
 
 class _LoginscreenState extends State<Loginscreen> {
   bool isPhone = true;
-  bool isPasswordHidden = true;
   static const orange = Color(0xFFE86A2A);
 
   bool isLoggingIn = false;
-  TextEditingController passwordController = TextEditingController();
-  TextEditingController emailController = TextEditingController();
-  TextEditingController phoneController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController phoneController = TextEditingController();
+  // Backend se communication ke liye
+  final api = ApiService();
+  late final protectedApi = ProtectedApiService(api: api, session: session);
+
+  late final modeService = ModeService(protectedApi: protectedApi);
+  // JWT token manage karne ke liye
+  final session = SessionService();
+  // Email ka basic format check karne ke liye
+  bool isValidEmail(String email) {
+    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+  }
+
+  // Phone number ka basic format check karne ke liye
+  bool isValidPhone(String phone) {
+    // Phone number se spaces aur dashes remove karo
+    final cleanPhone = phone.replaceAll(RegExp(r'[\s-]'), '');
+
+    // Pakistani mobile number ke formats check karo
+    return RegExp(r'^(03[0-9]{9}|\+923[0-9]{9}|923[0-9]{9})$')
+        .hasMatch(cleanPhone);
+  }
+
+  Future<void> openHomeScreen() async {
+    // Backend se saved mode retrieve karo
+    final mode = await modeService.getMode();
+
+    if (!mounted) return;
+
+    Widget nextScreen;
+
+    if (mode == 'Driver') {
+      nextScreen = const DriverHomeScreen();
+    } else if (mode == 'Rider') {
+      nextScreen = const RiderHomeScreen();
+    } else {
+      // User ne abhi mode select nahi kiya
+      nextScreen = const ChooseModeScreen();
+    }
+
+    // Login screen navigation history se remove karo
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => nextScreen),
+      (route) => false,
+    );
+  }
+
+  // Login functionality ke liye
+  late final auth = AuthService(api: api, session: session);
   Future<void> startLogin() async {
+    // Duplicate login requests prevent karo
+    if (isLoggingIn) return;
+
+    final identifier = isPhone
+        ? phoneController.text.trim()
+        : emailController.text.trim();
+
+    final password = passwordController.text;
+
+    // Empty fields validation
+    if (identifier.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please fill all fields.')));
+
+      return;
+    }
+
+    // Phone number validation
+    if (isPhone && !isValidPhone(identifier)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a valid phone number.')),
+      );
+
+      return;
+    }
+
+    // Email validation
+    if (!isPhone && !isValidEmail(identifier)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a valid email address.')),
+      );
+
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
     setState(() {
       isLoggingIn = true;
     });
 
-    // Temporary delay to demonstrate loading
-    await Future.delayed(const Duration(seconds: 2));
+    String? error;
+
+    try {
+      // Backend par actual login request
+      error = await auth.login(identifier, password);
+    } catch (_) {
+      error = 'Unable to complete login. Please try again.';
+    }
 
     if (!mounted) return;
 
-    setState(() {
-      isLoggingIn = false;
-    });
-    Navigator.pushReplacement(
+    // Login unsuccessful ho to error display karo
+    if (error != null) {
+      setState(() {
+        isLoggingIn = false;
+      });
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+
+      return;
+    }
+
+    // Successful login ke baad password clear karo
+    passwordController.clear();
+
+    // Saved mode ModeLoadingScreen retrieve karegi
+    Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (context) => const DriverHomeScreen()),
+
+      MaterialPageRoute(builder: (_) => const ModeLoadingScreen()),
+
+      (route) => false,
     );
+  }
+
+  @override
+  void dispose() {
+    // Screen band ho to fields aur HTTP client ke resources release karo.
+    passwordController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    api.close();
+    super.dispose();
   }
 
   Widget buildOption(String title, bool selected, bool phone) {
     return Expanded(
       child: GestureDetector(
         onTap: () {
+          // Login request chal rahi ho to method change na karo
+          if (isLoggingIn) return;
+
+          // Agar same option selected hai to kuch na karo
+          if (isPhone == phone) return;
+
           setState(() {
             isPhone = phone;
           });
@@ -80,7 +214,7 @@ class _LoginscreenState extends State<Loginscreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  color: Colors.white,
+                  color: AppColors.cream,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -182,7 +316,24 @@ class _LoginscreenState extends State<Loginscreen> {
                 Align(
                   alignment: Alignment.center,
                   child: TextButton(
-                    onPressed: () {},
+                    onPressed: () {
+                      // Login request chal rahi ho to screen open na karo
+                      if (isLoggingIn) return;
+
+                      // Keyboard band karo
+                      FocusScope.of(context).unfocus();
+
+                      // Purana entered password clear karo
+                      passwordController.clear();
+
+                      // Forgot Password screen open karo
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ForgotPasswordScreen(),
+                        ),
+                      );
+                    },
                     style: TextButton.styleFrom(
                       padding: EdgeInsets.zero,
                       minimumSize: Size.zero,
@@ -204,6 +355,7 @@ class _LoginscreenState extends State<Loginscreen> {
                     Text("Don't have an account?"),
                     TextButton(
                       onPressed: () {
+                        if (isLoggingIn) return;
                         Navigator.push(
                           context,
                           MaterialPageRoute(

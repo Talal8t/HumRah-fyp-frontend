@@ -158,7 +158,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
 
                           // Updated name yahan show hoga
                           Text(
-                            _fullName,
+                            _fullName.trim().isEmpty ? 'Not added' : _fullName,
                             style: const TextStyle(
                               color: AppColors.black,
                               fontSize: 16,

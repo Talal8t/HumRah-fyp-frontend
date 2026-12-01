@@ -3,10 +3,17 @@ import 'package:fyp/Screens/Common/account_verification_screen.dart';
 import 'package:fyp/Screens/Common/change_password_screen.dart';
 
 import 'package:fyp/theme/app_colors.dart';
+import 'package:fyp/widgets/recovery_code_dialog.dart';
 import 'package:fyp/widgets/topbar.dart';
 import 'package:fyp/widgets/contact_action_tile.dart';
 
 import 'emergency_contacts_screen.dart';
+
+import 'package:fyp/models/user_profile.dart';
+import 'package:fyp/services/api_service.dart';
+import 'package:fyp/services/session_service.dart';
+import 'package:fyp/services/protected_api_service.dart';
+import 'package:fyp/services/profile_service.dart';
 
 class SafetySecurityScreen extends StatefulWidget {
   // Email aur phone ke actual verification statuses
@@ -41,71 +48,151 @@ class SafetySecurityScreen extends StatefulWidget {
 }
 
 class _SafetySecurityScreenState extends State<SafetySecurityScreen> {
-  // Contacts isi screen ki memory mein temporarily rahenge
-  late List<Map<String, dynamic>> _contacts;
+  // Backend services
+  final api = ApiService();
+  final session = SessionService();
+
+  late final protectedApi = ProtectedApiService(api: api, session: session);
+
+  late final profileService = ProfileService(protectedApi: protectedApi);
+
+  // Backend se received actual data
+  UserProfile? _profile;
+
+  List<Map<String, dynamic>> _contacts = [];
+
+  // Loading aur error states
+  bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
 
-    // Parent ki original list modify nahi karni
-    _contacts = widget.initialEmergencyContacts
-        .map((contact) => Map<String, dynamic>.from(contact))
-        .toList();
+    // Screen open hone par actual data retrieve karo
+    loadSafetyInformation();
   }
 
-  // Temporary message dikhane ka reusable function
+  // Actual Change Password screen open karo
+  void _openChangePassword() {
+    if (_isLoading) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
+    );
+  }
+  // ==========================================
+  // LOAD SAFETY INFORMATION
+  // ==========================================
+
+  Future<void> loadSafetyInformation() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // Actual profile retrieve karo
+      final profile = await profileService.getMyProfile();
+
+      if (!mounted) return;
+
+      // Actual emergency contacts retrieve karo
+      final contacts = await profileService.getEmergencyContacts();
+
+      if (!mounted) return;
+
+      setState(() {
+        _profile = profile;
+        _contacts = contacts;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _profile = null;
+        _contacts = [];
+        _errorMessage = 'Unable to load safety information.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  // ==========================================
+  // SHOW MESSAGE
+  // ==========================================
+
   void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
     );
   }
 
-  // Emergency Contacts screen open karo
-  void _openEmergencyContacts() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => EmergencyContactsScreen(
-          initialContacts: _contacts,
+  // ==========================================
+  // RECOVERY CODE
+  // ==========================================
 
-          onChanged: (updatedContacts) {
-            if (!mounted) return;
-
-            // Updated list UI ki current state mein rakho
-            setState(() {
-              _contacts = updatedContacts
-                  .map((contact) => Map<String, dynamic>.from(contact))
-                  .toList();
-            });
-
-            // Parent ko bhi changes inform karo
-            widget.onEmergencyContactsChanged?.call(
-              _contacts
-                  .map((contact) => Map<String, dynamic>.from(contact))
-                  .toList(),
-            );
-          },
-        ),
-      ),
+  void _openRecoveryCode() {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return const RecoveryCodeDialog();
+      },
     );
   }
 
-  // Dynamic account verification summary
+  // ==========================================
+  // EMERGENCY CONTACTS
+  // ==========================================
+
+  Future<void> _openEmergencyContacts() async {
+    if (_isLoading) return;
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const EmergencyContactsScreen()),
+    );
+
+    if (!mounted) return;
+
+    // Wapas aane par latest contacts retrieve karo
+    await loadSafetyInformation();
+  }
+
+  // ==========================================
+  // ACCOUNT VERIFICATION SUMMARY
+  // ==========================================
+
   String get _verificationSummary {
-    final emailStatus = widget.isEmailVerified
-        ? 'Email verified'
-        : 'Email not verified';
+    final email = _profile?.email ?? '';
+    final phone = _profile?.phoneNumber ?? '';
 
-    final hasPhone =
-        widget.phoneNumber != null && widget.phoneNumber!.trim().isNotEmpty;
+    String emailStatus;
+    String phoneStatus;
 
-    final String phoneStatus;
+    // Email status backend se decide karo
+    if (email.trim().isEmpty) {
+      emailStatus = 'Email not added';
+    } else if (_profile?.emailVerified == true) {
+      emailStatus = 'Email verified (offline)';
+    } else {
+      emailStatus = 'Email not verified';
+    }
 
-    if (!hasPhone) {
+    // Phone status backend se decide karo
+    if (phone.trim().isEmpty) {
       phoneStatus = 'Phone not added';
-    } else if (widget.isPhoneVerified) {
-      phoneStatus = 'Phone verified';
+    } else if (_profile?.phoneVerified == true) {
+      phoneStatus = 'Phone verified (offline)';
     } else {
       phoneStatus = 'Phone not verified';
     }
@@ -113,18 +200,65 @@ class _SafetySecurityScreenState extends State<SafetySecurityScreen> {
     return '$emailStatus · $phoneStatus';
   }
 
+  // ==========================================
+  // EMERGENCY CONTACTS SUMMARY
+  // ==========================================
+
+  String get _emergencySummary {
+    final count = _contacts.length;
+
+    if (count == 0) {
+      return 'No emergency contacts added';
+    }
+
+    // Backend ki list mein primary contact check karo
+    final hasPrimary = _contacts.any((contact) => contact['isPrimary'] == true);
+
+    final contactText = count == 1 ? 'contact' : 'contacts';
+
+    return '$count $contactText · '
+        '${hasPrimary ? "Primary contact added" : "No primary contact"}';
+  }
+
+  // Account Verification screen open karo
+  Future<void> _openAccountVerification() async {
+    if (_isLoading || _profile == null) return;
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AccountVerificationScreen(),
+      ),
+    );
+
+    if (!mounted) return;
+
+    // Latest account verification information lo
+    await loadSafetyInformation();
+  }
+
+  // ==========================================
+  // DISPOSE
+  // ==========================================
+
+  @override
+  void dispose() {
+    api.close();
+    super.dispose();
+  }
+
+  // ==========================================
+  // SCREEN UI
+  // ==========================================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.cream,
 
-      // ====================================
-      // MAIN BODY
-      // ====================================
       body: SafeArea(
         child: Column(
           children: [
-            // Existing HumRah topbar reuse karo
             HumRahTopBar(
               showBackButton: true,
               safetyIconOnly: false,
@@ -138,7 +272,6 @@ class _SafetySecurityScreenState extends State<SafetySecurityScreen> {
               },
             ),
 
-            // Choti screens par content scroll hoga
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 31, 20, 24),
@@ -159,7 +292,6 @@ class _SafetySecurityScreenState extends State<SafetySecurityScreen> {
 
                     const SizedBox(height: 15),
 
-                    // FIGMA HELPER TEXT
                     const Text(
                       'Protect your account and manage safety settings.',
                       style: TextStyle(
@@ -171,109 +303,111 @@ class _SafetySecurityScreenState extends State<SafetySecurityScreen> {
 
                     const SizedBox(height: 15),
 
-                    // ====================================
-                    // CARD 1: CHANGE PASSWORD
-                    // ====================================
-                    ContactActionTile(
-                      title: 'Change password',
-                      subtitle: 'Update your account password securely',
-
-                      onTap:
-                          widget.onChangePasswordTap ??
-                          () {
-                            // Common password screen open karo
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const ChangePasswordScreen(),
-                              ),
-                            );
-                          },
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    // ====================================
-                    // CARD 2: ACCOUNT VERIFICATION
-                    // ====================================
-                    ContactActionTile(
-                      title: 'Account verification',
-                      subtitle: _verificationSummary,
-
-                      onTap:
-                          widget.onAccountVerificationTap ??
-                          () {
-                            // Email aur phone ke statuses pass karo
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => AccountVerificationScreen(
-                                  email: widget.email,
-                                  phoneNumber: widget.phoneNumber,
-                                  isEmailVerified: widget.isEmailVerified,
-                                  isPhoneVerified: widget.isPhoneVerified,
-                                ),
-                              ),
-                            );
-                          },
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    // ====================================
-                    // CARD 3: EMERGENCY CONTACTS
-                    // ====================================
-                    ContactActionTile(
-                      title: 'Emergency contacts',
-                      subtitle: 'Manage your trusted contacts',
-                      onTap: _openEmergencyContacts,
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    // ====================================
-                    // CARD 4: ACCOUNT SECURITY INFORMATION
-                    // ====================================
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFFEFC),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: AppColors.border),
+                    // LOADING STATE
+                    if (_isLoading)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(20),
+                          child: CircularProgressIndicator(
+                            color: AppColors.orange,
+                          ),
+                        ),
+                      )
+                    // ERROR STATE
+                    else if (_errorMessage != null) ...[
+                      Center(
+                        child: Text(
+                          _errorMessage!,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
 
-                      child: const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-
-                        children: [
-                          Text(
-                            'Account security',
-                            style: TextStyle(
-                              color: AppColors.black,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
+                      Center(
+                        child: TextButton(
+                          onPressed: loadSafetyInformation,
+                          child: const Text(
+                            'Retry',
+                            style: TextStyle(color: AppColors.orange),
                           ),
-
-                          SizedBox(height: 9),
-
-                          Text(
-                            'Use verified contact information and '
-                            'avoid sharing your password or '
-                            'authentication codes.',
-                            style: TextStyle(
-                              color: AppColors.grey,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              height: 1.5,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
+                    ]
+                    // SUCCESS STATE
+                    else ...[
+                      ContactActionTile(
+                        title: 'Change password',
+                        subtitle: 'Update your account password securely',
+                        onTap: _openChangePassword,
+                      ),
+
+                      const SizedBox(height: 15),
+
+                      ContactActionTile(
+                        title: 'Recovery code',
+                        subtitle:
+                            'Recover your account if you forget your password',
+                        onTap: _openRecoveryCode,
+                      ),
+
+                      const SizedBox(height: 15),
+
+                      ContactActionTile(
+                        title: 'Account verification',
+                        subtitle: _verificationSummary,
+                        onTap: _openAccountVerification,
+                      ),
+
+                      const SizedBox(height: 15),
+
+                      ContactActionTile(
+                        title: 'Emergency contacts',
+                        subtitle: _emergencySummary,
+                        onTap: _openEmergencyContacts,
+                      ),
+
+                      const SizedBox(height: 15),
+
+                      // ACCOUNT SECURITY CARD
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFFEFC),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: AppColors.border),
+                        ),
+
+                        child: const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+
+                          children: [
+                            Text(
+                              'Account security',
+                              style: TextStyle(
+                                color: AppColors.black,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+
+                            SizedBox(height: 9),
+
+                            Text(
+                              'Use trusted contact information and '
+                              'avoid sharing your password or '
+                              'authentication codes.',
+                              style: TextStyle(
+                                color: AppColors.grey,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                height: 1.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

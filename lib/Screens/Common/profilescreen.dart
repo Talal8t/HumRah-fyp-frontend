@@ -3,14 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:fyp/Screens/Common/contact_information_screen.dart';
 import 'package:fyp/Screens/Common/personalinformationscreen.dart';
 import 'package:fyp/Screens/Common/safety_security_screen.dart';
+import 'package:fyp/Screens/Rider/rider_preferences_screen.dart';
 
+import 'package:fyp/Screens/Driver/driver_activity_ratings_screen.dart';
 import 'package:fyp/Screens/Driver/driververification.dart';
 import 'package:fyp/Screens/Driver/driver_activity_ratings_screen.dart';
 import 'package:fyp/Screens/Driver/driver_documents_screen.dart';
 import 'package:fyp/Screens/Driver/driver_verification_status_screen.dart';
 import 'package:fyp/Screens/Driver/driving_preferences_screen.dart';
 import 'package:fyp/Screens/Driver/my_vehicles_screen.dart';
-
+import 'package:fyp/models/user_profile.dart';
+import 'package:fyp/services/api_service.dart';
+import 'package:fyp/services/session_service.dart';
+import 'package:fyp/services/protected_api_service.dart';
+import 'package:fyp/services/profile_service.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/drivereligibilitycard.dart';
 import 'package:fyp/widgets/profileheadercard.dart';
@@ -43,37 +49,115 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  // Account settings section ko locate karne ke liye key
+  final GlobalKey _accountSettingsKey = GlobalKey();
   // Profile screen ki current verification status
   late bool _isDriverVerified;
+  // Backend communication ke liye services
+  final api = ApiService();
+  final session = SessionService();
+
+  late final protectedApi = ProtectedApiService(api: api, session: session);
+
+  late final profileService = ProfileService(protectedApi: protectedApi);
+
+  // Backend se received profile information
+  UserProfile? _profile;
+
+  // Screen ki loading aur error states
+  bool _isLoading = false;
+  String? _errorMessage;
+  // Backend field names ko readable text mein convert karo
+  String getFieldLabel(String field) {
+    switch (field) {
+      case 'fullName':
+        return 'Full name';
+
+      case 'email':
+        return 'Email';
+
+      case 'phoneNumber':
+        return 'Phone number';
+
+      case 'gender':
+        return 'Gender';
+
+      case 'emergencyContacts':
+        return 'Emergency contacts';
+
+      default:
+        return field;
+    }
+  }
+
+  // Backend se logged-in user ki profile hasil karo
+  Future<void> loadProfile() async {
+    // Multiple requests prevent karo
+    if (_isLoading) return;
+
+    // Loading start karo
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // Backend se actual profile hasil karo
+      final result = await profileService.getMyProfile();
+
+      // Check karo screen abhi active hai
+      if (!mounted) return;
+
+      // Received data screen ki state mein save karo
+      setState(() {
+        _profile = result;
+        _isDriverVerified = result.driverVerified;
+      });
+    } on StateError catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _profile = null;
+        _errorMessage = e.message.toString();
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      // Profile load nahi hui
+      setState(() {
+        _profile = null;
+        _errorMessage = 'Unable to load profile. Please try again.';
+      });
+    } finally {
+      // Loading band karo
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   void initState() {
     super.initState();
 
-    // Home se milne wali value initialize karo
-    _isDriverVerified = widget.isDriverVerified;
+    // Screen open hote hi actual profile load karo
+    loadProfile();
   }
 
   // ============================================
   // VERIFICATION STATUS UPDATE
   // ============================================
 
-  void _updateVerificationStatus() {
-    if (!mounted) return;
+  // Backend se latest verification status hasil karo
+  Future<void> _updateVerificationStatus() async {
+    await loadProfile();
 
-    setState(() {
-      // Offline demo form successfully complete hui
-      _isDriverVerified = true;
-    });
+    if (!mounted || _profile == null) return;
 
-    // Parent Driver Home ka status bhi update karo
-    widget.onVerificationChanged?.call(true);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Driver verification completed (Offline Demo)'),
-      ),
-    );
+    // Parent ko backend ka actual status bhejo
+    widget.onVerificationChanged?.call(_profile!.driverVerified);
   }
 
   // ============================================
@@ -106,37 +190,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (statusContext) {
-          return DriverVerificationStatusScreen(
-            isVerified: _isDriverVerified,
-
-            // Status screen mein bhi verification CTA chalega
-            onCompleteVerificationTap: () async {
-              if (_isDriverVerified) return;
-
-              // Status screen se verification form kholo
-              final bool? result = await Navigator.push<bool>(
-                statusContext,
-                MaterialPageRoute(
-                  builder: (context) => const DriverVerificationScreen(),
-                ),
-              );
-
-              if (!mounted || result != true) return;
-
-              // Profile aur Driver Home update karo
-              _updateVerificationStatus();
-
-              // Purani status screen close karo
-              // Updated Profile screen show hogi
-              if (statusContext.mounted) {
-                Navigator.pop(statusContext);
-              }
-            },
-          );
-        },
+        builder: (context) => const DriverVerificationStatusScreen(),
       ),
     );
+
+    if (!mounted) return;
+
+    // Actual backend profile refresh karo
+    await loadProfile();
+
+    if (!mounted) return;
+
+    // Driver Home ko latest backend status do
+    widget.onVerificationChanged?.call(_isDriverVerified);
   }
 
   // ============================================
@@ -144,13 +210,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ============================================
 
   void _handleEligibilityTap() {
-    if (!_isDriverVerified) {
-      // Incomplete ho to verification form kholo
-      _completeVerification();
-    } else {
-      // Complete ho to verification status show karo
-      _openVerificationStatus();
-    }
+    _openVerificationStatus();
   }
 
   // ============================================
@@ -182,19 +242,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // RIDER SUMMARY CARD
   // ============================================
 
-  Widget buildRiderSummaryCard() {
+  // Backend data se Rider profile completion card banao
+  Widget buildRiderSummaryCard(UserProfile profile) {
+    // Backend se received percentage
+    final int percentage = profile.profileCompletion.percentage;
+
+    // Backend se received missing fields
+    final List<String> missingFields = profile.profileCompletion.missingFields;
+
+    // Readable field names ki list
+    List<String> missingLabels = [];
+
+    for (String field in missingFields) {
+      missingLabels.add(getFieldLabel(field));
+    }
+
+    // Check karo profile complete hai ya nahi
+    final bool isComplete = percentage == 100;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
+
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border),
       ),
-      child: const Column(
+
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+
         children: [
-          Text(
+          const Text(
             'Profile Completion',
             style: TextStyle(
               fontSize: 16,
@@ -203,35 +283,145 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
 
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
 
+          // Actual completion percentage
           Text(
-            'Complete Your Profile',
+            '$percentage% Complete',
             style: TextStyle(
-              fontSize: 14,
-              color: AppColors.orange,
-              fontWeight: FontWeight.w600,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: isComplete ? Colors.green : AppColors.orange,
             ),
           ),
 
-          SizedBox(height: 8),
+          const SizedBox(height: 12),
 
-          Text(
-            'Add missing personal information '
-            'to complete your profile.',
-            style: TextStyle(fontSize: 12, color: AppColors.grey),
+          // Actual completion progress bar
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+
+            child: LinearProgressIndicator(
+              value: percentage.clamp(0, 100) / 100,
+              minHeight: 7,
+              backgroundColor: AppColors.border,
+              color: isComplete ? Colors.green : AppColors.orange,
+            ),
           ),
+
+          const SizedBox(height: 12),
+
+          // Profile complete ya missing fields show karo
+          Text(
+            isComplete
+                ? 'Your profile is complete.'
+                : 'Missing: ${missingLabels.join(', ')}',
+
+            style: const TextStyle(fontSize: 12, color: AppColors.grey),
+          ),
+
+          // Incomplete profile par button show karo
+          if (!isComplete) ...[
+            const SizedBox(height: 16),
+
+            SizedBox(
+              width: double.infinity,
+
+              child: OutlinedButton(
+                onPressed: () {
+                  // Account settings section tak scroll karo
+                  final settingsContext = _accountSettingsKey.currentContext;
+
+                  if (settingsContext != null) {
+                    Scrollable.ensureVisible(
+                      settingsContext,
+                      duration: const Duration(milliseconds: 400),
+                      curve: Curves.easeInOut,
+                    );
+                  }
+                },
+
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.orange,
+                  side: const BorderSide(color: AppColors.orange),
+                  minimumSize: const Size(double.infinity, 44),
+                ),
+
+                child: const Text('Complete Profile'),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
+  @override
+  void dispose() {
+    // HTTP client ke resources release karo
+    api.close();
+
+    super.dispose();
+  }
   // ============================================
   // MAIN PROFILE SCREEN
   // ============================================
 
   @override
   Widget build(BuildContext context) {
+    // Jab tak backend response nahi aata loading dikhao
+    if (_isLoading) {
+      return const Scaffold(
+        backgroundColor: AppColors.cream,
+        body: Center(child: CircularProgressIndicator(color: AppColors.orange)),
+      );
+    }
+
+    // Agar profile load nahi hui to error dikhao
+    if (_profile == null) {
+      return Scaffold(
+        backgroundColor: AppColors.cream,
+
+        appBar: AppBar(
+          title: const Text('Profile'),
+          backgroundColor: AppColors.cream,
+        ),
+
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  size: 48,
+                  color: AppColors.orange,
+                ),
+
+                const SizedBox(height: 16),
+
+                Text(
+                  _errorMessage ?? 'Profile not available.',
+                  textAlign: TextAlign.center,
+                ),
+
+                const SizedBox(height: 16),
+
+                ElevatedButton(
+                  onPressed: loadProfile,
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Ab confirm hai ke profile available hai
+    final profile = _profile!;
     // Rider aur Driver ke liye same ProfileScreen
     final bool isDriver = widget.mode == HumRahMode.driver;
 
@@ -325,9 +515,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     // COMMON PROFILE HEADER
                     // ====================================
                     Profileheadercard(
-                      userName: widget.userName,
-                      userEmail: widget.userEmail,
+                      key: ValueKey(profile.userId),
+                      userName: profile.fullName ?? 'Name not added',
+
+                      userEmail:
+                          profile.email ??
+                          profile.phoneNumber ??
+                          'Contact not added',
+
                       mode: widget.mode,
+                      createdAt: profile.createdAt,
                     ),
 
                     const SizedBox(height: 16),
@@ -337,24 +534,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     // ====================================
                     if (isDriver)
                       DriverEligibilityCard(
-                        // Latest verification status
-                        isVerified: _isDriverVerified,
+                        // Backend se complete eligibility data pass karo
+                        eligibility: profile.driverEligibility,
 
-                        // Sirf existing card ka CTA use hoga
-                        // Duplicate button nahi banayenge
                         onViewVerification: _handleEligibilityTap,
                       )
                     else
-                      buildRiderSummaryCard(),
-
+                      buildRiderSummaryCard(profile),
                     const SizedBox(height: 24),
 
                     // ====================================
                     // ACCOUNT SETTINGS
                     // ====================================
-                    const Text(
+                    Text(
                       'Account settings',
-                      style: TextStyle(
+                      key: _accountSettingsKey,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: AppColors.black,
@@ -370,16 +565,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       title: 'Personal Information',
                       subInfo: 'Full legal name and gender',
                       icon: Icons.person_outline,
-                      onTap: () {
-                        Navigator.push(
+                      onTap: () async {
+                        // Personal Information screen open karo
+                        await Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (context) => PersonalInformationScreen(
-                              fullName: widget.userName,
-                              gender: null,
+                              fullName: profile.fullName ?? '',
+                              gender: profile.gender,
                             ),
                           ),
                         );
+
+                        if (!mounted) return;
+
+                        // Wapas aane par latest database profile load karo
+                        await loadProfile();
                       },
                     ),
 
@@ -387,19 +588,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       title: 'Contact Information',
                       subInfo: 'Email, phone and emergency contacts',
                       icon: Icons.contact_phone_outlined,
-                      onTap: () {
-                        Navigator.push(
+                      onTap: () async {
+                        await Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (context) => ContactInformationScreen(
-                              email: widget.userEmail,
-                              phoneNumber: null,
-                              isEmailVerified: false,
-                              emergencyContactsCount: 0,
-                              hasPrimaryContact: false,
+                              email: profile.email ?? '',
+                              phoneNumber: profile.phoneNumber,
+                              isEmailVerified: profile.emailVerified,
+                              emergencyContactsCount:
+                                  profile.emergencyContactCount,
                             ),
                           ),
                         );
+
+                        if (!mounted) return;
+
+                        // Wapas aane par latest profile retrieve karo
+                        await loadProfile();
                       },
                     ),
 
@@ -482,12 +688,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         title: 'Rider Preferences',
                         subInfo: 'Manage your ride preferences',
                         icon: Icons.tune,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+
+                            MaterialPageRoute(
+                              builder: (_) => const RiderPreferencesScreen(),
+                            ),
+                          );
+                        },
                       ),
 
                       buildMenuCard(
                         title: 'Ride Activity & Ratings',
                         subInfo: 'Ride history, completed rides and ratings',
                         icon: Icons.star_outline,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+
+                            MaterialPageRoute(
+                              builder: (_) => DriverActivityRatingsScreen(
+                                isRider: widget.mode == HumRahMode.rider,
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ],
 
@@ -498,18 +724,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       title: 'Safety & Security',
                       subInfo: 'Account security and safety settings',
                       icon: Icons.shield_outlined,
-                      onTap: () {
-                        Navigator.push(
+                      onTap: () async {
+                        await Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => SafetySecurityScreen(
-                              email: widget.userEmail,
-                              isEmailVerified: false,
-                              phoneNumber: null,
-                              isPhoneVerified: false,
-                            ),
+                            builder: (context) => const SafetySecurityScreen(),
                           ),
                         );
+
+                        if (!mounted) return;
+
+                        // Latest profile aur completion status retrieve karo
+                        await loadProfile();
                       },
                     ),
 

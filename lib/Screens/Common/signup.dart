@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/models/registration_draft.dart';
 
 import '../../theme/app_colors.dart';
 import '../../widgets/app_button.dart';
@@ -16,6 +17,70 @@ class SignUpScreen extends StatefulWidget {
 
 class _SignUpScreenState extends State<SignUpScreen> {
   final inputController = TextEditingController();
+  // Email ka basic format validate karo
+  bool isValidEmail(String email) {
+    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+  }
+
+  // Pakistani mobile number ka format validate karo
+  bool isValidPhone(String phone) {
+    // Phone number se spaces aur dashes remove karo
+    final cleanPhone = phone.trim().replaceAll(' ', '').replaceAll('-', '');
+
+    // Pakistani local aur international format check karo
+    return RegExp(r'^(03[0-9]{9}|\+923[0-9]{9})$').hasMatch(cleanPhone);
+  }
+
+  // User ko validation error dikhane ke liye
+  void showError(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  // Registration information validate karke agli screen kholo
+  void continueRegistration() {
+    // Text field se user ki entered value hasil karo
+    final enteredValue = inputController.text.trim();
+
+    // Khali field check karo
+    if (enteredValue.isEmpty) {
+      showError(
+        widget.useEmail
+            ? 'Please enter your email address.'
+            : 'Please enter your phone number.',
+      );
+      return;
+    }
+
+    // Email registration ka format check karo
+    if (widget.useEmail && !isValidEmail(enteredValue)) {
+      showError('Please enter a valid email address.');
+      return;
+    }
+
+    // Phone registration ka format check karo
+    if (!widget.useEmail && !isValidPhone(enteredValue)) {
+      showError('Please enter a valid phone number.');
+      return;
+    }
+
+    // Agli screen kholne se pehle keyboard band karo
+    FocusScope.of(context).unfocus();
+
+    // Registration ki initial information ka object banao
+    final draft = RegistrationDraft(
+      useEmail: widget.useEmail,
+      identifier: enteredValue,
+    );
+
+    // Registration object agli screen ko pass karo
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CreatePasswordScreen(draft: draft),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -61,36 +126,42 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
                           const SizedBox(width: 12),
 
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: 'Hum',
-                                      style: TextStyle(color: AppColors.black),
-                                    ),
-                                    TextSpan(
-                                      text: 'Rah',
-                                      style: TextStyle(color: AppColors.orange),
-                                    ),
-                                  ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text.rich(
+                                  TextSpan(
+                                    children: [
+                                      TextSpan(
+                                        text: 'Hum',
+                                        style: TextStyle(
+                                          color: AppColors.black,
+                                        ),
+                                      ),
+                                      TextSpan(
+                                        text: 'Rah',
+                                        style: TextStyle(
+                                          color: AppColors.orange,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
-                                style: TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
 
-                              const Text(
-                                'Different people. One shared journey.',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: AppColors.grey,
+                                const Text(
+                                  'Different people. One shared journey.',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: AppColors.grey,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -143,28 +214,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       AppButton(
                         title: 'Continue',
                         height: 52,
-                        onPressed: () {
-                          String enteredValue = inputController.text.trim();
-
-                          if (enteredValue.isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Please enter your details'),
-                              ),
-                            );
-                            return;
-                          }
-
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => CreatePasswordScreen(
-                                identifier: enteredValue,
-                                useEmail: widget.useEmail,
-                              ),
-                            ),
-                          );
-                        },
+                        onPressed: continueRegistration,
                       ),
                     ],
                   ),
