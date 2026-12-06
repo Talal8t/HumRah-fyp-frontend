@@ -1,3 +1,4 @@
+import 'package:fyp/widgets/journey_preference_options.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
@@ -103,13 +104,6 @@ class _DriverDeparturePreferencesScreenState
 
   String? errorMessage;
 
-  // Backend ke known preference codes
-  final allowedCodes = [
-    'JOURNEY_SMOKING_ALLOWED',
-    'DRIVER_MUSIC_ALLOWED',
-    'DRIVER_PETS_ALLOWED',
-  ];
-
   // =====================================
   // INITIALIZATION
   // =====================================
@@ -153,17 +147,6 @@ class _DriverDeparturePreferencesScreenState
     );
   }
 
-  // Smoking preference ki actual database ID
-  int? get smokingPreferenceId {
-    for (final preference in preferences) {
-      if (preference['preferenceCode'] == 'JOURNEY_SMOKING_ALLOWED') {
-        return preference['preferenceId'] as int;
-      }
-    }
-
-    return null;
-  }
-
   // =====================================
   // CONTINUE VALIDATION
   // =====================================
@@ -176,13 +159,6 @@ class _DriverDeparturePreferencesScreenState
     final luggage = luggageCapacity;
 
     if (luggage == null || luggage < 0 || luggage > 32767) {
-      return false;
-    }
-
-    // Smoking preference mandatory hai
-    final smokingId = smokingPreferenceId;
-
-    if (smokingId == null || selectedValues[smokingId] == null) {
       return false;
     }
 
@@ -210,36 +186,13 @@ class _DriverDeparturePreferencesScreenState
 
     try {
       final result = await profileService.getDriverJourneyPreferences();
-      final List<Map<String, dynamic>> availablePreferences = [];
-
-      final Map<int, bool?> values = {};
-
-      final Map<int, bool> compromises = {};
-
-      for (final preference in result) {
-        final code = preference['preferenceCode'];
-
-        final id = preference['preferenceId'];
-
-        final type = preference['valueType'];
-
-        // Sirf required Boolean preferences use karo
-        if (!allowedCodes.contains(code) ||
-            type != 'Boolean' ||
-            id is! int ||
-            id <= 0 ||
-            values.containsKey(id)) {
-          continue;
-        }
-
-        availablePreferences.add(preference);
-
-        // Saved profile preference initial value hogi
-        final savedValue = preference['booleanValue'];
-
-        values[id] = savedValue is bool ? savedValue : null;
-
-        // Default strict preference
+      final availablePreferences = JourneyPreferences.validateCatalog(result);
+      final values = <int, bool?>{};
+      final compromises = <int, bool>{};
+      for (final preference in availablePreferences) {
+        final id = preference['preferenceId'] as int;
+        // Saved preference ko current ride ki initial value banao.
+        values[id] = preference['booleanValue'] as bool?;
         compromises[id] = false;
       }
 
@@ -253,11 +206,6 @@ class _DriverDeparturePreferencesScreenState
         compromiseValues = compromises;
 
         isLoading = false;
-
-        // Missing definition par guessed ID use nahi karni
-        if (smokingPreferenceId == null) {
-          errorMessage = 'Required smoking preference is unavailable.';
-        }
       });
     } catch (e) {
       if (!mounted) return;
@@ -692,149 +640,29 @@ class _DriverDeparturePreferencesScreenState
   // =====================================
 
   String preferenceTitle(String code) {
-    if (code == 'JOURNEY_SMOKING_ALLOWED') {
-      return 'Smoking';
-    }
-
-    if (code == 'DRIVER_MUSIC_ALLOWED') {
-      return 'Music';
-    }
-
-    if (code == 'DRIVER_PETS_ALLOWED') {
-      return 'Pets';
-    }
-
-    return 'Preference';
+    return JourneyPreferences.title({'preferenceCode': code});
   }
 
-  // =====================================
-  // INDIVIDUAL PREFERENCE
-  // =====================================
-
   Widget preferenceCard(Map<String, dynamic> preference) {
-    final int id = preference['preferenceId'];
-
-    final String code = preference['preferenceCode'];
-
-    final bool? value = selectedValues[id];
-
-    final isSmoking = code == 'JOURNEY_SMOKING_ALLOWED';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                preferenceTitle(code),
-
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-              ),
-            ),
-
-            if (isSmoking)
-              const Text(
-                'Required',
-
-                style: TextStyle(fontSize: 11, color: AppColors.orange),
-              ),
-          ],
-        ),
-
-        const SizedBox(height: 10),
-
-        Wrap(
-          spacing: 8,
-
-          runSpacing: 8,
-
-          children: [
-            ChoiceChip(
-              label: const Text('Allowed'),
-
-              selected: value == true,
-
-              selectedColor: const Color(0xFFFFE4CE),
-
-              onSelected: (_) {
-                setState(() {
-                  selectedValues[id] = true;
-                });
-              },
-            ),
-
-            ChoiceChip(
-              label: const Text('Not allowed'),
-
-              selected: value == false,
-
-              selectedColor: const Color(0xFFFFE4CE),
-
-              onSelected: (_) {
-                setState(() {
-                  selectedValues[id] = false;
-                });
-              },
-            ),
-
-            // Smoking mandatory hai isliye optional nahi
-            if (!isSmoking)
-              ChoiceChip(
-                label: const Text('No preference'),
-
-                selected: value == null,
-
-                selectedColor: const Color(0xFFFFE4CE),
-
-                onSelected: (_) {
-                  setState(() {
-                    selectedValues[id] = null;
-
-                    compromiseValues[id] = false;
-                  });
-                },
-              ),
-          ],
-        ),
-
-        // Compromise sirf selected preference par apply hoga
-        if (value != null)
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-
-            title: const Text(
-              'Allow compromise',
-
-              style: TextStyle(fontSize: 13),
-            ),
-
-            subtitle: const Text(
-              'Consider compatible riders with '
-              'different preferences.',
-
-              style: TextStyle(fontSize: 11),
-            ),
-
-            value: compromiseValues[id] ?? false,
-
-            activeColor: AppColors.orange,
-
-            onChanged: (selected) {
-              setState(() {
-                compromiseValues[id] = selected;
-              });
-            },
-          ),
-
-        const Divider(),
-
-        const SizedBox(height: 10),
-      ],
+    final id = preference['preferenceId'] as int;
+    return JourneyPreferenceOptions(
+      preference: preference,
+      value: selectedValues[id],
+      allowCompromise: compromiseValues[id] ?? false,
+      isDriver: true,
+      onChanged: (value) {
+        setState(() {
+          selectedValues[id] = value;
+          if (value == null || JourneyPreferences.isAc(preference)) {
+            compromiseValues[id] = false;
+          }
+        });
+      },
+      onCompromiseChanged: (value) {
+        setState(() {
+          compromiseValues[id] = value;
+        });
+      },
     );
   }
 

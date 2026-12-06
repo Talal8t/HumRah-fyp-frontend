@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'api_service.dart';
+import 'session_refresh_lock.dart'
+    if (dart.library.js_interop) 'session_refresh_lock_web.dart';
 
 // User ke session ki possible states
 enum SessionStatus { authenticated, signedOut, unavailable }
@@ -138,49 +140,41 @@ class SessionService {
 
   // Backend aur mobile dono se logout karo
   Future<bool> logout(ApiService api) async {
-    // Dobara logout request bhejne se roko
     if (_loggingOut.contains(_tokenKey)) {
       throw StateError('Logout already in progress.');
     }
-
     _loggingOut.add(_tokenKey);
-
-    // Backend logout ka result
-    bool serverRevoked = false;
-
     try {
+      final startedSessionId = await getSessionId();
+      final pending = _refreshRequests[_tokenKey];
+      if (pending != null) await pending;
       try {
-        // Agar refresh request chal rahi hai to uska wait karo
-        final pendingRefresh = _refreshRequests[_tokenKey];
-
-        if (pendingRefresh != null) {
-          await pendingRefresh;
-        }
-
-        // Latest access token hasil karo
-        final token = await getToken();
-
-        if (token != null && token.isNotEmpty) {
-          // Backend par logout request bhejo
-          final response = await api.post('/api/auth/logout', {}, token: token);
-
-          // Backend logout successful hai
-          if (response.statusCode == 200 || response.statusCode == 204) {
-            serverRevoked = true;
+        return await withSessionRefreshLock(_tokenKey, () async {
+          if (await getSessionId() != startedSessionId) return false;
+          bool revoked = false;
+          try {
+            final token = await getToken();
+            if (token != null) {
+              final response = await api.post(
+                '/api/auth/logout',
+                {},
+                token: token,
+              );
+              revoked =
+                  response.statusCode == 200 || response.statusCode == 204;
+            }
+          } catch (_) {
+            // Offline logout par bhi isi device ki credentials clear karni hain.
           }
-        }
-      } catch (e) {
-        // Backend unavailable ho to server logout confirm nahi hua
-        serverRevoked = false;
+          if (await getSessionId() == startedSessionId) await clearSession();
+          return revoked;
+        });
+      } on UnsupportedError {
+        // Unsupported browser mein bhi local logout zaroori hai; unsafe rotation nahin karni.
+        if (await getSessionId() == startedSessionId) await clearSession();
+        return false;
       }
-
-      // Mobile se saved authentication information delete karo
-      await clearSession();
-
-      // Backend logout ka result return karo
-      return serverRevoked;
     } finally {
-      // Logout complete hone par tracking remove karo
       _loggingOut.remove(_tokenKey);
     }
   }
@@ -242,7 +236,10 @@ class SessionService {
     }
 
     // Nayi refresh request start karo
-    final request = renewSession(api, rejectedToken);
+    final request = withSessionRefreshLock(
+      _tokenKey,
+      () => renewSession(api, rejectedToken),
+    ).onError((error, stack) => SessionStatus.unavailable);
 
     // Running request ko store karo
     _refreshRequests[_tokenKey] = request;
@@ -263,6 +260,7 @@ class SessionService {
   ) async {
     // Latest saved session hasil karo
     final sessionData = await getSessionData();
+    final startedSessionId = sessionData?['sessionId']?.toString();
 
     final accessToken = sessionData?['accessToken'];
     final refreshToken = sessionData?['refreshToken'];
@@ -285,7 +283,7 @@ class SessionService {
 
     // Refresh token available nahi hai
     if (refreshToken is! String || refreshToken.isEmpty) {
-      await clearSession();
+      if (await getSessionId() == startedSessionId) await clearSession();
 
       return SessionStatus.signedOut;
     }
@@ -308,7 +306,15 @@ class SessionService {
 
         // Response ka format check karo
         if (result is Map<String, dynamic>) {
-          // Tamam naye session tokens securely save karo
+          // Purani refresh response naye account ki credentials overwrite nahin karegi.
+          if (await getSessionId() != startedSessionId) {
+            return SessionStatus.signedOut;
+          }
+          if (result['sessionId']?.toString() != startedSessionId) {
+            // Rotation response invalid ho toh spent refresh token dobara use nahin karna.
+            await clearSession();
+            return SessionStatus.signedOut;
+          }
           await saveSession(result);
 
           return SessionStatus.authenticated;
@@ -319,8 +325,8 @@ class SessionService {
       // Purana refresh token dobara use nahi karna
     }
 
-    // Refresh fail ya uncertain ho to dobara login karwao
-    await clearSession();
+    // Sirf isi session ko clear karna; beech mein login huay account ko nahin.
+    if (await getSessionId() == startedSessionId) await clearSession();
 
     return SessionStatus.signedOut;
   }

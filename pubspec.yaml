@@ -43,6 +43,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   http_parser: ^4.1.2
   maplibre_gl: ^0.28.1
+  signalr_core_new: 1.0.3
 
 dev_dependencies:
   flutter_test:

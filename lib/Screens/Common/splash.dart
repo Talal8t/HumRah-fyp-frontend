@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:fyp/Screens/Common/loginscreen.dart';
-import 'package:fyp/Screens/Common/choosemode.dart';
 import 'package:fyp/Screens/Common/mode_loading_screen.dart';
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';

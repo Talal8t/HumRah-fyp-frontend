@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:fyp/Screens/Common/notifications_screen.dart';
+import 'package:fyp/Screens/Rider/ridermytrips.dart';
 import 'package:fyp/services/mode_service.dart';
 import 'package:fyp/Screens/Driver/driverhome.dart';
 import 'package:flutter/material.dart';
@@ -902,6 +904,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
             pickupPoint: selectedPickup!,
 
             destinationPoint: destination!,
+            previewRoutes: List<RouteOption>.from(previewRoutes),
           ),
         ),
       );
@@ -917,29 +920,55 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
   // ============================================
   // DRAWER ACTIONS
   // ============================================
-
   void _onRiderDrawerItem(String title) {
     final item = title.trim().toLowerCase();
 
+    // Find a Ride
     if (item == 'find a ride' || item == 'find ride') {
       _handleFindRide();
-
       return;
     }
 
+    // Rider ke saved trips, requests aur bookings
+    if (item == 'my trips') {
+      openMyTrips();
+      return;
+    }
+    if (title == 'Notifications') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const NotificationsScreen()),
+      );
+
+      return;
+    }
+    // Remaining screens baad mein connect hongi
     showMessage('$title screen will be connected later.');
   }
+  // =====================================
+  // OPEN MY TRIPS SCREEN
+  // =====================================
 
+  void openMyTrips() {
+    Navigator.push(
+      context,
+
+      MaterialPageRoute(builder: (_) => const RiderMyTripsScreen()),
+    );
+  }
   // ============================================
   // QUICK ACTION WIDGET
   // ============================================
 
-  Widget quickAction(IconData icon, String title) {
+  Widget quickAction(IconData icon, String title, {VoidCallback? onTap}) {
     return Expanded(
       child: InkWell(
-        onTap: () {
-          showMessage('$title screen will be connected later.');
-        },
+        // Callback available ho to screen open karo
+        onTap:
+            onTap ??
+            () {
+              showMessage('$title screen will be connected later.');
+            },
 
         child: Column(
           children: [
@@ -949,14 +978,11 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
 
             Text(
               title,
-
               textAlign: TextAlign.center,
 
               style: const TextStyle(
                 fontSize: 12,
-
                 color: AppColors.grey,
-
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1311,7 +1337,11 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
 
           Row(
             children: [
-              quickAction(Icons.directions_car_outlined, 'My Trips'),
+              quickAction(
+                Icons.directions_car_outlined,
+                'My Trips',
+                onTap: openMyTrips,
+              ),
 
               quickAction(Icons.groups_outlined, 'Regular Groups'),
 

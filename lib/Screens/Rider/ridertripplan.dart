@@ -1,8 +1,12 @@
+import 'package:fyp/widgets/journey_preference_options.dart';
+import 'package:fyp/models/route_result.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/app_button.dart';
+
+import 'riderfindingride.dart';
 
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';
@@ -14,6 +18,7 @@ class RiderTripPlanScreen extends StatefulWidget {
   final String destinationText;
   final LatLng pickupPoint;
   final LatLng destinationPoint;
+  final List<RouteOption> previewRoutes;
 
   const RiderTripPlanScreen({
     super.key,
@@ -21,6 +26,7 @@ class RiderTripPlanScreen extends StatefulWidget {
     required this.destinationText,
     required this.pickupPoint,
     required this.destinationPoint,
+    this.previewRoutes = const [],
   });
 
   @override
@@ -107,17 +113,9 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
 
   String? preferencesError;
 
-  // ==========================================
-  // SMOKING PREFERENCE
-  // ==========================================
-
-  int? smokingPreferenceId;
-
-  bool? smokingAllowed;
-
-  bool isLoadingSmoking = true;
-
-  String? smokingError;
+  // Journey ke editable selections. Profile values unchanged rehti hain.
+  Map<int, bool?> selectedValues = {};
+  Map<int, bool> compromiseValues = {};
 
   // ==========================================
   // TRIP CREATION STATE
@@ -141,7 +139,6 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
 
     loadRoutingLimits();
     loadRiderPreferences();
-    loadSmokingPreference();
   }
 
   @override
@@ -246,12 +243,21 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
     });
 
     try {
-      final result = await tripService.getRiderPreferences();
+      final result = JourneyPreferences.validateCatalog(
+        await tripService.getRiderPreferences(),
+      );
 
       if (!mounted) return;
 
       setState(() {
         riderPreferences = result;
+        selectedValues = {};
+        compromiseValues = {};
+        for (final preference in result) {
+          final id = preference['preferenceId'] as int;
+          selectedValues[id] = preference['booleanValue'] as bool?;
+          compromiseValues[id] = false;
+        }
       });
     } catch (e) {
       if (!mounted) return;
@@ -265,44 +271,6 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
       if (mounted) {
         setState(() {
           isLoadingPreferences = false;
-        });
-      }
-    }
-  }
-
-  // ==========================================
-  // LOAD SMOKING PREFERENCE
-  // ==========================================
-
-  Future<void> loadSmokingPreference() async {
-    if (!mounted) return;
-
-    setState(() {
-      isLoadingSmoking = true;
-      smokingError = null;
-      smokingPreferenceId = null;
-    });
-
-    try {
-      final id = await tripService.getSmokingPreferenceId();
-
-      if (!mounted) return;
-
-      setState(() {
-        smokingPreferenceId = id;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        smokingError = e is StateError
-            ? e.message.toString()
-            : 'Unable to load smoking preference.';
-      });
-    } finally {
-      if (mounted) {
-        setState(() {
-          isLoadingSmoking = false;
         });
       }
     }
@@ -551,22 +519,6 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
     return '${meters.round()} m';
   }
 
-  String formatPreference(Map<String, dynamic> preference) {
-    final booleanValue = preference['booleanValue'];
-
-    final numberValue = preference['numberValue'];
-
-    if (booleanValue is bool) {
-      return booleanValue ? 'Yes' : 'No';
-    }
-
-    if (numberValue is num) {
-      return numberValue.toString();
-    }
-
-    return 'Not selected';
-  }
-
   // ==========================================
   // DEPARTURE VALIDATION
   // ==========================================
@@ -597,10 +549,8 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
   bool get isTripValid {
     if (isLoadingLimits ||
         limitsError != null ||
-        isLoadingSmoking ||
-        smokingError != null ||
-        smokingPreferenceId == null ||
-        smokingAllowed == null) {
+        isLoadingPreferences ||
+        preferencesError != null) {
       return false;
     }
 
@@ -663,17 +613,7 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
 
       'luggageBags': luggageBags,
 
-      'preferences': [
-        {
-          'preferenceId': smokingPreferenceId!,
-
-          'booleanValue': smokingAllowed!,
-
-          'numberValue': null,
-
-          'allowCompromise': false,
-        },
-      ],
+      'preferences': buildPreferenceData(),
     };
 
     if (tripMode == 'Scheduled') {
@@ -717,7 +657,14 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
     });
 
     try {
+      final started = Stopwatch()..start();
       final result = await tripService.createTripPlan(data);
+      // Successful response ke baad hi animation complete karo.
+      if (result['tripPlanId'] is! int || (result['tripPlanId'] as int) <= 0) {
+        throw FormatException('Invalid trip creation response.');
+      }
+      final delay = 2000 - started.elapsedMilliseconds;
+      if (delay > 0) await Future<void>.delayed(Duration(milliseconds: delay));
 
       if (!mounted) return;
 
@@ -729,7 +676,7 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
         scrollController.jumpTo(0);
       }
 
-      showMessage('Trip plan created successfully.');
+      // Success screen backend ke confirmed plan ke saath khulegi.
     } on StateError catch (e) {
       if (!mounted) return;
 
@@ -756,6 +703,11 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
           isCreatingTrip = false;
         });
       }
+    }
+    // Dono modes mein confirmed plan par automatic search shuru karo.
+    // Failure ya unknown POST result par dobara trip create nahi karni.
+    if (mounted && createdTripPlan != null) {
+      openMatchingRides();
     }
   }
 
@@ -1125,6 +1077,27 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+  // ==========================================
+  // OPEN MATCHING RIDES
+  // ==========================================
+
+  void openMatchingRides() {
+    if (!mounted || createdTripPlan == null || isCreatingTrip) return;
+    final tripPlanId = createdTripPlan!['tripPlanId'];
+    if (tripPlanId is! int || tripPlanId <= 0) return;
+    // Dono trip modes mein published form ko replace karo.
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => RiderFindingRideScreen(
+          initialPlan: createdTripPlan!,
+          pickupPoint: widget.pickupPoint,
+          destinationPoint: widget.destinationPoint,
+          previewRoutes: widget.previewRoutes,
+        ),
       ),
     );
   }
@@ -1808,7 +1781,7 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
 
         value: useDefaultFlexibility,
 
-        activeColor: AppColors.orange,
+        activeThumbColor: AppColors.orange,
 
         onChanged: (value) {
           setState(() {
@@ -1885,180 +1858,61 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
   // SAVED PROFILE PREFERENCES
   // ==========================================
 
+  List<Map<String, dynamic>> buildPreferenceData() {
+    final result = <Map<String, dynamic>>[];
+    for (final preference in riderPreferences) {
+      final id = preference['preferenceId'] as int;
+      final value = selectedValues[id];
+      // No preference ko request mein include nahi karna.
+      if (value == null) continue;
+      result.add({
+        'preferenceId': id,
+        'booleanValue': value,
+        'numberValue': null,
+        'allowCompromise': compromiseValues[id] ?? false,
+      });
+    }
+    return result;
+  }
+
   Widget buildPreferencesCard() {
     if (isLoadingPreferences) {
-      return sectionCard('Saved Preferences', [
+      return sectionCard('Journey Preferences', [
         const Center(child: CircularProgressIndicator(color: AppColors.orange)),
       ]);
     }
-
     if (preferencesError != null) {
-      return sectionCard('Saved Preferences', [
+      return sectionCard('Journey Preferences', [
         Text(preferencesError!),
-
         TextButton(onPressed: loadRiderPreferences, child: const Text('Retry')),
       ]);
     }
-
-    return sectionCard('Saved Preferences', [
+    return sectionCard('Journey Preferences', [
       const Text(
-        'Your general travel preferences '
-        'are displayed for reference.',
-
-        style: TextStyle(fontSize: 13, color: AppColors.grey),
-      ),
-
-      const SizedBox(height: 12),
-
-      if (riderPreferences.isEmpty) const Text('No preferences available.'),
-
-      for (final preference in riderPreferences)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-
-          leading: const Icon(Icons.tune, color: AppColors.orange),
-
-          title: Text(
-            preference['preferenceName']?.toString() ??
-                preference['preferenceCode']?.toString() ??
-                'Preference',
-          ),
-
-          trailing: Text(formatPreference(preference)),
-        ),
-    ]);
-  }
-
-  // ==========================================
-  // SMOKING OPTION
-  // ==========================================
-
-  Widget smokingOption({
-    required bool value,
-    required String title,
-    required IconData icon,
-  }) {
-    final selected = smokingAllowed == value;
-
-    return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-
-        onTap: () {
-          setState(() {
-            smokingAllowed = value;
-          });
-        },
-
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-
-          padding: const EdgeInsets.all(14),
-
-          decoration: BoxDecoration(
-            color: selected ? const Color(0xFFFFE8DB) : Colors.white,
-
-            borderRadius: BorderRadius.circular(12),
-
-            border: Border.all(
-              color: selected ? AppColors.orange : AppColors.border,
-            ),
-          ),
-
-          child: Column(
-            children: [
-              Icon(
-                icon,
-
-                size: 28,
-
-                color: selected ? AppColors.orange : AppColors.grey,
-              ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                title,
-
-                textAlign: TextAlign.center,
-
-                style: TextStyle(
-                  fontSize: 13,
-
-                  fontWeight: FontWeight.w600,
-
-                  color: selected ? AppColors.orange : AppColors.grey,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ==========================================
-  // SMOKING PREFERENCE CARD
-  // ==========================================
-
-  Widget buildSmokingCard() {
-    if (isLoadingSmoking) {
-      return sectionCard('Smoking Preference', [
-        const Center(child: CircularProgressIndicator(color: AppColors.orange)),
-      ]);
-    }
-
-    if (smokingError != null) {
-      return sectionCard('Smoking Preference', [
-        Text(smokingError!),
-
-        TextButton(
-          onPressed: loadSmokingPreference,
-
-          child: const Text('Retry'),
-        ),
-      ]);
-    }
-
-    return sectionCard('Smoking Preference', [
-      const Text(
-        'Do you allow smoking during the journey?',
-
-        style: TextStyle(fontSize: 13, color: AppColors.grey),
-      ),
-
-      const SizedBox(height: 16),
-
-      Row(
-        children: [
-          smokingOption(
-            value: false,
-
-            title: 'Not Allowed',
-
-            icon: Icons.smoke_free,
-          ),
-
-          const SizedBox(width: 12),
-
-          smokingOption(
-            value: true,
-
-            title: 'Allowed',
-
-            icon: Icons.smoking_rooms,
-          ),
-        ],
-      ),
-
-      const SizedBox(height: 12),
-
-      const Text(
-        'This condition will be used '
-        'when matching compatible rides.',
-
+        'Saved preferences are preselected. Changes apply to this trip only.',
         style: TextStyle(fontSize: 12, color: AppColors.grey),
       ),
+      const SizedBox(height: 18),
+      for (final preference in riderPreferences)
+        JourneyPreferenceOptions(
+          preference: preference,
+          value: selectedValues[preference['preferenceId']],
+          allowCompromise:
+              compromiseValues[preference['preferenceId']] ?? false,
+          isDriver: false,
+          onChanged: (value) {
+            setState(() {
+              final id = preference['preferenceId'] as int;
+              selectedValues[id] = value;
+              if (value == null) compromiseValues[id] = false;
+            });
+          },
+          onCompromiseChanged: (value) {
+            setState(() {
+              compromiseValues[preference['preferenceId'] as int] = value;
+            });
+          },
+        ),
     ]);
   }
 
@@ -2155,17 +2009,21 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
 
       const Divider(),
 
-      reviewDetail(
-        icon: Icons.smoke_free,
-
-        title: 'Smoking',
-
-        value: smokingAllowed == null
-            ? 'Not selected'
-            : smokingAllowed!
-            ? 'Allowed'
-            : 'Not allowed',
-      ),
+      for (final preference in riderPreferences)
+        reviewDetail(
+          icon: Icons.tune,
+          title: JourneyPreferences.title(preference),
+          value:
+              JourneyPreferences.valueText(
+                preference,
+                selectedValues[preference['preferenceId']],
+              ) +
+              (selectedValues[preference['preferenceId']] != null
+                  ? (compromiseValues[preference['preferenceId']] == true
+                        ? ' (Flexible)'
+                        : ' (Strict)')
+                  : ''),
+        ),
     ]);
   }
 
@@ -2201,10 +2059,6 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
       case 2:
         return Column(
           children: [
-            buildSmokingCard(),
-
-            const SizedBox(height: 16),
-
             buildFlexibilityCard(),
 
             const SizedBox(height: 16),
@@ -2294,7 +2148,15 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
       ),
 
       const SizedBox(height: 20),
+      if (tripMode == 'Scheduled')
+        AppButton(
+          title: 'Find Matching Rides',
+          height: 54,
+          borderRadius: 12,
+          onPressed: isCreatingTrip ? null : openMatchingRides,
+        ),
 
+      const SizedBox(height: 12),
       AppButton(
         title: 'Back to Home',
 
@@ -2404,6 +2266,48 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (isCreatingTrip) {
+      return const PopScope(
+        canPop: false,
+        child: Scaffold(
+          backgroundColor: Color(0xFFF6F4F0),
+          body: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 70,
+                      height: 70,
+                      child: CircularProgressIndicator(
+                        color: Color(0xFFE86A2A),
+                        strokeWidth: 4,
+                      ),
+                    ),
+                    SizedBox(height: 28),
+                    Text(
+                      'Creating your plan',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: 10),
+                    Text(
+                      'Preparing your journey and travel preferences.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Color(0xFF77716B), fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final finished = createdTripPlan != null || creationUncertain;
 
     return PopScope(

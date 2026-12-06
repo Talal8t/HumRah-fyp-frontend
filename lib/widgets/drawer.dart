@@ -5,6 +5,7 @@ import 'package:fyp/Screens/Common/loginscreen.dart';
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';
 import 'package:fyp/theme/app_colors.dart';
+import 'package:fyp/widgets/notification_badge.dart';
 
 // HumRah ke do modes hain
 enum HumRahMode { rider, driver }
@@ -167,6 +168,7 @@ class HumRahDrawer extends StatelessWidget {
     String title,
     IconData icon, {
     bool selected = false,
+    Widget? trailing,
   }) {
     return ListTile(
       leading: Icon(icon, color: selected ? AppColors.orange : AppColors.grey),
@@ -179,6 +181,9 @@ class HumRahDrawer extends StatelessWidget {
           fontWeight: selected ? FontWeight.bold : FontWeight.normal,
         ),
       ),
+
+      // Optional widget right side par show karo
+      trailing: trailing,
 
       tileColor: selected ? const Color(0xFFFFEDE0) : Colors.transparent,
 

@@ -9,6 +9,7 @@ import 'package:fyp/Screens/Driver/drivermyrides.dart';
 
 import 'dart:async';
 
+import 'package:fyp/Screens/Common/notifications_screen.dart';
 import 'package:fyp/models/route_result.dart';
 import 'package:fyp/services/routing_service.dart';
 import 'package:fyp/models/location_result.dart';
@@ -1283,6 +1284,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         onAllowed: () async {
           showMessage('$title screen will be connected later');
         },
+      );
+
+      return;
+    }
+    if (title == 'Notifications') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const NotificationsScreen()),
       );
 
       return;

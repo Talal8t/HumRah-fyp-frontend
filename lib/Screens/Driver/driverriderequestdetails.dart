@@ -8,6 +8,8 @@ import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';
 import 'package:fyp/services/protected_api_service.dart';
 import 'package:fyp/services/ride_request_service.dart';
+import 'package:fyp/services/profile_service.dart';
+import 'package:fyp/widgets/journey_preference_options.dart';
 
 import 'package:fyp/theme/app_colors.dart';
 
@@ -30,6 +32,10 @@ class _DriverRequestDetailsScreenState
 
   late final requestService = RideRequestService(protectedApi: protectedApi);
   late final bookingService = BookingService(protectedApi: protectedApi);
+  late final profileService = ProfileService(protectedApi: protectedApi);
+
+  // Actual database IDs ke against preference definitions.
+  Map<int, Map<String, dynamic>> preferenceDefinitions = {};
   // Saved request aur latest preview alag hain
   Map<String, dynamic>? request;
   Map<String, dynamic>? preview;
@@ -58,9 +64,11 @@ class _DriverRequestDetailsScreenState
     // Valid preview required hai
     if (rowVersion is! String ||
         agreement is! Map<String, dynamic> ||
-        agreement.isEmpty ||
         fare is! Map ||
-        fare['estimatedAmount'] is! num) {
+        fare['estimatedAmount'] is! num ||
+        !(fare['estimatedAmount'] as num).isFinite ||
+        (fare['estimatedAmount'] as num) < 0 ||
+        !validAgreement(agreement)) {
       return false;
     }
 
@@ -71,6 +79,34 @@ class _DriverRequestDetailsScreenState
       return false;
     }
   }
+
+  // Empty agreement valid hai, lekin unknown ID ya invalid value nahi.
+  bool validAgreement(Map agreement) {
+    for (final item in agreement.entries) {
+      final id = int.tryParse(item.key.toString());
+      if (id == null ||
+          id <= 0 ||
+          item.value is! bool ||
+          !preferenceDefinitions.containsKey(id)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  String preferenceLabel(dynamic key) {
+    final definition = preferenceDefinitions[int.tryParse(key.toString())];
+    return definition == null
+        ? 'Unknown preference #$key'
+        : JourneyPreferences.title(definition);
+  }
+
+  String preferenceValue(dynamic key, dynamic value) {
+    final definition = preferenceDefinitions[int.tryParse(key.toString())];
+    if (definition == null || value is! bool) return 'Unavailable';
+    return JourneyPreferences.valueText(definition, value);
+  }
+
   // =====================================
   // ACCEPT PASSENGER REQUEST
   // =====================================
@@ -100,13 +136,36 @@ class _DriverRequestDetailsScreenState
           return AlertDialog(
             title: const Text('Accept request?'),
 
-            content: Text(
-              'Required seats: '
-              '${request!['requestedSeats']}\n\n'
-              'Estimated passenger contribution: '
-              '${formatAmount(fare['estimatedAmount'])}\n\n'
-              'The requested seats will be reserved '
-              'after successful acceptance.',
+            content: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Required seats: ${request!['requestedSeats']}'),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Estimated passenger contribution: '
+                    '${formatAmount(fare['estimatedAmount'])}',
+                  ),
+                  const Divider(),
+                  const Text(
+                    'Agreed journey preferences',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  if (agreement.isEmpty)
+                    const Text('No specific journey preferences.'),
+                  for (final item in agreement.entries)
+                    detailRow(
+                      preferenceLabel(item.key),
+                      preferenceValue(item.key, item.value),
+                    ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'The requested seats will be reserved '
+                    'after successful acceptance.',
+                  ),
+                ],
+              ),
             ),
 
             actions: [
@@ -195,6 +254,7 @@ class _DriverRequestDetailsScreenState
       previewError = null;
       request = null;
       preview = null;
+      preferenceDefinitions = {};
     });
 
     try {
@@ -214,9 +274,30 @@ class _DriverRequestDetailsScreenState
             widget.requestId,
           );
 
+          // Sirf non-empty agreement ke liye definitions load karo.
+          final agreement = latestPreview['preferenceAgreement'];
+          if (agreement is! Map<String, dynamic>) {
+            throw StateError('Preference agreement unavailable.');
+          }
+          final definitions = <int, Map<String, dynamic>>{};
+          if (agreement.isNotEmpty) {
+            final catalog = JourneyPreferences.validateCatalog(
+              await profileService.getDriverJourneyPreferences(),
+            );
+            for (final preference in catalog) {
+              definitions[preference['preferenceId'] as int] = preference;
+            }
+            for (final item in agreement.entries) {
+              final id = int.tryParse(item.key);
+              if (!definitions.containsKey(id) || item.value is! bool) {
+                throw StateError('Some agreed preferences cannot be verified.');
+              }
+            }
+          }
           if (!mounted) return;
 
           setState(() {
+            preferenceDefinitions = definitions;
             preview = latestPreview;
           });
         } catch (e) {
@@ -350,15 +431,18 @@ class _DriverRequestDetailsScreenState
   Widget buildAgreementCard() {
     final agreement = preview?['preferenceAgreement'];
 
-    if (agreement is! Map || agreement.isEmpty) {
-      return const SizedBox.shrink();
+    if (agreement is! Map || !validAgreement(agreement)) {
+      return sectionCard('Agreed journey preferences', [
+        const Text('Preference agreement unavailable.'),
+      ]);
     }
 
     return sectionCard('Agreed journey preferences', [
+      if (agreement.isEmpty) const Text('No specific journey preferences.'),
       for (final item in agreement.entries)
         detailRow(
-          'Preference #${item.key}',
-          item.value == true ? 'Allowed' : 'Not allowed',
+          preferenceLabel(item.key),
+          preferenceValue(item.key, item.value),
         ),
     ]);
   }

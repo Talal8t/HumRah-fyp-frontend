@@ -8,18 +8,28 @@ import 'package:http/http.dart' as http;
 class ApiService {
   // Backend ka base URL
   final String baseUrl;
-
+  // SignalR bhi REST API ka same backend address use karega.
+  String get realtimeBaseUrl => baseUrl;
   // HTTP package ka reusable client
-  final http.Client _client = http.Client();
+  final http.Client _client;
 
   // Request timeout
   final Duration _timeout = const Duration(seconds: 10);
 
   // Constructor
-  ApiService({this.baseUrl = ApiConfig.baseUrl});
+  ApiService({this.baseUrl = ApiConfig.baseUrl, http.Client? client})
+    : _client = client ?? http.Client();
+
+  // Routing ka backend timeout 20s hai; slow operations ko bounded extra waqt milta hai.
+  static const routingTimeout = Duration(seconds: 45);
+  static const matchingTimeout = Duration(seconds: 90);
 
   // Backend se data receive karo
-  Future<http.Response> get(String path, {String? token}) async {
+  Future<http.Response> get(
+    String path, {
+    String? token,
+    Duration? timeout,
+  }) async {
     // Complete API URL banao
     final url = Uri.parse('$baseUrl$path');
 
@@ -27,12 +37,14 @@ class ApiService {
     final headers = <String, String>{
       'Accept': 'application/json',
 
-      // Token mojood ho to authorization header mein bhejo
+      // Token available ho to backend ko bhejo
       if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
 
-    // GET request bhejo
-    final response = await _client.get(url, headers: headers);
+    // Request ko maximum 10 seconds tak wait karna hai
+    final response = await _client
+        .get(url, headers: headers)
+        .timeout(timeout ?? _timeout);
 
     return response;
   }
@@ -42,6 +54,7 @@ class ApiService {
     String path,
     Map<String, dynamic> data, {
     String? token,
+    Duration? timeout,
   }) async {
     // Complete API URL banao
     final url = Uri.parse('$baseUrl$path');
@@ -54,11 +67,13 @@ class ApiService {
       if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
 
-    // Dart Map ko JSON string mein convert karo
+    // Dart Map ko JSON mein convert karo
     final body = jsonEncode(data);
 
-    // POST request bhejo
-    final response = await _client.post(url, headers: headers, body: body);
+    // POST request par bhi timeout apply karo
+    final response = await _client
+        .post(url, headers: headers, body: body)
+        .timeout(timeout ?? _timeout);
 
     return response;
   }
@@ -73,6 +88,7 @@ class ApiService {
     String path,
     Map<String, dynamic> data, {
     String? token,
+    Duration? timeout,
   }) async {
     final uri = Uri.parse('$baseUrl$path');
 
@@ -89,11 +105,15 @@ class ApiService {
     // PUT request backend ko bhejo
     return _client
         .put(uri, headers: headers, body: jsonEncode(data))
-        .timeout(_timeout);
+        .timeout(timeout ?? _timeout);
   }
 
   // Backend se record remove karne ke liye
-  Future<http.Response> delete(String path, {String? token}) async {
+  Future<http.Response> delete(
+    String path, {
+    String? token,
+    Duration? timeout,
+  }) async {
     final uri = Uri.parse('$baseUrl$path');
 
     final headers = <String, String>{'Accept': 'application/json'};
@@ -103,13 +123,14 @@ class ApiService {
       headers['Authorization'] = 'Bearer $token';
     }
 
-    return _client.delete(uri, headers: headers).timeout(_timeout);
+    return _client.delete(uri, headers: headers).timeout(timeout ?? _timeout);
   }
 
   // Record ki specific information update karne ke liye
   Future<http.Response> patch(
     String path, {
     String? token,
+    Duration? timeout,
     Map<String, dynamic>? body,
   }) async {
     final uri = Uri.parse('$baseUrl$path');
@@ -133,7 +154,7 @@ class ApiService {
           headers: headers,
           body: body != null ? jsonEncode(body) : null,
         )
-        .timeout(_timeout);
+        .timeout(timeout ?? _timeout);
   }
 
   // Image upload karne ke liye multipart PUT request
@@ -142,6 +163,7 @@ class ApiService {
     required Uint8List imageBytes,
     required String fileName,
     String? token,
+    Duration? timeout,
   }) async {
     final uri = Uri.parse('$baseUrl$path');
 
@@ -169,10 +191,10 @@ class ApiService {
     );
 
     // Actual request backend ko bhejo
-    final response = await _client.send(request).timeout(_timeout);
+    final response = await _client.send(request).timeout(timeout ?? _timeout);
 
     // Streamed response ko normal HTTP response banao
-    return http.Response.fromStream(response).timeout(_timeout);
+    return http.Response.fromStream(response).timeout(timeout ?? _timeout);
   }
 
   // Multiple images aur text fields backend ko bhejo
@@ -181,6 +203,7 @@ class ApiService {
     required Map<String, String> fields,
     required Map<String, String> files,
     String? token,
+    Duration? timeout,
   }) async {
     final uri = Uri.parse('$baseUrl$path');
 
@@ -210,8 +233,8 @@ class ApiService {
     }
 
     // Request backend ko send karo
-    final response = await _client.send(request).timeout(_timeout);
+    final response = await _client.send(request).timeout(timeout ?? _timeout);
 
-    return http.Response.fromStream(response).timeout(_timeout);
+    return http.Response.fromStream(response).timeout(timeout ?? _timeout);
   }
 }

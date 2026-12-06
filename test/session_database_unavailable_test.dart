@@ -12,15 +12,21 @@ class TestApi extends ApiService {
   final String refreshBody;
 
   @override
-  Future<http.Response> get(String path, {String? token}) async =>
-      http.Response('{}', meStatus);
+  Future<http.Response> get(
+    String path, {
+    String? token,
+    Duration? timeout,
+  }) async => http.Response('{}', meStatus);
 
   @override
-  Future<http.Response> post(String path, Map<String, dynamic> data,
-          {String? token}) async =>
-      refreshStatus == -1
-          ? throw http.ClientException('Fixture disconnect')
-          : http.Response(refreshBody, refreshStatus);
+  Future<http.Response> post(
+    String path,
+    Map<String, dynamic> data, {
+    String? token,
+    Duration? timeout,
+  }) async => refreshStatus == -1
+      ? throw http.ClientException('Fixture disconnect')
+      : http.Response(refreshBody, refreshStatus);
 }
 
 void main() {
@@ -39,33 +45,62 @@ void main() {
     return session;
   }
 
-  test('read-only 503 and confirmed pre-rotation rejection preserve both tokens', () async {
-    for (final api in [TestApi(503, 503),
-      TestApi(401, 409, refreshBody: '{"message":"Another operation is in progress. Refresh and retry."}'),
-      TestApi(401, 503, refreshBody: '{"message":"Authentication completion awaits approved schema activation."}')]) {
+  test(
+    'read-only 503 and confirmed pre-rotation rejection preserve both tokens',
+    () async {
+      for (final api in [
+        TestApi(503, 503),
+        TestApi(
+          401,
+          409,
+          refreshBody: '{"message":"Another operation is in progress. Refresh and retry."}',
+        ),
+        TestApi(
+          401,
+          503,
+          refreshBody: '{"message":"Authentication completion awaits approved schema activation."}',
+        ),
+      ]) {
+        final session = await savedSession();
+        expect(await session.checkSession(api), SessionStatus.unavailable);
+        expect(await session.getToken(), 'fixture-access');
+        expect(await session.getRefreshToken(), 'fixture-refresh');
+      }
+    },
+  );
+
+  test(
+    'an ambiguous database refresh failure cannot reuse the old token',
+    () async {
       final session = await savedSession();
-      expect(await session.checkSession(api), SessionStatus.unavailable);
-      expect(await session.getToken(), 'fixture-access');
-      expect(await session.getRefreshToken(), 'fixture-refresh');
-    }
-  });
+      expect(
+        await session.checkSession(
+          TestApi(401, 503, refreshBody: '{"code":"DATABASE_UNAVAILABLE"}'),
+        ),
+        SessionStatus.signedOut,
+      );
+      expect(await session.getRefreshToken(), isNull);
+    },
+  );
 
-  test('an ambiguous database refresh failure cannot reuse the old token', () async {
-    final session = await savedSession();
-    expect(await session.checkSession(TestApi(401, 503,
-        refreshBody: '{"code":"DATABASE_UNAVAILABLE"}')), SessionStatus.signedOut);
-    expect(await session.getRefreshToken(), isNull);
-  });
-
-  test('a refresh connection failure discards a potentially used token', () async {
-    final session = await savedSession();
-    expect(await session.checkSession(TestApi(401, -1)), SessionStatus.signedOut);
-    expect(await session.getRefreshToken(), isNull);
-  });
+  test(
+    'a refresh connection failure discards a potentially used token',
+    () async {
+      final session = await savedSession();
+      expect(
+        await session.checkSession(TestApi(401, -1)),
+        SessionStatus.signedOut,
+      );
+      expect(await session.getRefreshToken(), isNull);
+    },
+  );
 
   test('a rejected refresh still clears invalid credentials', () async {
     final session = await savedSession();
-    expect(await session.checkSession(TestApi(401, 401)), SessionStatus.signedOut);
+    expect(
+      await session.checkSession(TestApi(401, 401)),
+      SessionStatus.signedOut,
+    );
     expect(await session.getToken(), isNull);
     expect(await session.getRefreshToken(), isNull);
   });

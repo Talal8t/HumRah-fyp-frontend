@@ -1,36 +1,36 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';
 import 'package:fyp/services/protected_api_service.dart';
 import 'package:fyp/services/driver_ride_service.dart';
-
-import 'package:fyp/theme/app_colors.dart';
-import 'package:fyp/widgets/app_button.dart';
-import 'package:fyp/widgets/topbar.dart';
+import 'package:fyp/services/ride_request_service.dart';
+import 'package:fyp/services/driver_matching_service.dart';
+import 'package:fyp/services/ride_lifecycle_service.dart';
+import 'package:fyp/services/shared_realtime_service.dart';
 
 import 'package:fyp/models/route_result.dart';
 import 'package:fyp/models/stopover.dart';
 
-import 'package:latlong2/latlong.dart';
 import 'package:fyp/widgets/routemap.dart';
+import 'package:fyp/widgets/topbar.dart';
+import 'package:fyp/widgets/app_button.dart';
+import 'package:fyp/widgets/driver_financial_summary_widget.dart';
+
+import 'driverliveresponses.dart';
+import 'driverridedetails.dart';
+import 'driverjourney.dart';
 
 class DriverRideReviewScreen extends StatefulWidget {
-  // Backend ko send hone wala complete journey data
   final Map<String, dynamic> rideData;
-
-  // UI par vehicle ka naam show karna
   final String vehicleName;
-
   final RouteOption selectedRoute;
-
   final LatLng pickupPoint;
-
   final LatLng destinationPoint;
-
   final List<Stopover> stopovers;
-
-  // Database preference IDs ke against readable names
   final Map<int, String> preferenceNames;
 
   const DriverRideReviewScreen({
@@ -48,178 +48,289 @@ class DriverRideReviewScreen extends StatefulWidget {
   State<DriverRideReviewScreen> createState() => _DriverRideReviewScreenState();
 }
 
-class _DriverRideReviewScreenState extends State<DriverRideReviewScreen> {
-  // =====================================
-  // JOURNEY COST STATE
-  // =====================================
+class _DriverRideReviewScreenState extends State<DriverRideReviewScreen>
+    with WidgetsBindingObserver {
+  // ==========================================
+  // HUMRAH COLORS
+  // ==========================================
 
-  // Backend se received estimated cost
-  double? estimatedJourneyCost;
+  static const pageColor = Color(0xFFF6F4F0);
+  static const accent = Color(0xFFE86A2A);
+  static const ink = Color(0xFF252525);
+  static const muted = Color(0xFF77716B);
+  static const border = Color(0xFFDED8D0);
+  static const tint = Color(0xFFFCEDE3);
+  static const green = Color(0xFF278347);
 
-  // Cost calculate ho rahi hai ya nahi
-  bool isCostLoading = true;
-
-  // Cost API ka error message
-  String? costError;
-  // =====================================
-  // API SERVICES
-  // =====================================
+  // ==========================================
+  // BACKEND SERVICES
+  // ==========================================
 
   final api = ApiService();
-
   final session = SessionService();
 
   late final protectedApi = ProtectedApiService(api: api, session: session);
 
   late final rideService = DriverRideService(protectedApi: protectedApi);
 
-  // =====================================
-  // PUBLICATION STATE
-  // =====================================
+  late final requestService = RideRequestService(protectedApi: protectedApi);
 
+  late final matchingService = DriverMatchingService(
+    protectedApi: protectedApi,
+  );
+
+  late final lifecycleService = RideLifecycleService(
+    protectedApi: protectedApi,
+  );
+
+  // ==========================================
+  // REVIEW STATE
+  // ==========================================
+
+  double? estimatedJourneyCost;
+
+  // Backend se received complete fuel cost breakdown.
+  Map<String, dynamic>? journeyCostEstimate;
+
+  bool isCostLoading = true;
   bool isPublishing = false;
-
-  // Network error ki wajah se result unknown hai
   bool publicationUncertain = false;
-
-  // Stale route ya conflict ke baad retry block karo
   bool needsReview = false;
 
+  String? costError;
   String? errorMessage;
 
-  // Backend ka successfully published ride response
+  // Same route list preserve karo.
+  late final List<RouteOption> reviewRoutes = [widget.selectedRoute];
+
+  // ==========================================
+  // PUBLISHED RIDE STATE
+  // ==========================================
+
   Map<String, dynamic>? publishedRide;
+  Map<String, dynamic>? latestRide;
+  Map<String, dynamic>? financialSummary;
 
-  bool get isPublished {
-    return publishedRide != null;
+  int? pendingRequests;
+  int? matchingRiders;
+  int? confirmedPassengers;
+
+  bool matchesLimited = false;
+  bool matchingAvailable = false;
+  bool refreshingResponses = false;
+  bool refreshingMatches = false;
+  bool openingResponsePage = false;
+  bool responsesRefreshQueued = false;
+  bool foreground = true;
+  bool sessionInvalid = false;
+
+  String? waitingError;
+  String? matchingError;
+  String? requestError;
+  String? loadedSessionId;
+
+  // ==========================================
+  // AUTOMATIC UPDATE STATE
+  // ==========================================
+
+  Timer? waitingTimer;
+  Timer? eventTimer;
+
+  VoidCallback? unsubscribeRealtime;
+
+  DateTime? lastResponseCheck;
+  DateTime? lastMatchingCheck;
+
+  int generation = 0;
+
+  // ==========================================
+  // COMPUTED STATE
+  // ==========================================
+
+  int? get publishedRideId {
+    final id = publishedRide?['rideShareId'];
+
+    return id is int && id > 0 ? id : null;
   }
 
-  bool get canPublish {
-    return !isPublishing &&
-        !isPublished &&
-        !publicationUncertain &&
-        !needsReview &&
-        !isCostLoading &&
-        costError == null &&
-        estimatedJourneyCost != null;
-  }
-  // =====================================
-  // LOAD ESTIMATED JOURNEY COST
-  // =====================================
+  bool get isPublished => publishedRideId != null;
 
-  Future<void> loadEstimatedCost() async {
-    if (!mounted) return;
+  String get rideStatus => latestRide?['rideStatus']?.toString() ?? '';
 
-    setState(() {
-      isCostLoading = true;
-      costError = null;
-      estimatedJourneyCost = null;
-    });
+  bool get canPublish =>
+      foreground &&
+      !sessionInvalid &&
+      !isPublishing &&
+      !isPublished &&
+      !publicationUncertain &&
+      !needsReview &&
+      !isCostLoading &&
+      costError == null &&
+      estimatedJourneyCost != null;
 
-    try {
-      // Selected OSRM route ki actual distance
-      final distanceKm = widget.selectedRoute.distanceKm;
+  bool get canRefreshWaiting =>
+      mounted &&
+      foreground &&
+      isPublished &&
+      !sessionInvalid &&
+      !isPublishing &&
+      !openingResponsePage &&
+      ModalRoute.of(context)?.isCurrent == true;
 
-      // Backend service ko call karo
-      final cost = await rideService.estimateJourneyCost(distanceKm);
-
-      if (!mounted) return;
-
-      setState(() {
-        estimatedJourneyCost = cost;
-        isCostLoading = false;
-      });
-    } on StateError catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        costError = e.message;
-        isCostLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        costError = 'Unable to estimate journey cost.';
-        isCostLoading = false;
-      });
+  // Actual confirmed booking ke baad Manage Journey.
+  bool get canManageJourney {
+    if (waitingError != null || confirmedPassengers == null || sessionInvalid) {
+      return false;
     }
+
+    return rideStatus == 'InProgress' ||
+        (rideStatus == 'Scheduled' && confirmedPassengers! > 0);
   }
+
+  bool get terminalRide =>
+      rideStatus == 'Completed' || rideStatus == 'Cancelled';
+
+  // ==========================================
+  // INITIALIZATION
+  // ==========================================
 
   @override
   void initState() {
     super.initState();
 
-    // Screen open hone par estimated cost retrieve karo
-    loadEstimatedCost();
+    WidgetsBinding.instance.addObserver(this);
+
+    final state = WidgetsBinding.instance.lifecycleState;
+
+    foreground = state == null || state == AppLifecycleState.resumed;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && foreground) {
+        loadEstimatedCost();
+      }
+    });
   }
 
-  @override
-  void dispose() {
-    api.close();
+  // ==========================================
+  // SESSION VALIDATION
+  // ==========================================
 
-    super.dispose();
+  Future<void> verifySession() async {
+    final id = await session.getSessionId();
+
+    if (id == null || (loadedSessionId != null && loadedSessionId != id)) {
+      sessionInvalid = true;
+
+      throw StateError('Session unavailable.');
+    }
+
+    loadedSessionId = id;
   }
 
-  // =====================================
-  // FORMAT DEPARTURE TIME
-  // =====================================
+  void invalidateSession() {
+    if (!mounted) return;
 
-  String formatDeparture(dynamic value) {
-    if (value is! String) {
-      return 'Not specified';
-    }
+    stopWaitingUpdates();
 
-    final date = DateTime.tryParse(value);
+    setState(() {
+      sessionInvalid = true;
 
-    if (date == null) {
-      return 'Not specified';
-    }
+      publishedRide = null;
+      latestRide = null;
+      financialSummary = null;
 
-    // Backend UTC time ko local time mein convert karo
-    final local = date.toLocal();
+      pendingRequests = null;
+      matchingRiders = null;
+      confirmedPassengers = null;
 
-    final dateText = MaterialLocalizations.of(context).formatMediumDate(local);
+      matchingAvailable = false;
 
-    final timeText = TimeOfDay.fromDateTime(local).format(context);
+      estimatedJourneyCost = null;
+      journeyCostEstimate = null;
 
-    return '$dateText, $timeText';
+      errorMessage = 'Please reopen your ride.';
+    });
   }
 
-  String get departureText {
-    // Published ride ka actual backend departure time
-    if (publishedRide != null) {
-      return formatDeparture(publishedRide!['departureTime']);
+  // ==========================================
+  // LOAD ESTIMATED JOURNEY COST
+  // ==========================================
+
+  Future<void> loadEstimatedCost() async {
+    if (!mounted ||
+        !foreground ||
+        sessionInvalid ||
+        isPublishing ||
+        isPublished) {
+      return;
     }
 
-    if (widget.rideData['rideMode'] == 'Instant') {
-      return 'Calculated when published';
-    }
+    setState(() {
+      isCostLoading = true;
+      costError = null;
+      estimatedJourneyCost = null;
+      journeyCostEstimate = null;
+    });
 
-    return formatDeparture(widget.rideData['departureTime']);
-  }
+    try {
+      await verifySession();
 
-  // =====================================
-  // ACTUAL PUBLISH API
-  // =====================================
-
-  Future<void> publishRide() async {
-    // Duplicate button clicks prevent karo
-    if (!canPublish) return;
-
-    // Scheduled departure dobara validate karo
-    if (widget.rideData['rideMode'] == 'Scheduled') {
-      final departure = DateTime.tryParse(
-        widget.rideData['departureTime']?.toString() ?? '',
+      // Actual OSRM route ki distance backend ko do.
+      final estimate = await rideService.estimateJourneyCostDetails(
+        widget.selectedRoute.distanceKm,
       );
 
-      if (departure == null || !departure.isAfter(DateTime.now())) {
+      final cost = (estimate['journeyCost'] as num).toDouble();
+
+      await verifySession();
+
+      if (!mounted) return;
+
+      if (!cost.isFinite || cost < 0) {
+        throw StateError('Invalid journey cost.');
+      }
+
+      setState(() {
+        estimatedJourneyCost = cost;
+        journeyCostEstimate = estimate;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      if (sessionInvalid) {
+        invalidateSession();
+      } else {
         setState(() {
+          costError = 'Unable to estimate journey cost.';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          isCostLoading = false;
+        });
+      }
+    }
+  }
+
+  // ==========================================
+  // PUBLISH RIDE
+  // ==========================================
+
+  Future<void> publishRide() async {
+    if (!canPublish) return;
+
+    // Scheduled ride ka departure dobara validate karo.
+    if (widget.rideData['rideMode'] == 'Scheduled') {
+      final departure = parseDate(widget.rideData['departureTime']);
+
+      if (departure == null || !departure.isAfter(DateTime.now().toUtc())) {
+        setState(() {
+          needsReview = true;
+
           errorMessage =
               'Departure time has passed. '
-              'Go back and select a new time.';
-
-          needsReview = true;
+              'Please select a new time.';
         });
 
         return;
@@ -228,67 +339,546 @@ class _DriverRideReviewScreenState extends State<DriverRideReviewScreen> {
 
     setState(() {
       isPublishing = true;
-
       errorMessage = null;
     });
 
     try {
-      // Actual backend POST request
+      await verifySession();
+
+      if (!mounted || !foreground) return;
+
+      // Existing backend publication POST.
       final result = await rideService.publishRide(widget.rideData);
+
+      await verifySession();
 
       if (!mounted) return;
 
+      final id = result['rideShareId'];
+
+      // Valid backend response ke baad success show karo.
+      if (id is! int || id <= 0) {
+        throw StateError('Publication could not be confirmed.');
+      }
+
       setState(() {
         publishedRide = result;
+        latestRide = result;
+        financialSummary = null;
+
+        pendingRequests = null;
+        matchingRiders = null;
+        confirmedPassengers = null;
       });
     } on RidePublishException catch (e) {
       if (!mounted) return;
 
       setState(() {
-        errorMessage = e.message;
-
-        // Failed validation ko correct karna zaroori hai
         needsReview = true;
+        errorMessage = e.message;
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
 
-      setState(() {
-        // Ride create hui ya nahi confirm nahi hua
-        publicationUncertain = true;
+      if (sessionInvalid) {
+        invalidateSession();
+      } else {
+        setState(() {
+          publicationUncertain = true;
 
-        errorMessage =
-            'Publication could not be confirmed. '
-            'Check your rides before publishing again.';
-      });
+          errorMessage =
+              'Publication could not be confirmed. '
+              'Check My Rides before publishing again.';
+        });
+      }
+
+      // Unknown POST result par duplicate ride create
+      // karne ki koshish nahi karni.
     } finally {
       if (mounted) {
         setState(() {
           isPublishing = false;
         });
+
+        if (isPublished) {
+          startWaitingUpdates();
+        }
       }
     }
   }
 
-  // =====================================
-  // RETURN TO DRIVER HOME
-  // =====================================
+  // ==========================================
+  // AUTOMATIC WAITING UPDATES
+  // ==========================================
 
-  void returnHome() {
-    // Screen already close ho rahi ho to dobara pop na karo
-    if (!mounted || isPublishing) return;
+  void startWaitingUpdates() {
+    waitingTimer?.cancel();
 
-    if (ModalRoute.of(context)?.isCurrent != true) {
+    if (!mounted || !foreground || !isPublished || sessionInvalid) {
       return;
     }
 
+    // Shared SignalR connection reuse karo.
+    unsubscribeRealtime ??= SharedRealtimeService.instance.subscribe(
+      (_) => scheduleRefresh(),
+      resources: {'RideRequests', 'Lifecycle'},
+    );
+
+    refreshWaiting();
+
+    // SignalR unavailable ho to REST polling kaam karegi.
+    waitingTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (canRefreshWaiting) {
+        refreshWaiting();
+      }
+    });
+  }
+
+  void scheduleRefresh() {
+    if (!canRefreshWaiting) {
+      return;
+    }
+    // Event ko busy GET ke darmiyan khona nahin; sirf aik follow-up read queue karo.
+    responsesRefreshQueued = true;
+    if (eventTimer != null) {
+      return;
+    }
+    eventTimer = Timer(const Duration(milliseconds: 350), () {
+      eventTimer = null;
+      if (!canRefreshWaiting ||
+          refreshingResponses ||
+          !responsesRefreshQueued) {
+        return;
+      }
+      responsesRefreshQueued = false;
+      refreshWaiting();
+    });
+  }
+
+  void stopWaitingUpdates() {
+    waitingTimer?.cancel();
+    waitingTimer = null;
+
+    eventTimer?.cancel();
+    eventTimer = null;
+
+    unsubscribeRealtime?.call();
+    unsubscribeRealtime = null;
+  }
+
+  // ==========================================
+  // VALIDATE RUNNING API RESPONSE
+  // ==========================================
+
+  bool validResponse(int currentGeneration) {
+    return canRefreshWaiting && generation == currentGeneration;
+  }
+
+  // ==========================================
+  // REFRESH RIDE AND CONFIRMED BOOKINGS
+  // ==========================================
+
+  Future<void> refreshWaiting() async {
+    final id = publishedRideId;
+
+    if (id == null || !canRefreshWaiting || refreshingResponses) {
+      return;
+    }
+
+    refreshingResponses = true;
+    lastResponseCheck = DateTime.now();
+
+    final currentGeneration = generation;
+
+    try {
+      await verifySession();
+
+      if (!validResponse(currentGeneration)) return;
+
+      // 1. Latest ride details retrieve karo.
+      final result = await rideService.getRideById(id);
+
+      await verifySession();
+
+      if (!validResponse(currentGeneration)) return;
+
+      if (result['rideShareId'] != id) {
+        throw StateError('Invalid ride information.');
+      }
+
+      // 2. Actual lifecycle bookings retrieve karo.
+      final lifecycle = await lifecycleService.getRideState(id);
+
+      await verifySession();
+
+      if (!validResponse(currentGeneration)) return;
+
+      if (lifecycle['rideShareId'] != id ||
+          lifecycle['passengers'] is! List ||
+          lifecycle['rideStatus'] != result['rideStatus']) {
+        throw StateError('Journey state is being updated.');
+      }
+
+      final passengers = lifecycle['passengers'] as List;
+
+      // Sirf actual active bookings count karo.
+      final bookingIds = <int>{};
+
+      for (final passenger in passengers) {
+        if (passenger is! Map) continue;
+
+        final bookingId = passenger['bookingId'];
+
+        if (bookingId is int &&
+            bookingId > 0 &&
+            [
+              'Confirmed',
+              'Arrived',
+              'PickedUp',
+            ].contains(passenger['bookingStatus'])) {
+          bookingIds.add(bookingId);
+        }
+      }
+
+      final seats = result['availableSeats'];
+
+      final departure = parseDate(result['departureTime']);
+
+      final eligible =
+          result['rideStatus'] == 'Scheduled' &&
+          seats is int &&
+          seats > 0 &&
+          departure != null &&
+          departure.isAfter(DateTime.now().toUtc());
+
+      final versionChanged = latestRide?['rowVersion'] != result['rowVersion'];
+
+      setState(() {
+        latestRide = result;
+
+        confirmedPassengers = bookingIds.length;
+
+        matchingAvailable = eligible;
+
+        waitingError = null;
+
+        if (versionChanged) {
+          financialSummary = null;
+          lastMatchingCheck = null;
+          matchingRiders = null;
+        }
+
+        if (!eligible) {
+          matchingRiders = null;
+          matchesLimited = false;
+          matchingError = null;
+        }
+      });
+
+      // Financial GET alag try mein rakho; failure se journey actions band nahi hongi.
+      Map<String, dynamic>? finances;
+      try {
+        if (lifecycle['rowVersion'] != result['rowVersion']) {
+          throw StateError('Ride is being updated.');
+        }
+        finances = await rideService.getFinancialSummary(id, rideState: result);
+      } catch (_) {
+        // Financial API error par purani amounts show nahi karni.
+      }
+      await verifySession();
+      if (!validResponse(currentGeneration)) return;
+      setState(() => financialSummary = finances);
+
+      // 3. Incoming requests count retrieve karo.
+      try {
+        final requests = await requestService.getIncomingRequests(id);
+
+        await verifySession();
+
+        if (!validResponse(currentGeneration)) return;
+
+        final count = requests.where((request) {
+          return request['rideShareId'] == id &&
+              request['requestType'] == 'RiderRequest' &&
+              request['direction'] == 'Incoming' &&
+              request['requestStatus'] == 'Pending';
+        }).length;
+
+        setState(() {
+          pendingRequests = count;
+          requestError = null;
+        });
+      } catch (_) {
+        if (sessionInvalid) rethrow;
+
+        if (!validResponse(currentGeneration)) return;
+
+        setState(() {
+          pendingRequests = null;
+
+          requestError = 'Request updates temporarily unavailable.';
+        });
+      }
+    } catch (_) {
+      if (sessionInvalid) {
+        invalidateSession();
+        return;
+      }
+
+      if (!validResponse(currentGeneration)) return;
+
+      setState(() {
+        pendingRequests = null;
+        matchingRiders = null;
+        confirmedPassengers = null;
+
+        matchingAvailable = false;
+
+        financialSummary = null;
+
+        waitingError =
+            'Live updates unavailable. '
+            'Checking again automatically.';
+      });
+    } finally {
+      refreshingResponses = false;
+      if (responsesRefreshQueued && canRefreshWaiting) {
+        responsesRefreshQueued = false;
+        scheduleRefresh();
+      }
+    }
+
+    // Matching ko lifecycle update se alag rakho.
+    if (validResponse(currentGeneration) && matchingAvailable) {
+      refreshMatches();
+    }
+  }
+
+  // ==========================================
+  // AUTOMATIC MATCHING
+  // ==========================================
+
+  Future<void> refreshMatches() async {
+    final id = publishedRideId;
+
+    if (id == null ||
+        !canRefreshWaiting ||
+        !matchingAvailable ||
+        refreshingMatches) {
+      return;
+    }
+
+    final last = lastMatchingCheck;
+
+    // OSRM matching har 5 seconds execute nahi karni.
+    if (last != null && DateTime.now().difference(last).inSeconds < 20) {
+      return;
+    }
+
+    refreshingMatches = true;
+    lastMatchingCheck = DateTime.now();
+
+    final currentGeneration = generation;
+    final currentVersion = latestRide?['rowVersion'];
+
+    try {
+      await verifySession();
+
+      if (!validResponse(currentGeneration)) return;
+
+      final result = await matchingService.findMatchingRiders(id);
+
+      await verifySession();
+
+      if (!validResponse(currentGeneration) ||
+          !matchingAvailable ||
+          latestRide?['rowVersion'] != currentVersion) {
+        return;
+      }
+
+      final matches = result['matches'];
+
+      if (matches is! List) {
+        throw StateError('Invalid matching response.');
+      }
+
+      final count = matches.where((match) {
+        return match is Map && match['rideShareId'] == id;
+      }).length;
+
+      setState(() {
+        matchingRiders = count;
+
+        matchesLimited = result['candidateLimitReached'] == true;
+
+        matchingError = null;
+      });
+    } catch (_) {
+      if (sessionInvalid) {
+        invalidateSession();
+        return;
+      }
+
+      if (!validResponse(currentGeneration)) return;
+
+      setState(() {
+        matchingRiders = null;
+        matchesLimited = false;
+
+        matchingError = 'Matching temporarily unavailable.';
+      });
+    } finally {
+      refreshingMatches = false;
+    }
+  }
+
+  // ==========================================
+  // APPLICATION LIFECYCLE
+  // ==========================================
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
+
+    foreground = state == AppLifecycleState.resumed;
+
+    generation++;
+
+    if (!foreground) {
+      stopWaitingUpdates();
+
+      setState(() {
+        financialSummary = null;
+        // Background se return par fresh state chahiye.
+        confirmedPassengers = null;
+        pendingRequests = null;
+        matchingRiders = null;
+        matchingAvailable = false;
+      });
+
+      lastMatchingCheck = null;
+    } else if (isPublished) {
+      startWaitingUpdates();
+    } else if (estimatedJourneyCost == null &&
+        !publicationUncertain &&
+        !isPublishing &&
+        !sessionInvalid) {
+      loadEstimatedCost();
+    }
+  }
+
+  @override
+  void dispose() {
+    generation++;
+
+    stopWaitingUpdates();
+
+    WidgetsBinding.instance.removeObserver(this);
+
+    api.close();
+
+    super.dispose();
+  }
+
+  // ==========================================
+  // OPEN PUBLISHED RIDE PAGES
+  // ==========================================
+
+  Future<void> openPublishedPage(Widget page) async {
+    if (!canRefreshWaiting || openingResponsePage) {
+      return;
+    }
+
+    generation++;
+
+    setState(() {
+      openingResponsePage = true;
+      financialSummary = null;
+    });
+
+    stopWaitingUpdates();
+
+    try {
+      await verifySession();
+
+      if (!mounted || !foreground) return;
+
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    } catch (_) {
+      if (sessionInvalid) {
+        invalidateSession();
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          openingResponsePage = false;
+
+          // Child screen se return par latest booking
+          // information retrieve karni hai.
+          confirmedPassengers = null;
+          matchingAvailable = false;
+          matchingRiders = null;
+        });
+
+        lastMatchingCheck = null;
+
+        if (!sessionInvalid) {
+          startWaitingUpdates();
+        }
+      }
+    }
+  }
+
+  void openResponses() {
+    final id = publishedRideId;
+
+    if (id == null) return;
+
+    openPublishedPage(DriverLiveResponsesScreen(rideId: id));
+  }
+
+  void openMatches() {
+    final id = publishedRideId;
+
+    if (id == null || !matchingAvailable) return;
+
+    openPublishedPage(DriverLiveResponsesScreen(rideId: id, initialTab: 1));
+  }
+
+  void openJourney() {
+    final id = publishedRideId;
+
+    if (id == null || !canManageJourney) return;
+
+    openPublishedPage(DriverJourneyScreen(rideId: id));
+  }
+
+  void openRideDetails() {
+    final id = publishedRideId;
+
+    if (id == null) return;
+
+    openPublishedPage(DriverRideDetailsScreen(rideId: id));
+  }
+
+  // ==========================================
+  // RETURN TO PREVIOUS FLOW
+  // ==========================================
+
+  void returnHome() {
+    if (!mounted ||
+        isPublishing ||
+        openingResponsePage ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+
+    // Existing parent navigation contract preserve karo.
     Navigator.pop(context, true);
   }
 
   void goBack() {
-    if (!mounted || isPublishing) return;
-
-    if (ModalRoute.of(context)?.isCurrent != true) {
+    if (!mounted || isPublishing || openingResponsePage) {
       return;
     }
 
@@ -299,78 +889,133 @@ class _DriverRideReviewScreenState extends State<DriverRideReviewScreen> {
     }
   }
 
-  // =====================================
-  // REUSABLE CARD
-  // =====================================
+  // ==========================================
+  // FORMAT VALUES
+  // ==========================================
 
-  Widget sectionCard({required String title, required List<Widget> children}) {
+  DateTime? parseDate(dynamic value) {
+    final date = DateTime.tryParse(value?.toString() ?? '');
+
+    if (date == null) return null;
+
+    if (date.isUtc) return date;
+
+    // Existing backend timezone-less values UTC hain.
+    return DateTime.utc(
+      date.year,
+      date.month,
+      date.day,
+      date.hour,
+      date.minute,
+      date.second,
+      date.millisecond,
+      date.microsecond,
+    );
+  }
+
+  String formatDeparture(dynamic value) {
+    final date = parseDate(value)?.toLocal();
+
+    if (date == null) return 'Not specified';
+
+    final dateText = MaterialLocalizations.of(context).formatMediumDate(date);
+
+    final timeText = TimeOfDay.fromDateTime(date).format(context);
+
+    return '$dateText, $timeText';
+  }
+
+  String get departureText {
+    if (isPublished) {
+      return formatDeparture(latestRide?['departureTime']);
+    }
+
+    if (widget.rideData['rideMode'] == 'Instant') {
+      return 'Calculated when published';
+    }
+
+    return formatDeparture(widget.rideData['departureTime']);
+  }
+
+  String valueText(dynamic value) {
+    if (value == null) return 'Unavailable';
+
+    final text = value.toString().trim();
+
+    return text.isEmpty ? 'Unavailable' : text;
+  }
+
+  String formatAmount(dynamic amount) {
+    if (amount is! num || !amount.isFinite || amount < 0) {
+      return 'Unavailable';
+    }
+
+    return 'Rs. ${amount.toStringAsFixed(2)}';
+  }
+
+  String formatKm(dynamic value) {
+    if (value is! num || !value.isFinite || value < 0) {
+      return 'Unavailable';
+    }
+
+    return '${value.toStringAsFixed(1)} km';
+  }
+
+  // ==========================================
+  // REUSABLE UI COMPONENTS
+  // ==========================================
+
+  Widget title(String text, {double size = 16}) {
+    return Text(
+      text,
+      style: TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: ink),
+    );
+  }
+
+  Widget label(String text) {
+    return Text(
+      text,
+      style: const TextStyle(fontSize: 12, color: muted, height: 1.4),
+    );
+  }
+
+  Widget sectionCard(List<Widget> children) {
     return Container(
       width: double.infinity,
-
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
 
       decoration: BoxDecoration(
         color: Colors.white,
-
-        borderRadius: BorderRadius.circular(16),
-
-        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
       ),
 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-
-        children: [
-          Text(
-            title,
-
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: AppColors.black,
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          ...children,
-        ],
+        children: children,
       ),
     );
   }
 
-  // =====================================
-  // SUMMARY ROW
-  // =====================================
-
-  Widget summaryRow(String label, String value) {
+  Widget summaryRow(String name, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 6),
 
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-
         children: [
-          Expanded(
-            child: Text(
-              label,
-
-              style: const TextStyle(fontSize: 13, color: AppColors.grey),
-            ),
-          ),
+          Expanded(child: label(name)),
 
           const SizedBox(width: 12),
 
           Expanded(
             child: Text(
               value,
-
               textAlign: TextAlign.end,
-
               style: const TextStyle(
                 fontSize: 13,
+                color: ink,
                 fontWeight: FontWeight.w600,
-                color: AppColors.black,
               ),
             ),
           ),
@@ -379,463 +1024,824 @@ class _DriverRideReviewScreenState extends State<DriverRideReviewScreen> {
     );
   }
 
-  // =====================================
-  // ROUTE SUMMARY
-  // =====================================
+  Widget locationRow(String name, dynamic location, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 19, color: accent),
+
+          const SizedBox(width: 10),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                label(name),
+
+                const SizedBox(height: 3),
+
+                title(valueText(location), size: 14),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget messageCard(String message) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFEBEE),
+        borderRadius: BorderRadius.circular(10),
+      ),
+
+      child: Text(
+        message,
+        style: const TextStyle(color: Color(0xFFB94B39), fontSize: 13),
+      ),
+    );
+  }
+
+  // ==========================================
+  // REVIEW ROUTE CARD
+  // ==========================================
 
   Widget buildRouteCard() {
     final data = widget.rideData;
 
-    return sectionCard(
-      title: 'Journey route',
+    return sectionCard([
+      title('Journey route'),
 
-      children: [
-        summaryRow('Pickup', data['origin'].toString()),
+      const SizedBox(height: 10),
 
-        const Divider(),
+      locationRow('Pickup', data['origin'], Icons.radio_button_unchecked),
 
-        for (int i = 0; i < widget.stopovers.length; i++)
-          summaryRow('Stopover ${i + 1}', widget.stopovers[i].name),
-
-        summaryRow('Destination', data['destination'].toString()),
-
-        const SizedBox(height: 12),
-
-        // Selected actual OSRM route show karo
-        SizedBox(
-          height: 200,
-
-          child: RouteMap(
-            pickupPoint: widget.pickupPoint,
-
-            destinationPoint: widget.destinationPoint,
-
-            stopovers: widget.stopovers,
-
-            routes: [widget.selectedRoute],
-
-            // Yahan list mein sirf selected route hai
-            selectedRouteIndex: 0,
-          ),
+      // Actual selected stopovers preserve karo.
+      for (int i = 0; i < widget.stopovers.length; i++)
+        locationRow(
+          'Stopover ${i + 1}',
+          widget.stopovers[i].name,
+          Icons.more_vert,
         ),
 
-        const SizedBox(height: 12),
+      locationRow(
+        'Destination',
+        data['destination'],
+        Icons.location_on_outlined,
+      ),
 
-        summaryRow(
-          'Distance',
-          '${widget.selectedRoute.distanceKm.toStringAsFixed(1)} km',
+      const SizedBox(height: 10),
+
+      // Existing offline MapLibre route widget.
+      SizedBox(
+        height: 200,
+
+        child: RouteMap(
+          pickupPoint: widget.pickupPoint,
+          destinationPoint: widget.destinationPoint,
+          stopovers: widget.stopovers,
+          routes: reviewRoutes,
+          selectedRouteIndex: 0,
         ),
+      ),
 
-        summaryRow(
-          'Estimated duration',
-          '${widget.selectedRoute.durationMinutes.round()} min',
-        ),
+      const Divider(height: 24),
 
-        summaryRow(
-          'Allowed passenger detour',
-          '${(data['detourToleranceKm'] as num).toStringAsFixed(2)} km',
-        ),
-      ],
-    );
-  }
-
-  // =====================================
-  // VEHICLE AND DEPARTURE SUMMARY
-  // =====================================
-
-  Widget buildRideDetails() {
-    final data = widget.rideData;
-
-    return sectionCard(
-      title: 'Ride details',
-
-      children: [
-        summaryRow('Vehicle', widget.vehicleName),
-
-        const Divider(),
-
-        summaryRow('Available seats', data['availableSeats'].toString()),
-
-        summaryRow('Luggage capacity', '${data['luggageCapacity']} bag(s)'),
-
-        const Divider(),
-
-        summaryRow('Ride mode', data['rideMode'].toString()),
-
-        summaryRow('Departure', departureText),
-
-        summaryRow('Visibility', data['visibility'].toString()),
-      ],
-    );
-  }
-
-  // =====================================
-  // PREFERENCE SUMMARY
-  // =====================================
-
-  Widget buildPreferencesCard() {
-    final preferences = widget.rideData['preferences'] as List;
-
-    return sectionCard(
-      title: 'Ride preferences',
-
-      children: [
-        for (final preference in preferences)
-          summaryRow(
-            widget.preferenceNames[preference['preferenceId']] ?? 'Preference',
-
-            '${preference['booleanValue'] == true ? 'Allowed' : 'Not allowed'}'
-            '${preference['allowCompromise'] == true ? ' (Flexible)' : ' (Strict)'}',
-          ),
-
-        const SizedBox(height: 8),
-
-        const Text(
-          'These preferences apply only '
-          'to your current ride.',
-
-          style: TextStyle(color: AppColors.grey, fontSize: 12),
-        ),
-      ],
-    );
-  }
-
-  // =====================================
-  // COST INFORMATION
-  // =====================================
-
-  // =====================================
-  // ESTIMATED JOURNEY COST CARD
-  // =====================================
-
-  Widget buildCostCard() {
-    return sectionCard(
-      title: 'Estimated journey cost',
-
-      children: [
-        // Loading state
-        if (isCostLoading)
-          const Center(
-            child: CircularProgressIndicator(color: AppColors.orange),
-          )
-        // Error state
-        else if (costError != null) ...[
-          Text(
-            costError!,
-
-            style: const TextStyle(color: Colors.redAccent, fontSize: 13),
-          ),
-
-          TextButton(onPressed: loadEstimatedCost, child: const Text('Retry')),
-        ]
-        // Successfully calculated cost
-        else if (estimatedJourneyCost != null) ...[
-          Container(
-            width: double.infinity,
-
-            padding: const EdgeInsets.all(16),
-
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF0E4),
-
-              borderRadius: BorderRadius.circular(12),
-            ),
-
-            child: Row(
+      Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.account_balance_wallet_outlined,
+                label('Distance'),
 
-                  color: AppColors.orange,
-
-                  size: 36,
-                ),
-
-                const SizedBox(width: 14),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-
-                    children: [
-                      const Text(
-                        'Total estimated fuel cost',
-
-                        style: TextStyle(color: AppColors.grey, fontSize: 12),
-                      ),
-
-                      const SizedBox(height: 6),
-
-                      Text(
-                        'Rs. ${estimatedJourneyCost!.toStringAsFixed(2)}',
-
-                        style: const TextStyle(
-                          color: AppColors.orange,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 28,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                title(formatKm(widget.selectedRoute.distanceKm), size: 20),
               ],
             ),
           ),
 
-          const SizedBox(height: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                label('Estimated duration'),
 
-          summaryRow(
-            'Route distance',
-            '${widget.selectedRoute.distanceKm.toStringAsFixed(2)} km',
-          ),
-
-          const Divider(),
-
-          const Text(
-            'This is the estimated fuel cost of your '
-            'complete journey. Passenger contributions '
-            'depend on their travel segments.',
-
-            style: TextStyle(color: AppColors.grey, fontSize: 12, height: 1.5),
+                title(
+                  '${widget.selectedRoute.durationMinutes.round()} min',
+                  size: 20,
+                ),
+              ],
+            ),
           ),
         ],
-      ],
-    );
-  }
-  // =====================================
-  // ERROR MESSAGE
-  // =====================================
-
-  Widget buildErrorCard() {
-    return Container(
-      width: double.infinity,
-
-      padding: const EdgeInsets.all(14),
-
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFEBEE),
-
-        borderRadius: BorderRadius.circular(12),
       ),
 
-      child: Text(
-        errorMessage ?? '',
+      const SizedBox(height: 8),
 
-        style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+      summaryRow(
+        'Allowed passenger detour',
+        formatKm(data['detourToleranceKm']),
       ),
-    );
+    ]);
   }
 
-  // =====================================
-  // SUCCESSFUL PUBLICATION
-  // =====================================
+  // ==========================================
+  // VEHICLE AND RIDE DETAILS
+  // ==========================================
 
-  Widget buildSuccessContent() {
-    final ride = publishedRide!;
+  Widget buildRideDetails() {
+    final data = widget.rideData;
 
-    final cost = ride['journeyCost'];
+    return sectionCard([
+      Row(
+        children: [
+          const Icon(Icons.directions_car_outlined, color: accent, size: 32),
 
-    return Column(
-      children: [
-        const SizedBox(height: 24),
+          const SizedBox(width: 12),
 
-        const Icon(Icons.check_circle, color: Colors.green, size: 86),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [title(widget.vehicleName), label('Selected vehicle')],
+            ),
+          ),
+        ],
+      ),
 
-        const SizedBox(height: 16),
+      const Divider(height: 24),
 
-        const Text(
-          'Ride published successfully!',
+      summaryRow('Available seats', valueText(data['availableSeats'])),
 
-          textAlign: TextAlign.center,
+      summaryRow(
+        'Luggage capacity',
+        '${valueText(data['luggageCapacity'])} bag(s)',
+      ),
 
-          style: TextStyle(
-            fontSize: 24,
+      summaryRow('Ride mode', valueText(data['rideMode'])),
 
-            fontWeight: FontWeight.bold,
+      summaryRow('Departure', departureText),
 
-            color: AppColors.black,
+      summaryRow('Visibility', valueText(data['visibility'])),
+    ]);
+  }
+
+  // ==========================================
+  // PREFERENCE SUMMARY
+  // ==========================================
+
+  Widget buildPreferencesCard() {
+    final raw = widget.rideData['preferences'];
+
+    final preferences = raw is List ? raw.whereType<Map>().toList() : <Map>[];
+
+    return sectionCard([
+      title('Ride preferences'),
+
+      const SizedBox(height: 10),
+
+      if (preferences.isEmpty) label('No specific preferences selected.'),
+
+      for (final preference in preferences)
+        summaryRow(
+          widget.preferenceNames[preference['preferenceId']] ?? 'Preference',
+
+          '${preference['booleanValue'] == true ? 'Allowed' : 'Not allowed'}'
+          '${preference['allowCompromise'] == true ? ' (Flexible)' : ' (Strict)'}',
+        ),
+
+      const SizedBox(height: 8),
+
+      label('These preferences apply to your current ride.'),
+    ]);
+  }
+
+  // ==========================================
+  // ESTIMATED COST
+  // ==========================================
+
+  Widget buildCostCard() {
+    final estimate = journeyCostEstimate;
+
+    return sectionCard([
+      title('Estimated journey cost'),
+
+      const SizedBox(height: 12),
+
+      if (isCostLoading)
+        const Center(child: CircularProgressIndicator(color: accent))
+      else if (costError != null) ...[
+        label(costError!),
+
+        TextButton(onPressed: loadEstimatedCost, child: const Text('Retry')),
+      ] else
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+
+          decoration: BoxDecoration(
+            color: tint,
+            borderRadius: BorderRadius.circular(12),
+          ),
+
+          child: Row(
+            children: [
+              const Icon(
+                Icons.account_balance_wallet_outlined,
+                color: accent,
+                size: 30,
+              ),
+
+              const SizedBox(width: 12),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    label('Estimated expense travelling alone'),
+
+                    const SizedBox(height: 4),
+
+                    Text(
+                      formatAmount(estimatedJourneyCost),
+                      style: const TextStyle(
+                        color: accent,
+                        fontSize: 25,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
 
-        const SizedBox(height: 10),
+      // Sirf verified backend response ki breakdown show karo.
+      if (!isCostLoading && costError == null && estimate != null) ...[
+        const Divider(height: 24),
 
-        const Text(
-          'Your ride is now ready for '
-          'compatible passenger requests.',
+        summaryRow('Route distance', formatKm(estimate['distanceKm'])),
 
-          textAlign: TextAlign.center,
-
-          style: TextStyle(color: AppColors.grey),
+        summaryRow(
+          'Fuel price',
+          '${formatAmount(estimate['fuelPricePerLiter'])}/L',
         ),
 
-        const SizedBox(height: 24),
-
-        sectionCard(
-          title: 'Published ride',
-
-          children: [
-            summaryRow('Ride ID', '#${ride['rideShareId']}'),
-
-            summaryRow('Status', ride['rideStatus']?.toString() ?? 'Published'),
-
-            summaryRow('Departure', departureText),
-
-            const Divider(),
-
-            summaryRow(
-              'Estimated journey cost',
-              cost is num ? 'Rs. ${cost.toStringAsFixed(2)}' : 'Unavailable',
-            ),
-          ],
+        summaryRow(
+          'Configured fuel average',
+          '${(estimate['fuelEfficiencyKmPerLiter'] as num).toStringAsFixed(2)} km/L',
         ),
 
-        const SizedBox(height: 16),
+        summaryRow(
+          'Estimated fuel required',
+          '${(estimate['estimatedFuelLiters'] as num).toStringAsFixed(2)} L',
+        ),
 
-        buildRideDetails(),
+        const SizedBox(height: 8),
+
+        label('Fuel average is the configured HumRah default.'),
       ],
-    );
+
+      const SizedBox(height: 12),
+
+      label(
+        'Passenger contributions depend on their '
+        'shared travel segments.',
+      ),
+    ]);
   }
 
-  // =====================================
+  // ==========================================
   // REVIEW CONTENT
-  // =====================================
+  // ==========================================
 
   Widget buildReviewContent() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
 
       children: [
-        const Text(
-          'Review your ride',
+        title('Review your ride', size: 23),
 
-          style: TextStyle(
-            fontSize: 24,
+        const SizedBox(height: 5),
 
-            fontWeight: FontWeight.bold,
+        label('Check your journey details before publishing.'),
 
-            color: AppColors.black,
-          ),
-        ),
-
-        const SizedBox(height: 8),
-
-        const Text(
-          'Check your journey details '
-          'before publishing.',
-
-          style: TextStyle(color: AppColors.grey, fontSize: 13),
-        ),
-
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
 
         if (errorMessage != null) ...[
-          buildErrorCard(),
+          messageCard(errorMessage!),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
         ],
 
         buildRouteCard(),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
 
         buildRideDetails(),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
 
         buildPreferencesCard(),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
 
         buildCostCard(),
-
-        const SizedBox(height: 16),
       ],
     );
   }
 
-  // =====================================
-  // FIXED BOTTOM ACTION
-  // =====================================
+  // ==========================================
+  // PUBLISHING CONTENT
+  // ==========================================
+
+  Widget buildPublishingContent() {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 80),
+
+      child: Column(
+        children: [
+          CircularProgressIndicator(color: accent, strokeWidth: 3),
+
+          SizedBox(height: 24),
+
+          Text(
+            'Publishing your ride...',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 23,
+              color: ink,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+
+          SizedBox(height: 8),
+
+          Text(
+            'Preparing your ride for eligible passengers.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: muted, fontSize: 13),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==========================================
+  // PUBLISHED HEADING
+  // ==========================================
+
+  String get publishedHeading {
+    if (rideStatus == 'Cancelled') {
+      return 'Ride cancelled';
+    }
+
+    if (rideStatus == 'Completed') {
+      return 'Journey completed!';
+    }
+
+    if (rideStatus == 'InProgress') {
+      return 'Your ride is in progress';
+    }
+
+    if (canManageJourney) {
+      return 'Passenger confirmed!';
+    }
+
+    return 'Your ride is published!';
+  }
+
+  String get publishedSubtitle {
+    if (rideStatus == 'Cancelled') {
+      return 'This journey is no longer active.';
+    }
+
+    if (rideStatus == 'Completed') {
+      return 'View your completed journey details.';
+    }
+
+    if (rideStatus == 'InProgress') {
+      return 'Continue managing your active journey.';
+    }
+
+    if (canManageJourney) {
+      return 'Manage your confirmed passenger bookings.';
+    }
+
+    return 'Your ride is available to eligible riders.';
+  }
+
+  String get publishedStatus {
+    switch (rideStatus) {
+      case 'Scheduled':
+        return 'Published';
+
+      case 'InProgress':
+        return 'In progress';
+
+      default:
+        return rideStatus.isEmpty ? 'Unavailable' : rideStatus;
+    }
+  }
+
+  // ==========================================
+  // PUBLISHED JOURNEY SUMMARY
+  // ==========================================
+
+  Widget buildPublishedSummary() {
+    final data = latestRide ?? publishedRide!;
+
+    return sectionCard([
+      Row(
+        children: [
+          Expanded(child: title('Your journey')),
+
+          Text(
+            publishedStatus,
+            style: TextStyle(
+              color: rideStatus == 'Cancelled'
+                  ? Colors.red.shade700
+                  : rideStatus == 'Completed'
+                  ? green
+                  : accent,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+
+      const SizedBox(height: 10),
+
+      locationRow('From', data['origin'], Icons.radio_button_unchecked),
+
+      locationRow(
+        'Destination',
+        data['destination'],
+        Icons.location_on_outlined,
+      ),
+
+      const Divider(height: 24),
+
+      summaryRow('Departure', formatDeparture(data['departureTime'])),
+
+      summaryRow('Available seats', valueText(data['availableSeats'])),
+
+      summaryRow('Vehicle', widget.vehicleName),
+    ]);
+  }
+
+  // ==========================================
+  // LIVE RESPONSE METRIC
+  // ==========================================
+
+  Widget responseMetric(
+    String name,
+    int? count,
+    VoidCallback? action, {
+    bool confirmed = false,
+  }) {
+    final highlighted = confirmed && count != null && count > 0;
+
+    return Expanded(
+      child: Material(
+        color: highlighted ? const Color(0xFFE4F3E8) : pageColor,
+
+        borderRadius: BorderRadius.circular(10),
+
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+
+          onTap: openingResponsePage || !foreground || sessionInvalid
+              ? null
+              : action,
+
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 13),
+
+            child: Column(
+              children: [
+                Text(
+                  count?.toString() ?? '—',
+                  style: TextStyle(
+                    color: highlighted ? green : accent,
+                    fontSize: 23,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                Text(
+                  name,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: muted, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ==========================================
+  // LIVE RESPONSES CARD
+  // ==========================================
+
+  Widget buildResponsesCard() {
+    return sectionCard([
+      title('Ride responses'),
+
+      const SizedBox(height: 14),
+
+      Row(
+        children: [
+          responseMetric('Requests', pendingRequests, openResponses),
+
+          const SizedBox(width: 7),
+
+          responseMetric(
+            'Matches',
+            matchingRiders,
+            matchingAvailable ? openMatches : null,
+          ),
+
+          const SizedBox(width: 7),
+
+          responseMetric(
+            'Confirmed',
+            confirmedPassengers,
+            canManageJourney ? openJourney : null,
+            confirmed: true,
+          ),
+        ],
+      ),
+
+      const SizedBox(height: 12),
+
+      if (waitingError != null)
+        label(waitingError!)
+      else if (canManageJourney)
+        label('You can manage your journey now.')
+      else if (rideStatus == 'Scheduled')
+        label('Checking for new responses automatically.')
+      else
+        label('View the latest ride responses.'),
+
+      if (requestError != null) ...[
+        const SizedBox(height: 6),
+        label(requestError!),
+      ],
+
+      if (matchingError != null) ...[
+        const SizedBox(height: 6),
+        label(matchingError!),
+      ],
+
+      if (matchesLimited) ...[
+        const SizedBox(height: 6),
+        label('Showing matches found in the current search.'),
+      ],
+    ]);
+  }
+
+  // ==========================================
+  // SUCCESSFULLY PUBLISHED CONTENT
+  // ==========================================
+
+  Widget buildSuccessContent() {
+    final cancelled = rideStatus == 'Cancelled';
+
+    return Column(
+      children: [
+        const SizedBox(height: 10),
+
+        Container(
+          width: 66,
+          height: 66,
+
+          decoration: BoxDecoration(
+            color: cancelled
+                ? const Color(0xFFFFEBEE)
+                : const Color(0xFFE4F3E8),
+            shape: BoxShape.circle,
+          ),
+
+          child: Icon(
+            cancelled ? Icons.cancel_outlined : Icons.check_circle_outline,
+
+            color: cancelled ? Colors.red : green,
+            size: 43,
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        Text(
+          publishedHeading,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: ink,
+            fontSize: 23,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+
+        const SizedBox(height: 6),
+
+        Text(
+          publishedSubtitle,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: muted, fontSize: 13),
+        ),
+
+        const SizedBox(height: 20),
+
+        buildPublishedSummary(),
+
+        const SizedBox(height: 12),
+
+        DriverFinancialSummaryWidget(
+          summary: foreground && !openingResponsePage && waitingError == null
+              ? financialSummary
+              : null,
+        ),
+
+        if (!terminalRide) ...[
+          const SizedBox(height: 12),
+
+          buildResponsesCard(),
+        ],
+
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+
+  // ==========================================
+  // FIXED FOOTER
+  // ==========================================
 
   Widget buildBottomButton() {
-    // Ride successfully publish ho chuki hai
-    if (isPublished) {
+    if (sessionInvalid) {
       return AppButton(
-        title: 'Back to home',
-
-        height: 54,
-
+        title: 'Go Back',
+        height: 50,
         borderRadius: 12,
-
-        onPressed: returnHome,
+        onPressed: goBack,
       );
     }
 
-    // Unknown response mein duplicate publish prevent karo
+    // Published ride ke actions.
+    if (isPublished) {
+      final disabled = openingResponsePage || !foreground;
+
+      return Container(
+        padding: const EdgeInsets.all(12),
+
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: border),
+        ),
+
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+
+          children: [
+            AppButton(
+              title: terminalRide
+                  ? 'View Ride Details'
+                  : canManageJourney
+                  ? (rideStatus == 'InProgress'
+                        ? 'Continue Journey'
+                        : 'Manage Journey')
+                  : 'View Live Responses',
+
+              height: 50,
+              borderRadius: 12,
+
+              onPressed: disabled
+                  ? null
+                  : terminalRide
+                  ? openRideDetails
+                  : canManageJourney
+                  ? openJourney
+                  : openResponses,
+            ),
+
+            if (canManageJourney)
+              SizedBox(
+                width: double.infinity,
+
+                child: TextButton(
+                  onPressed: disabled ? null : openResponses,
+
+                  child: const Text(
+                    'View Live Responses',
+                    style: TextStyle(color: accent),
+                  ),
+                ),
+              ),
+
+            if (!terminalRide)
+              SizedBox(
+                width: double.infinity,
+
+                child: TextButton(
+                  onPressed: disabled ? null : openRideDetails,
+
+                  child: const Text(
+                    'View Ride Details',
+                    style: TextStyle(color: ink),
+                  ),
+                ),
+              ),
+
+            if (terminalRide)
+              TextButton(
+                onPressed: disabled ? null : returnHome,
+
+                child: const Text('Done'),
+              ),
+          ],
+        ),
+      );
+    }
+
+    // Publication uncertain ho to duplicate POST block karo.
     if (publicationUncertain) {
       return AppButton(
-        title: 'Return to home',
-
-        height: 54,
-
+        title: 'Return to Home',
+        height: 50,
         borderRadius: 12,
-
         onPressed: returnHome,
       );
     }
 
     if (needsReview) {
       return AppButton(
-        title: 'Go back and review',
-
-        height: 54,
-
+        title: 'Go Back and Review',
+        height: 50,
         borderRadius: 12,
-
         onPressed: goBack,
       );
     }
 
     return AppButton(
-      title: isPublishing ? 'Publishing ride...' : 'Publish ride',
-
+      title: 'Publish Ride',
       height: 54,
-
       borderRadius: 12,
 
       onPressed: canPublish ? publishRide : null,
     );
   }
 
-  // =====================================
-  // MAIN BUILD METHOD
-  // =====================================
+  // ==========================================
+  // MAIN BUILD
+  // ==========================================
 
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      // Publishing ke waqt accidental back prevent karo
-      canPop: !isPublishing && !isPublished && !publicationUncertain,
+      canPop:
+          !isPublishing &&
+          !isPublished &&
+          !publicationUncertain &&
+          !openingResponsePage,
+
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop &&
+            !isPublishing &&
+            !openingResponsePage &&
+            (isPublished || publicationUncertain)) {
+          returnHome();
+        }
+      },
 
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8F6F2),
+        backgroundColor: pageColor,
 
         body: SafeArea(
           child: Column(
             children: [
-              // Fixed custom navbar
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
-
                   vertical: 8,
                 ),
 
                 child: HumRahTopBar(
                   showBackButton: true,
-
                   safetyIconOnly: true,
-
                   onMenuTap: goBack,
 
                   onSafetyTap: () {
@@ -848,30 +1854,44 @@ class _DriverRideReviewScreenState extends State<DriverRideReviewScreen> {
                 ),
               ),
 
-              if (isPublishing)
-                const LinearProgressIndicator(color: AppColors.orange),
+              // Background refresh par loader nahi dikhana.
+              SizedBox(
+                height: 3,
 
-              // Scrollable content
+                child: isPublishing
+                    ? const LinearProgressIndicator(color: accent)
+                    : null,
+              ),
+
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                child: sessionInvalid
+                    ? const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(
+                            'Session unavailable. '
+                            'Please reopen your ride.',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      )
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
 
-                  child: isPublished
-                      ? buildSuccessContent()
-                      : buildReviewContent(),
-                ),
+                        child: isPublishing
+                            ? buildPublishingContent()
+                            : isPublished
+                            ? buildSuccessContent()
+                            : buildReviewContent(),
+                      ),
               ),
 
-              // Fixed footer
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              if (!isPublishing)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
 
-                decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: AppColors.border)),
+                  child: buildBottomButton(),
                 ),
-
-                child: buildBottomButton(),
-              ),
             ],
           ),
         ),

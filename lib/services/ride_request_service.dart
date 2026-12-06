@@ -66,6 +66,7 @@ class RideRequestService {
   Future<Map<String, dynamic>> getRequestPreview(int requestId) async {
     final response = await protectedApi.get(
       '/api/ride-requests/$requestId/preview',
+      timeout: ProtectedApiService.routingTimeout,
     );
 
     if (response.statusCode == 200) {

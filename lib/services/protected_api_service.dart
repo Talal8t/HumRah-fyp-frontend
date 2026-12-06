@@ -6,6 +6,8 @@ import 'api_service.dart';
 import 'session_service.dart';
 
 class ProtectedApiService {
+  static const routingTimeout = ApiService.routingTimeout;
+  static const matchingTimeout = ApiService.matchingTimeout;
   // Backend se communication ke liye
   final ApiService api;
 
@@ -15,7 +17,31 @@ class ProtectedApiService {
   ProtectedApiService({required this.api, required this.session});
 
   // Protected GET request bhejo
-  Future<http.Response> get(String path) async {
+  // Token badal sakta hai, lekin response hamesha usi authenticated session ka hona chahiye.
+  Future<http.Response> _bound(
+    String? id,
+    Future<http.Response> Function() send,
+  ) async {
+    await _checkSession(id);
+    try {
+      final response = await send();
+      await _checkSession(id);
+      return response;
+    } catch (_) {
+      // Failed response bhi purane account ka ho sakta hai.
+      await _checkSession(id);
+      rethrow;
+    }
+  }
+
+  Future<void> _checkSession(String? id) async {
+    if (id == null || await session.getSessionId() != id) {
+      throw SessionChangedException();
+    }
+  }
+
+  Future<http.Response> get(String path, {Duration? timeout}) async {
+    final sessionId = await session.getSessionId();
     // Saved access token hasil karo
     final token = await session.getToken();
 
@@ -25,10 +51,11 @@ class ProtectedApiService {
     }
 
     // Current session ID hasil karo
-    final sessionId = await session.getSessionId();
-
     // Access token ke saath request bhejo
-    final response = await api.get(path, token: token);
+    final response = await _bound(
+      sessionId,
+      () => api.get(path, token: token, timeout: timeout),
+    );
 
     // Agar token reject nahi hua to response return karo
     if (response.statusCode != 401) {
@@ -37,10 +64,11 @@ class ProtectedApiService {
 
     // Access token renew karne ki koshish karo
     final status = await session.refreshSession(api, token);
+    await _checkSession(sessionId);
 
     // Session expire ya revoke ho gayi hai
     if (status == SessionStatus.signedOut) {
-      throw StateError('Session expired. Please log in.');
+      throw SessionChangedException();
     }
 
     // Session verify nahi ho saki
@@ -61,11 +89,18 @@ class ProtectedApiService {
     }
 
     // Naye token ke saath sirf aik baar request repeat karo
-    return await api.get(path, token: newToken);
+    return await _bound(
+      sessionId,
+      () => api.get(path, token: newToken, timeout: timeout),
+    );
   }
 
   // Authentication ke saath PUT request bhejo
-  Future<http.Response> put(String path, Map<String, dynamic> data) async {
+  Future<http.Response> put(
+    String path,
+    Map<String, dynamic> data, {
+    Duration? timeout,
+  }) async {
     // Current session ki ID hasil karo
     final sessionId = await session.getSessionId();
 
@@ -78,7 +113,7 @@ class ProtectedApiService {
     final check = await get('/api/Auth/me');
 
     if (check.statusCode != 200) {
-      throw StateError('Unable to verify session.');
+      throw ApiResponseException(check.statusCode, 'Unable to verify session.');
     }
 
     // Check karo ke account/session change nahi hui
@@ -94,11 +129,18 @@ class ProtectedApiService {
     }
 
     // Actual update request sirf aik baar bhejo
-    return api.put(path, data, token: token);
+    return _bound(
+      sessionId,
+      () => api.put(path, data, token: token, timeout: timeout),
+    );
   }
 
   // Authentication ke saath POST request bhejo
-  Future<http.Response> post(String path, Map<String, dynamic> data) async {
+  Future<http.Response> post(
+    String path,
+    Map<String, dynamic> data, {
+    Duration? timeout,
+  }) async {
     // Current session ki ID lo
     final sessionId = await session.getSessionId();
 
@@ -110,7 +152,7 @@ class ProtectedApiService {
     final check = await get('/api/Auth/me');
 
     if (check.statusCode != 200) {
-      throw StateError('Unable to verify session.');
+      throw ApiResponseException(check.statusCode, 'Unable to verify session.');
     }
 
     // Latest access token lo
@@ -126,7 +168,10 @@ class ProtectedApiService {
     }
 
     // Actual POST request sirf aik baar bhejo
-    return api.post(path, data, token: token);
+    return _bound(
+      sessionId,
+      () => api.post(path, data, token: token, timeout: timeout),
+    );
   }
 
   // Write request se pehle valid token hasil karo
@@ -141,7 +186,7 @@ class ProtectedApiService {
     final check = await get('/api/Auth/me');
 
     if (check.statusCode != 200) {
-      throw StateError('Unable to verify session.');
+      throw ApiResponseException(check.statusCode, 'Unable to verify session.');
     }
 
     final token = await session.getToken();
@@ -160,18 +205,20 @@ class ProtectedApiService {
 
   // Authenticated DELETE request
   Future<http.Response> delete(String path) async {
+    final sessionId = await session.getSessionId();
     final token = await _getWriteToken();
 
-    return api.delete(path, token: token);
+    return _bound(sessionId, () => api.delete(path, token: token));
   }
 
   // Authenticated PATCH request
   Future<http.Response> patch(String path, [Map<String, dynamic>? body]) async {
+    final sessionId = await session.getSessionId();
     // Valid access token hasil karo
     final token = await _getWriteToken();
 
     // Token aur request body API service ko forward karo
-    return api.patch(path, token: token, body: body);
+    return _bound(sessionId, () => api.patch(path, token: token, body: body));
   }
 
   // Authenticated image upload
@@ -180,14 +227,18 @@ class ProtectedApiService {
     required Uint8List imageBytes,
     required String fileName,
   }) async {
+    final sessionId = await session.getSessionId();
     // Session validate karke actual token lo
     final token = await _getWriteToken();
 
-    return api.putMultipart(
-      path,
-      imageBytes: imageBytes,
-      fileName: fileName,
-      token: token,
+    return _bound(
+      sessionId,
+      () => api.putMultipart(
+        path,
+        imageBytes: imageBytes,
+        fileName: fileName,
+        token: token,
+      ),
     );
   }
 
@@ -196,9 +247,28 @@ class ProtectedApiService {
     required Map<String, String> fields,
     required Map<String, String> files,
   }) async {
+    final sessionId = await session.getSessionId();
     // Session validate karke JWT retrieve karo
     final token = await _getWriteToken();
 
-    return api.postMultipart(path, fields: fields, files: files, token: token);
+    return _bound(
+      sessionId,
+      () => api.postMultipart(path, fields: fields, files: files, token: token),
+    );
   }
+}
+
+// HTTP status UI tak rakhna; temporary failure aur confirmed access loss alag hain.
+class ApiResponseException extends StateError {
+  final int statusCode;
+  ApiResponseException(this.statusCode, super.message);
+
+  bool get accessDenied =>
+      statusCode == 401 || statusCode == 403 || statusCode == 404;
+}
+
+// Is response ko kisi naye account ki UI mein use nahin karna.
+class SessionChangedException extends StateError {
+  SessionChangedException()
+    : super('Session changed. Please reopen this screen.');
 }

@@ -7,7 +7,6 @@ import 'package:fyp/Screens/Rider/rider_preferences_screen.dart';
 
 import 'package:fyp/Screens/Driver/driver_activity_ratings_screen.dart';
 import 'package:fyp/Screens/Driver/driververification.dart';
-import 'package:fyp/Screens/Driver/driver_activity_ratings_screen.dart';
 import 'package:fyp/Screens/Driver/driver_documents_screen.dart';
 import 'package:fyp/Screens/Driver/driver_verification_status_screen.dart';
 import 'package:fyp/Screens/Driver/driving_preferences_screen.dart';

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart';
 import 'package:fyp/services/protected_api_service.dart';
 
 // Backend ki confirmed rejection
@@ -24,7 +25,11 @@ class DriverRideService {
     Map<String, dynamic> rideData,
   ) async {
     // Backend ko complete journey data bhejo
-    final response = await protectedApi.post('/api/driver/rides', rideData);
+    final response = await protectedApi.post(
+      '/api/driver/rides',
+      rideData,
+      timeout: ProtectedApiService.routingTimeout,
+    );
 
     // Ride successfully database mein create hui
     if (response.statusCode == 201) {
@@ -129,6 +134,80 @@ class DriverRideService {
     throw StateError('Unable to estimate journey cost.');
   }
 
+  // =====================================
+  // GET DETAILED JOURNEY COST ESTIMATE
+  // =====================================
+
+  Future<Map<String, dynamic>> estimateJourneyCostDetails(
+    double distanceKm,
+  ) async {
+    // Backend ki distance precision follow karo.
+    if (!distanceKm.isFinite || distanceKm <= 0) {
+      throw StateError('Invalid route distance.');
+    }
+
+    final distanceText = distanceKm.toStringAsFixed(3);
+    final requestedDistance = double.parse(distanceText);
+
+    if (requestedDistance <= 0) {
+      throw StateError('Invalid route distance.');
+    }
+
+    // Existing GET endpoint se complete breakdown retrieve karo.
+    final response = await protectedApi.get(
+      '/api/driver/rides/estimate?distanceKm=$distanceText',
+    );
+    // API ka actual status aur response check karna
+    debugPrint('Cost API Status: ${response.statusCode}');
+    debugPrint('Cost API Response: ${response.body}');
+    if (response.statusCode == 200) {
+      final result = jsonDecode(response.body);
+
+      if (result is! Map<String, dynamic>) {
+        throw StateError('Invalid cost response.');
+      }
+
+      // Backend ki numeric values valid honi chahiye.
+      final fields = [
+        'distanceKm',
+        'journeyCost',
+        'fuelPricePerLiter',
+        'fuelEfficiencyKmPerLiter',
+        'estimatedFuelLiters',
+      ];
+
+      for (final field in fields) {
+        final value = result[field];
+
+        if (value is! num || !value.isFinite || value < 0) {
+          throw StateError('Invalid journey cost breakdown.');
+        }
+      }
+
+      // Correct route distance aur configured fuel values verify karo.
+      if ((result['distanceKm'] as num).toDouble() != requestedDistance ||
+          result['currency'] != 'PKR' ||
+          (result['fuelPricePerLiter'] as num) <= 0 ||
+          (result['fuelEfficiencyKmPerLiter'] as num) <= 0 ||
+          (result['estimatedFuelLiters'] as num) <= 0) {
+        throw StateError('Invalid journey cost breakdown.');
+      }
+
+      return result;
+    }
+
+    if (response.statusCode == 401) {
+      throw StateError('Please log in again.');
+    }
+
+    throw StateError(
+      readErrorMessage(
+        response.body,
+        fallback: 'Unable to estimate journey cost.',
+      ),
+    );
+  }
+
   // Logged-in driver ki tamam published rides
   Future<List<Map<String, dynamic>>> getMyRides() async {
     final response = await protectedApi.get('/api/driver/rides');
@@ -173,6 +252,92 @@ class DriverRideService {
     }
 
     throw StateError('Unable to load ride details.');
+  }
+
+  // =====================================
+  // DRIVER JOURNEY FINANCIAL SUMMARY
+  // =====================================
+
+  Future<Map<String, dynamic>> getFinancialSummary(
+    int rideId, {
+    required Map<String, dynamic> rideState,
+  }) async {
+    final version = rideState['rowVersion'];
+    final status = rideState['rideStatus'];
+
+    // Financial response ko isi ride snapshot se compare karna.
+    if (rideId <= 0 ||
+        rideState['rideShareId'] != rideId ||
+        version is! String ||
+        version.isEmpty ||
+        status is! String ||
+        status.isEmpty) {
+      throw StateError('Invalid ride state.');
+    }
+
+    final response = await protectedApi.get(
+      '/api/driver/rides/$rideId/finances',
+    );
+
+    if (response.statusCode != 200) {
+      throw StateError(
+        readErrorMessage(
+          response.body,
+          fallback: 'Unable to load journey finances.',
+        ),
+      );
+    }
+
+    final result = jsonDecode(utf8.decode(response.bodyBytes));
+
+    if (result is! Map<String, dynamic> ||
+        result['rideShareId'] != rideId ||
+        result['rideStatus'] != status ||
+        result['rowVersion'] != version ||
+        result['currency'] != 'PKR' ||
+        result['contributionsComplete'] is! bool ||
+        result['isFinalized'] is! bool ||
+        result['calculationState'] is! String ||
+        result['passengers'] is! List) {
+      throw StateError('Journey finances are being updated.');
+    }
+
+    // Null ka matlab unavailable hai, zero nahi.
+    for (final field in [
+      'baseJourneyCost',
+      'additionalJourneyCost',
+      'totalJourneyCost',
+      'passengerContributionTotal',
+      'baseCostBalance',
+      'contributionCoveragePercentage',
+      'driverContribution',
+      'netSavings',
+      'savingsPercentage',
+    ]) {
+      final value = result[field];
+      if (value != null && (value is! num || !value.isFinite)) {
+        throw StateError('Invalid financial amount.');
+      }
+    }
+
+    final ids = <int>{};
+    for (final passenger in result['passengers'] as List) {
+      if (passenger is! Map<String, dynamic> ||
+          passenger['bookingId'] is! int ||
+          passenger['bookingId'] <= 0 ||
+          passenger['bookingStatus'] is! String ||
+          passenger['isIncluded'] is! bool ||
+          !ids.add(passenger['bookingId'] as int)) {
+        throw StateError('Invalid passenger contribution.');
+      }
+      final amount = passenger['payableAmount'];
+      if (amount != null &&
+          (amount is! num || !amount.isFinite || amount < 0)) {
+        throw StateError('Invalid passenger contribution.');
+      }
+    }
+
+    return result;
   }
 
   // Existing published ride cancel karna

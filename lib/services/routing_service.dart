@@ -98,7 +98,11 @@ class RoutingService {
       'includeSteps': false,
     };
 
-    final response = await protectedApi.post('/api/routing/routes', request);
+    final response = await protectedApi.post(
+      '/api/routing/routes',
+      request,
+      timeout: ProtectedApiService.routingTimeout,
+    );
 
     if (response.statusCode == 200) {
       final result = jsonDecode(utf8.decode(response.bodyBytes));
