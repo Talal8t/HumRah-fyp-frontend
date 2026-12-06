@@ -5,11 +5,13 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:fyp/models/route_result.dart';
 import 'package:fyp/models/stopover.dart';
+import 'package:fyp/models/group_ride_plan.dart';
 
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';
 import 'package:fyp/services/protected_api_service.dart';
 import 'package:fyp/services/profile_service.dart';
+import 'package:fyp/services/group_service.dart';
 import 'package:fyp/Screens/Driver/driverridereview.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/app_button.dart';
@@ -20,6 +22,9 @@ class DriverDeparturePreferencesScreen extends StatefulWidget {
   // PREVIOUS SCREENS KA DATA
   // =====================================
 
+  // Previous screen ki authenticated session
+  final String expectedSessionId;
+  final GroupRidePlan? groupPlan;
   final String pickupText;
   final String destinationText;
 
@@ -42,6 +47,8 @@ class DriverDeparturePreferencesScreen extends StatefulWidget {
 
   const DriverDeparturePreferencesScreen({
     super.key,
+    this.groupPlan,
+    required this.expectedSessionId,
     required this.pickupText,
     required this.destinationText,
     required this.pickupPoint,
@@ -80,6 +87,26 @@ class _DriverDeparturePreferencesScreenState
 
   String rideMode = 'Scheduled';
 
+  // Personal ride default Public; schedule default GroupOnly.
+  late String visibility = widget.groupPlan == null ? 'Public' : 'GroupOnly';
+  int? selectedGroupId;
+  String? selectedGroupName;
+  bool openingVisibility = false;
+
+  late final groupService = GroupService(
+    protectedApi: protectedApi,
+    expectedSessionId: widget.expectedSessionId,
+  );
+
+  // Schedule ka group change nahi hoga, sirf audience change ho sakti hai.
+  int? get rideGroupId =>
+      widget.groupPlan?.groupId ??
+      (visibility == 'Public' ? null : selectedGroupId);
+
+  String? get rideGroupName =>
+      widget.groupPlan?.groupName ??
+      (visibility == 'Public' ? null : selectedGroupName);
+
   DateTime? departureDate;
 
   TimeOfDay? departureTime;
@@ -101,6 +128,7 @@ class _DriverDeparturePreferencesScreenState
   Map<int, bool> compromiseValues = {};
 
   bool isLoading = true;
+  bool openingNext = false;
 
   String? errorMessage;
 
@@ -134,6 +162,8 @@ class _DriverDeparturePreferencesScreenState
 
   // Date aur time ko aik DateTime mein combine karo
   DateTime? get scheduledDeparture {
+    // Group schedule ka exact UTC time preserve karo.
+    if (widget.groupPlan != null) return widget.groupPlan!.departureUtc;
     if (departureDate == null || departureTime == null) {
       return null;
     }
@@ -152,7 +182,11 @@ class _DriverDeparturePreferencesScreenState
   // =====================================
 
   bool get canContinue {
-    if (isLoading || errorMessage != null) {
+    if (isLoading || openingNext || openingVisibility || errorMessage != null) {
+      return false;
+    }
+
+    if (visibility != 'Public' && rideGroupId == null) {
       return false;
     }
 
@@ -177,15 +211,30 @@ class _DriverDeparturePreferencesScreenState
   // LOAD ACTUAL PREFERENCES
   // =====================================
 
+  // Account change ho jaye toh purana draft continue nahi karna.
+  Future<void> verifyPlanningSession() async {
+    final id = await session.getSessionId();
+    if (id == null || id != widget.expectedSessionId) {
+      throw SessionChangedException();
+    }
+  }
+
   Future<void> loadPreferences() async {
+    if (!mounted) return;
     setState(() {
       isLoading = true;
 
       errorMessage = null;
+      preferences = [];
+      selectedValues = {};
+      compromiseValues = {};
     });
 
     try {
+      await verifyPlanningSession();
+      if (!mounted) return;
       final result = await profileService.getDriverJourneyPreferences();
+      await verifyPlanningSession();
       final availablePreferences = JourneyPreferences.validateCatalog(result);
       final values = <int, bool?>{};
       final compromises = <int, bool>{};
@@ -213,7 +262,9 @@ class _DriverDeparturePreferencesScreenState
       setState(() {
         isLoading = false;
 
-        errorMessage = 'Unable to load journey preferences.';
+        errorMessage = e is SessionChangedException
+            ? 'Session changed. Please reopen ride planning.'
+            : 'Unable to load journey preferences.';
       });
     }
   }
@@ -223,6 +274,7 @@ class _DriverDeparturePreferencesScreenState
   // =====================================
 
   void selectRideMode(String mode) {
+    if (widget.groupPlan != null) return;
     setState(() {
       rideMode = mode;
     });
@@ -233,6 +285,7 @@ class _DriverDeparturePreferencesScreenState
   // =====================================
 
   Future<void> selectDate() async {
+    if (widget.groupPlan != null) return;
     final today = DateUtils.dateOnly(DateTime.now());
 
     final initialDate = departureDate != null && !departureDate!.isBefore(today)
@@ -261,6 +314,7 @@ class _DriverDeparturePreferencesScreenState
   // =====================================
 
   Future<void> selectTime() async {
+    if (widget.groupPlan != null) return;
     final selected = await showTimePicker(
       context: context,
 
@@ -451,6 +505,317 @@ class _DriverDeparturePreferencesScreenState
   // =====================================
   // DEPARTURE DATE AND TIME
   // =====================================
+
+  // PKT clock show karo, lekin API ko original UTC timestamp jayega.
+  Widget buildGroupDeparture() {
+    final plan = widget.groupPlan!;
+    final pkt = plan.departureUtc.toUtc().add(const Duration(hours: 5));
+    final date = MaterialLocalizations.of(context).formatMediumDate(pkt);
+    final time = TimeOfDay(hour: pkt.hour, minute: pkt.minute).format(context);
+    return sectionCard(
+      children: [
+        sectionTitle('Group departure'),
+        const SizedBox(height: 12),
+        summaryRow('Group', plan.groupName),
+        summaryRow('Ride mode', 'Scheduled'),
+        summaryRow('Departure', '$date, $time PKT'),
+        const SizedBox(height: 8),
+        const Text(
+          'Departure is fixed by the selected schedule.',
+          style: TextStyle(color: AppColors.grey),
+        ),
+        if (!plan.departureUtc.isAfter(DateTime.now().toUtc()))
+          const Text(
+            'This departure has passed. Go back and select another date.',
+            style: TextStyle(color: Colors.redAccent),
+          ),
+      ],
+    );
+  }
+
+  // Backend ko exact strings bhejni hain, UI mein friendly labels dikhane hain.
+  String visibilityLabel(String value) {
+    if (value == 'GroupOnly') return 'Group Only';
+    if (value == 'GroupFirst') return 'Group First';
+    return 'Public';
+  }
+
+  String visibilityDescription(String value) {
+    if (value == 'GroupOnly') {
+      return 'Only active members of the selected group can find this ride.';
+    }
+    if (value == 'GroupFirst') {
+      return 'Group members have priority for 30 minutes after publication. '
+          'Then other eligible riders can request available seats.';
+    }
+    return 'All compatible HumRah riders can discover and request this ride.';
+  }
+
+  // Figma ke visibility bottom sheet ka simple StatefulBuilder version.
+  Future<void> chooseVisibility() async {
+    if (openingVisibility || openingNext || isLoading || errorMessage != null)
+      return;
+    setState(() => openingVisibility = true);
+    try {
+      await verifyPlanningSession();
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      final plan = widget.groupPlan;
+      final groups = <int, String>{};
+      String? lookupError;
+      if (plan == null) {
+        // Sirf logged-in user ke active groups; koi public user directory nahi.
+        try {
+          final rows = await groupService.getMyGroups();
+          for (final row in rows) {
+            final id = row['groupId'];
+            final name = row['groupName'];
+            if (id is int &&
+                id > 0 &&
+                name is String &&
+                name.trim().isNotEmpty &&
+                row['isActive'] == true) {
+              groups[id] = name;
+            }
+          }
+        } on SessionChangedException {
+          rethrow;
+        } catch (_) {
+          lookupError = 'Could not load groups. Public is still available.';
+        }
+      }
+      await verifyPlanningSession();
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+
+      String draftVisibility = visibility;
+      int? draftGroupId = plan?.groupId ?? selectedGroupId;
+      if (plan == null && !groups.containsKey(draftGroupId)) {
+        draftGroupId = null;
+      }
+
+      final result = await showModalBottomSheet<Map<String, dynamic>>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (sheetContext) {
+          return StatefulBuilder(
+            builder: (context, updateSheet) {
+              final needsGroup = plan == null && draftVisibility != 'Public';
+              final valid = !needsGroup || groups.containsKey(draftGroupId);
+              return SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      sectionTitle('Who can see this ride?'),
+                      const SizedBox(height: 12),
+                      for (final option in [
+                        'Public',
+                        'GroupOnly',
+                        'GroupFirst',
+                      ]) ...[
+                        InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () =>
+                              updateSheet(() => draftVisibility = option),
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: draftVisibility == option
+                                  ? const Color(0xFFFFF0E4)
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: draftVisibility == option
+                                    ? AppColors.orange
+                                    : AppColors.border,
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  draftVisibility == option
+                                      ? Icons.radio_button_checked
+                                      : Icons.radio_button_unchecked,
+                                  color: AppColors.orange,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        visibilityLabel(option),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        visibilityDescription(option),
+                                        style: const TextStyle(
+                                          color: AppColors.grey,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      if (plan != null)
+                        Text(
+                          'Regular Group: ${plan.groupName} (fixed by schedule)',
+                        ),
+                      if (lookupError != null)
+                        Text(
+                          lookupError,
+                          style: const TextStyle(color: Colors.redAccent),
+                        ),
+                      if (needsGroup) ...[
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Regular Group',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        if (groups.isEmpty)
+                          const Text(
+                            'No active groups available. Select Public or return to Groups.',
+                          )
+                        else
+                          DropdownButton<int>(
+                            isExpanded: true,
+                            value: draftGroupId,
+                            hint: const Text('Select a group'),
+                            items: groups.entries
+                                .map(
+                                  (entry) => DropdownMenuItem<int>(
+                                    value: entry.key,
+                                    child: Text(
+                                      entry.value,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (id) =>
+                                updateSheet(() => draftGroupId = id),
+                          ),
+                      ],
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => Navigator.pop(sheetContext),
+                              child: const Text('Cancel'),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 2,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.orange,
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: !valid
+                                  ? null
+                                  : () {
+                                      Navigator.pop(
+                                        sheetContext,
+                                        <String, dynamic>{
+                                          'visibility': draftVisibility,
+                                          'groupId':
+                                              plan?.groupId ??
+                                              (draftVisibility == 'Public'
+                                                  ? null
+                                                  : draftGroupId),
+                                          'groupName':
+                                              plan?.groupName ??
+                                              (draftVisibility == 'Public'
+                                                  ? null
+                                                  : groups[draftGroupId]),
+                                        },
+                                      );
+                                    },
+                              child: const Text('Save'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      );
+      if (!mounted) return;
+      await verifyPlanningSession();
+      if (!mounted ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          result == null)
+        return;
+      setState(() {
+        visibility = result['visibility'] as String;
+        selectedGroupId = result['groupId'] as int?;
+        selectedGroupName = result['groupName'] as String?;
+      });
+    } on SessionChangedException {
+      if (!mounted) return;
+      setState(() {
+        preferences = [];
+        selectedValues = {};
+        compromiseValues = {};
+        selectedGroupId = null;
+        selectedGroupName = null;
+        errorMessage = 'Session changed. Please reopen ride planning.';
+      });
+    } catch (_) {
+      if (mounted) showMessage('Unable to change ride visibility.');
+    } finally {
+      if (mounted) setState(() => openingVisibility = false);
+    }
+  }
+
+  Widget buildVisibilityCard() {
+    return sectionCard(
+      children: [
+        sectionTitle('Ride visibility'),
+        const SizedBox(height: 10),
+        summaryRow('Audience', visibilityLabel(visibility)),
+        if (rideGroupName != null) summaryRow('Regular Group', rideGroupName!),
+        Text(
+          visibilityDescription(visibility),
+          style: const TextStyle(color: AppColors.grey, fontSize: 12),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed:
+              openingVisibility ||
+                  openingNext ||
+                  isLoading ||
+                  errorMessage != null
+              ? null
+              : chooseVisibility,
+          icon: const Icon(Icons.visibility_outlined),
+          label: Text(openingVisibility ? 'Opening...' : 'Change visibility'),
+        ),
+      ],
+    );
+  }
 
   Widget buildDepartureCard() {
     final dateText = departureDate == null
@@ -821,7 +1186,11 @@ class _DriverDeparturePreferencesScreenState
 
   Map<String, dynamic> buildRideData() {
     return {
-      'visibility': 'Public',
+      // Public personal ride mein groupId nahi; schedule ka group hamesha preserve.
+      'visibility': visibility,
+      if (rideGroupId != null) 'groupId': rideGroupId,
+      if (widget.groupPlan != null)
+        'groupScheduleId': widget.groupPlan!.scheduleId,
 
       'vehicleId': widget.vehicleId,
 
@@ -879,42 +1248,74 @@ class _DriverDeparturePreferencesScreenState
       return;
     }
 
-    // Complete backend request prepare karo
-    final rideData = buildRideData();
+    setState(() {
+      openingNext = true;
+    });
 
-    // Preference IDs ke against display names
-    final Map<int, String> preferenceNames = {};
+    try {
+      await verifyPlanningSession();
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
 
-    for (final preference in preferences) {
-      final int id = preference['preferenceId'];
+      // Complete backend request prepare karo
+      final rideData = buildRideData();
 
-      final String code = preference['preferenceCode'];
+      // Preference IDs ke against display names
+      final Map<int, String> preferenceNames = {};
 
-      preferenceNames[id] = preferenceTitle(code);
-    }
+      for (final preference in preferences) {
+        final int id = preference['preferenceId'];
 
-    final closeJourney = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) {
-          return DriverRideReviewScreen(
-            rideData: rideData,
-            vehicleName: widget.vehicleName,
-            selectedRoute: widget.selectedRoute,
-            pickupPoint: widget.pickupPoint,
-            destinationPoint: widget.destinationPoint,
-            stopovers: List<Stopover>.of(widget.stopovers),
-            preferenceNames: preferenceNames,
-          );
-        },
-      ),
-    );
+        final String code = preference['preferenceCode'];
 
-    // Review screen se true aaye to current screen close karo
-    if (mounted &&
-        closeJourney == true &&
-        ModalRoute.of(context)?.isCurrent == true) {
-      Navigator.pop(context, true);
+        preferenceNames[id] = preferenceTitle(code);
+      }
+
+      final closeJourney = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) {
+            return DriverRideReviewScreen(
+              expectedSessionId: widget.expectedSessionId,
+              rideData: rideData,
+              groupName: rideGroupName,
+              vehicleName: widget.vehicleName,
+              selectedRoute: widget.selectedRoute,
+              pickupPoint: widget.pickupPoint,
+              destinationPoint: widget.destinationPoint,
+              stopovers: List<Stopover>.of(widget.stopovers),
+              preferenceNames: preferenceNames,
+            );
+          },
+        ),
+      );
+
+      if (!mounted) return;
+      await verifyPlanningSession();
+
+      // Review screen se true aaye to current screen close karo
+      if (mounted &&
+          closeJourney == true &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      if (e is SessionChangedException) {
+        setState(() {
+          preferences = [];
+          selectedValues = {};
+          compromiseValues = {};
+          errorMessage = 'Session changed. Please reopen ride planning.';
+        });
+      } else {
+        showMessage('Unable to continue. Please try again.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          openingNext = false;
+        });
+      }
     }
   }
 
@@ -979,16 +1380,24 @@ class _DriverDeparturePreferencesScreenState
 
                     const SizedBox(height: 24),
 
-                    buildRideMode(),
+                    if (widget.groupPlan == null)
+                      buildRideMode()
+                    else
+                      buildGroupDeparture(),
 
                     const SizedBox(height: 16),
 
                     // Instant mode mein date/time hide karo
-                    if (rideMode == 'Scheduled') ...[
+                    if (widget.groupPlan == null &&
+                        rideMode == 'Scheduled') ...[
                       buildDepartureCard(),
 
                       const SizedBox(height: 16),
                     ],
+
+                    buildVisibilityCard(),
+
+                    const SizedBox(height: 16),
 
                     buildLuggageCard(),
 

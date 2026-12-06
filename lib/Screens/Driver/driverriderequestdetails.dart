@@ -42,11 +42,39 @@ class _DriverRequestDetailsScreenState
 
   bool isLoading = true;
   bool isBusy = false;
+  bool loadingRequest = false;
+  String? loadedSessionId;
+  bool sessionInvalid = false;
+
+  // Purane account ki request aur preview dobara use na karo.
+  void invalidateSession() {
+    if (!mounted) return;
+    setState(() {
+      sessionInvalid = true;
+      request = null;
+      preview = null;
+      preferenceDefinitions = {};
+      previewError = null;
+      errorMessage = 'Session changed. Reopen this screen.';
+    });
+  }
+
+  Future<void> verifyRequestSession() async {
+    if (!mounted || sessionInvalid) throw SessionChangedException();
+    final id = await session.getSessionId();
+    if (!mounted) throw SessionChangedException();
+    if (id == null || (loadedSessionId != null && loadedSessionId != id)) {
+      invalidateSession();
+      throw SessionChangedException();
+    }
+    loadedSessionId = id;
+  }
 
   String? errorMessage;
   String? previewError;
   bool get canAccept {
-    if (isLoading ||
+    if (sessionInvalid ||
+        isLoading ||
         isBusy ||
         previewError != null ||
         request?['canAccept'] != true ||
@@ -197,6 +225,9 @@ class _DriverRequestDetailsScreenState
       if (!mounted || confirmed != true) return;
 
       try {
+        // Confirmation ke baad original session check karo.
+        await verifyRequestSession();
+        if (!mounted) return;
         // Actual booking create karo
         final booking = await bookingService.acceptRequest(
           widget.requestId,
@@ -204,9 +235,13 @@ class _DriverRequestDetailsScreenState
           agreement,
         );
 
+        await verifyRequestSession();
         if (!mounted) return;
 
         showMessage('Request accepted. Booking #${booking['bookingId']}');
+      } on SessionChangedException {
+        invalidateSession();
+        return;
       } catch (e) {
         if (!mounted) return;
 
@@ -246,7 +281,8 @@ class _DriverRequestDetailsScreenState
   // =====================================
 
   Future<void> loadRequest() async {
-    if (!mounted) return;
+    if (!mounted || sessionInvalid || loadingRequest) return;
+    loadingRequest = true;
 
     setState(() {
       isLoading = true;
@@ -258,8 +294,10 @@ class _DriverRequestDetailsScreenState
     });
 
     try {
+      await verifyRequestSession();
       // Saved request retrieve karo
       final result = await requestService.getRequestById(widget.requestId);
+      await verifyRequestSession();
 
       if (!mounted) return;
 
@@ -274,6 +312,7 @@ class _DriverRequestDetailsScreenState
             widget.requestId,
           );
 
+          await verifyRequestSession();
           // Sirf non-empty agreement ke liye definitions load karo.
           final agreement = latestPreview['preferenceAgreement'];
           if (agreement is! Map<String, dynamic>) {
@@ -284,6 +323,7 @@ class _DriverRequestDetailsScreenState
             final catalog = JourneyPreferences.validateCatalog(
               await profileService.getDriverJourneyPreferences(),
             );
+            await verifyRequestSession();
             for (final preference in catalog) {
               definitions[preference['preferenceId'] as int] = preference;
             }
@@ -300,6 +340,8 @@ class _DriverRequestDetailsScreenState
             preferenceDefinitions = definitions;
             preview = latestPreview;
           });
+        } on SessionChangedException {
+          rethrow;
         } catch (e) {
           if (!mounted) return;
 
@@ -310,6 +352,8 @@ class _DriverRequestDetailsScreenState
           });
         }
       }
+    } on SessionChangedException {
+      invalidateSession();
     } catch (e) {
       if (!mounted) return;
 
@@ -319,6 +363,7 @@ class _DriverRequestDetailsScreenState
             : 'Unable to load request details.';
       });
     } finally {
+      loadingRequest = false;
       if (mounted) {
         setState(() {
           isLoading = false;
@@ -332,7 +377,10 @@ class _DriverRequestDetailsScreenState
   // =====================================
 
   bool get canReject {
-    return !isLoading && !isBusy && request?['canReject'] == true;
+    return !sessionInvalid &&
+        !isLoading &&
+        !isBusy &&
+        request?['canReject'] == true;
   }
 
   void showMessage(String message) {
@@ -394,9 +442,15 @@ class _DriverRequestDetailsScreenState
       if (!mounted || confirmed != true) return;
 
       try {
+        await verifyRequestSession();
+        if (!mounted) return;
         await requestService.rejectRequest(widget.requestId);
+        await verifyRequestSession();
 
         showMessage('Request rejected successfully.');
+      } on SessionChangedException {
+        invalidateSession();
+        return;
       } catch (e) {
         showMessage(
           e is StateError
@@ -578,7 +632,7 @@ class _DriverRequestDetailsScreenState
         Text(previewError!, style: const TextStyle(color: Colors.redAccent)),
 
         TextButton(
-          onPressed: isBusy ? null : loadRequest,
+          onPressed: isBusy || sessionInvalid ? null : loadRequest,
           child: const Text('Refresh preview'),
         ),
       ]);
@@ -648,7 +702,7 @@ class _DriverRequestDetailsScreenState
             Text(errorMessage ?? 'Request unavailable.'),
 
             TextButton(
-              onPressed: isBusy ? null : loadRequest,
+              onPressed: isBusy || sessionInvalid ? null : loadRequest,
               child: const Text('Retry'),
             ),
           ],
@@ -707,7 +761,7 @@ class _DriverRequestDetailsScreenState
           // Invalid preview ho to refresh karne ka option
           if (!canAccept && !isBusy)
             TextButton(
-              onPressed: loadRequest,
+              onPressed: sessionInvalid ? null : loadRequest,
               child: const Text('Refresh acceptance preview'),
             ),
         ],

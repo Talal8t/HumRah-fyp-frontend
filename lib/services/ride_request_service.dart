@@ -95,17 +95,12 @@ class RideRequestService {
       '/api/ride-requests?direction=incoming',
     );
 
-    // Debugging ke liye HTTP status check karo
-    print('Incoming Requests Status: ${response.statusCode}');
-
     if (response.statusCode == 200) {
       final result = jsonDecode(response.body);
 
       if (result is! List) {
         throw StateError('Invalid requests response.');
       }
-
-      print('Total Incoming Requests: ${result.length}');
 
       final requests = List<Map<String, dynamic>>.from(result);
 
@@ -115,9 +110,6 @@ class RideRequestService {
             request['requestType'] == 'RiderRequest';
       }).toList();
     }
-
-    // Failed response ki actual reason check karo
-    print('Incoming Requests Response: ${response.body}');
 
     if (response.statusCode == 401) {
       throw StateError('Please log in again.');

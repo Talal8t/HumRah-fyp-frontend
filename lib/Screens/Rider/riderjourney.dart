@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:fyp/services/safety_service.dart';
+import 'package:fyp/widgets/ride_safety_sheet.dart';
 
 import 'package:fyp/Screens/Common/ridechat.dart';
 import 'package:fyp/models/journey_state.dart';
-
+import 'package:fyp/widgets/rating_sheet.dart';
+import 'package:fyp/services/rating_service.dart';
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';
 import 'package:fyp/services/protected_api_service.dart';
@@ -43,6 +46,338 @@ class _RiderJourneyScreenState extends State<RiderJourneyScreen>
   static const muted = Color(0xFF77716B);
   static const border = Color(0xFFDED8D0);
   static const softOrange = Color(0xFFFCEDE3);
+  // Rating sheet open hai ya nahi
+  bool openingRating = false;
+
+  // Rating status check ho raha hai
+  bool loadingRating = false;
+
+  // Backend se received rating status
+  Map<String, dynamic>? ratingStatus;
+
+  // Rating retrieve karne mein error
+  String? ratingError;
+
+  // Existing protected API reuse karo
+  late final ratingService = RatingService(protectedApi: protectedApi);
+
+  // Current booking ki rating status retrieve karo
+  Future<void> loadRatingStatus() async {
+    if (!mounted ||
+        !visible ||
+        needsSync ||
+        errorMessage != null ||
+        sessionInvalid ||
+        loadingRating ||
+        openingRating ||
+        bookingStatus != 'Completed') {
+      return;
+    }
+
+    final expectedSessionId = loadedSessionId;
+
+    if (expectedSessionId == null) return;
+
+    final currentGeneration = generation;
+
+    setState(() {
+      loadingRating = true;
+      ratingError = null;
+    });
+
+    try {
+      // Existing loaded session verify karo
+      final currentSessionId = await session.getSessionId();
+
+      if (!mounted || currentGeneration != generation) {
+        return;
+      }
+
+      if (currentSessionId != expectedSessionId) {
+        throw SessionChangedException();
+      }
+
+      // Backend se rating status hasil karo
+      final data = await ratingService.getMyRatingStatus(widget.bookingId);
+
+      final verifiedSessionId = await session.getSessionId();
+
+      if (!mounted || currentGeneration != generation) {
+        return;
+      }
+
+      if (verifiedSessionId != expectedSessionId) {
+        throw SessionChangedException();
+      }
+
+      setState(() {
+        ratingStatus = data;
+      });
+    } on SessionChangedException {
+      if (mounted) {
+        setState(() {
+          ratingStatus = null;
+          ratingError = 'Session unavailable.';
+        });
+
+        clearSessionData();
+      }
+    } catch (e) {
+      if (!mounted || currentGeneration != generation) {
+        return;
+      }
+
+      setState(() {
+        ratingStatus = null;
+        ratingError = 'Unable to load rating status.';
+      });
+
+      if (e is ApiResponseException &&
+          (e.statusCode == 401 || e.statusCode == 403 || e.statusCode == 404)) {
+        clearSessionData();
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          loadingRating = false;
+        });
+      }
+    }
+  }
+
+  // Driver ko rate karne ke liye bottom sheet open karo
+
+  // Completed booking ke driver ko rate karna
+  Future<void> openRatingSheet() async {
+    if (!mounted ||
+        !visible ||
+        openingRating ||
+        loadingRating ||
+        needsSync ||
+        errorMessage != null ||
+        sessionInvalid ||
+        bookingStatus != 'Completed') {
+      return;
+    }
+
+    final expectedSessionId = loadedSessionId;
+
+    if (expectedSessionId == null) return;
+
+    // Purani pending journey responses invalidate karo
+    final currentGeneration = ++generation;
+
+    setState(() {
+      openingRating = true;
+    });
+
+    // Rating sheet open hone par polling band karo
+    stopAutomaticUpdates();
+
+    try {
+      // Current authenticated session verify karo
+      await verifySession();
+
+      if (!mounted ||
+          !foreground ||
+          sessionInvalid ||
+          currentGeneration != generation ||
+          bookingStatus != 'Completed' ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+
+      // Common rating bottom sheet
+      await showModalBottomSheet<bool>(
+        context: context,
+
+        isScrollControlled: true,
+
+        isDismissible: false,
+
+        enableDrag: false,
+
+        backgroundColor: Colors.transparent,
+
+        builder: (_) => RatingSheet(
+          bookingId: widget.bookingId,
+          expectedSessionId: expectedSessionId,
+        ),
+      );
+
+      // Sheet close hone par session dobara verify karo
+      await verifySession();
+    } catch (_) {
+      if (mounted && !sessionInvalid) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Unable to open rating.')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          openingRating = false;
+
+          // Rating ki latest status dobara retrieve karni hai
+          ratingStatus = null;
+          ratingError = null;
+
+          needsSync = true;
+        });
+
+        if (foreground && !sessionInvalid) {
+          // Journey polling dobara start karo
+          startAutomaticUpdates();
+
+          // Fresh journey aur rating status retrieve karo
+          await loadJourney();
+        }
+      }
+    }
+  }
+
+  // Completed booking ka rating section
+  Widget buildDriverRatingCard() {
+    // Incomplete booking par rating show nahi karni
+    if (booking?['bookingStatus'] != 'Completed') {
+      return const SizedBox.shrink();
+    }
+
+    final alreadyRated = ratingStatus?['alreadyRated'] == true;
+
+    final canRate = ratingStatus?['canRate'] == true;
+
+    final savedRating = ratingStatus?['myRating'];
+
+    final score = savedRating is Map<String, dynamic>
+        ? savedRating['score']
+        : null;
+
+    return Container(
+      width: double.infinity,
+
+      margin: const EdgeInsets.only(top: 16),
+
+      padding: const EdgeInsets.all(16),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+
+        borderRadius: BorderRadius.circular(16),
+
+        border: Border.all(color: const Color(0xFFDED8D0)),
+      ),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+
+        children: [
+          Text(
+            alreadyRated ? 'Your Rating' : 'Rate Your Driver',
+
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: ink,
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          Text(
+            alreadyRated
+                ? 'You have already rated this journey.'
+                : 'How was your experience with $driverName?',
+
+            style: const TextStyle(color: muted, fontSize: 13),
+          ),
+
+          const SizedBox(height: 16),
+
+          if (loadingRating)
+            const Center(child: CircularProgressIndicator(color: accent))
+          else if (ratingError != null) ...[
+            Text(
+              ratingError!,
+
+              style: const TextStyle(color: Colors.red, fontSize: 12),
+            ),
+
+            TextButton(
+              onPressed: sessionInvalid ? null : loadRatingStatus,
+
+              child: const Text('Retry'),
+            ),
+          ] else ...[
+            // Saved stars display karo
+            if (alreadyRated && score is int && score >= 1 && score <= 5) ...[
+              Row(
+                children: List.generate(5, (index) {
+                  return Icon(
+                    index < score
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+
+                    color: accent,
+
+                    size: 30,
+                  );
+                }),
+              ),
+
+              const SizedBox(height: 8),
+
+              Text(
+                '$score / 5 stars',
+
+                style: const TextStyle(
+                  color: accent,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 16),
+            ],
+
+            SizedBox(
+              width: double.infinity,
+
+              child: ElevatedButton(
+                onPressed:
+                    openingRating ||
+                        sessionInvalid ||
+                        (ratingStatus != null && !canRate && !alreadyRated)
+                    ? null
+                    : openRatingSheet,
+
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: accent,
+
+                  foregroundColor: Colors.white,
+
+                  minimumSize: const Size(0, 48),
+
+                  elevation: 0,
+
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+
+                child: Text(
+                  openingRating
+                      ? 'Opening...'
+                      : alreadyRated
+                      ? 'View Rating'
+                      : 'Rate Driver',
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
   // ==========================================
   // BACKEND SERVICES
@@ -66,6 +401,7 @@ class _RiderJourneyScreenState extends State<RiderJourneyScreen>
   bool isLoading = false;
   bool foreground = true;
   bool openingChat = false;
+  bool openingSafety = false;
   bool progressExpanded = false;
   bool needsSync = true;
   bool refreshQueued = false;
@@ -96,6 +432,8 @@ class _RiderJourneyScreenState extends State<RiderJourneyScreen>
       mounted &&
       foreground &&
       !openingChat &&
+      !openingSafety &&
+      !openingRating &&
       !sessionInvalid &&
       ModalRoute.of(context)?.isCurrent == true;
 
@@ -291,6 +629,8 @@ class _RiderJourneyScreenState extends State<RiderJourneyScreen>
       journey = null;
       booking = null;
       needsSync = true;
+      ratingStatus = null;
+      ratingError = null;
 
       connectionWarning = null;
       errorMessage = 'Journey access unavailable. Please reopen your journey.';
@@ -372,6 +712,14 @@ class _RiderJourneyScreenState extends State<RiderJourneyScreen>
         connectionWarning = null;
         needsSync = false;
       });
+      // Completed booking ki rating status aik dafa retrieve karo
+      if (bookingStatus == 'Completed' &&
+          ratingStatus == null &&
+          ratingError == null &&
+          !loadingRating &&
+          !openingRating) {
+        await loadRatingStatus();
+      }
     } catch (error) {
       if (!mounted || currentGeneration != generation) return;
       try {
@@ -1158,11 +1506,14 @@ class _RiderJourneyScreenState extends State<RiderJourneyScreen>
 
           label(subtitle),
 
-          // Completed booking par actual final summary show karo.
+          // Completed booking ki summary aur rating show karo
           if (bookingStatus == 'Completed') ...[
             const SizedBox(height: 14),
 
             completedSummary(own),
+
+            // Driver ko rate karne ka section
+            buildDriverRatingCard(),
           ],
 
           // =====================================
@@ -1243,6 +1594,78 @@ class _RiderJourneyScreenState extends State<RiderJourneyScreen>
   // HEADER
   // ==========================================
 
+  // Ride Safety sirf current loaded journey aur same login session se open karo.
+  bool get canOpenSafety =>
+      foreground &&
+      !sessionInvalid &&
+      !openingSafety &&
+      loadedSessionId != null &&
+      rideStatus == 'InProgress' &&
+      activeBooking &&
+      !needsSync &&
+      errorMessage == null &&
+      !openingRating &&
+      !openingChat;
+
+  Future<void> openRideSafety() async {
+    if (!visible || !canOpenSafety) return;
+    final expectedId = loadedSessionId!;
+    final rideId = widget.rideId;
+    final bookingId = widget.bookingId;
+    final currentGeneration = ++generation;
+    setState(() => openingSafety = true);
+    try {
+      if (await session.getSessionId() != expectedId) {
+        clearSessionData();
+        return;
+      }
+      if (!mounted ||
+          !foreground ||
+          sessionInvalid ||
+          generation != currentGeneration ||
+          !(widget.rideId == rideId && widget.bookingId == bookingId) ||
+          ModalRoute.of(context)?.isCurrent != true)
+        return;
+
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        isDismissible: false,
+        enableDrag: false,
+        backgroundColor: Colors.white,
+        builder: (_) => RideSafetySheet(
+          rideId: rideId,
+          bookingId: bookingId,
+          safetyService: SafetyService(
+            protectedApi: protectedApi,
+            expectedSessionId: expectedId,
+          ),
+          journeyStillValid: () =>
+              mounted &&
+              !sessionInvalid &&
+              loadedSessionId == expectedId &&
+              widget.rideId == rideId &&
+              widget.bookingId == bookingId,
+        ),
+      );
+      if (await session.getSessionId() != expectedId) clearSessionData();
+    } catch (_) {
+      if (mounted && !sessionInvalid) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to open ride safety.')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          openingSafety = false;
+          needsSync = true;
+        });
+        if (foreground && !sessionInvalid) await loadJourney();
+      }
+    }
+  }
+
   Widget buildHeader() {
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -1298,8 +1721,15 @@ class _RiderJourneyScreenState extends State<RiderJourneyScreen>
             ),
           ),
 
-          // Manual refresh button remove kar diya hai.
-          const SizedBox(width: 48),
+          // Active ride ke liye safety action.
+          if (canOpenSafety)
+            IconButton(
+              tooltip: 'Ride safety',
+              onPressed: openRideSafety,
+              icon: const Icon(Icons.shield_outlined, color: accent),
+            )
+          else
+            const SizedBox(width: 48),
         ],
       ),
     );

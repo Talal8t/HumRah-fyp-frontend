@@ -56,7 +56,11 @@ class _RideChatScreenState extends State<RideChatScreen>
   final input = TextEditingController();
 
   final scroll = ScrollController();
+  // Read receipt ki request chal rahi hai ya nahi
+  bool markingRead = false;
 
+  // Aakhri successfully confirmed read message ki ID
+  int lastReadThrough = 0;
   // =====================================
   // STATE MANAGEMENT
   // =====================================
@@ -89,7 +93,8 @@ class _RideChatScreenState extends State<RideChatScreen>
   @override
   void initState() {
     super.initState();
-
+    // User scroll kare toh read receipt check karo
+    scroll.addListener(scheduleReadReceipt);
     WidgetsBinding.instance.addObserver(this);
 
     final state = WidgetsBinding.instance.lifecycleState;
@@ -101,6 +106,136 @@ class _RideChatScreenState extends State<RideChatScreen>
     }
   }
 
+  // Latest unread incoming message ki ID hasil karo
+  int getLatestUnreadMessageId() {
+    int latestId = 0;
+
+    for (final message in messages) {
+      final messageId = message['messageId'];
+
+      // Sirf received aur unread messages check karo
+      if (message['isMine'] == false &&
+          message['readAt'] == null &&
+          messageId is int) {
+        // Sab se bari message ID save karo
+        if (messageId > latestId) {
+          latestId = messageId;
+        }
+      }
+    }
+
+    return latestId;
+  }
+
+  // Received messages ko read mark karna
+  Future<void> markIncomingMessagesAsRead() async {
+    // Screen active aur data successfully loaded hona chahiye
+    if (!mounted ||
+        !foreground ||
+        !loaded ||
+        loading ||
+        sending ||
+        markingRead ||
+        accessDenied ||
+        error != null) {
+      return;
+    }
+
+    // Chat kisi doosri screen ke peechay open na ho
+    if (ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+
+    // User latest messages ke paas hona chahiye
+    if (!scroll.hasClients || scroll.position.extentAfter > 8) {
+      return;
+    }
+
+    // Latest unread incoming message ki ID
+    final throughId = getLatestUnreadMessageId();
+
+    // Koi naya unread message available nahi hai
+    if (throughId <= lastReadThrough) {
+      return;
+    }
+
+    // Current lifecycle generation save karo
+    final epoch = generation;
+
+    setState(() {
+      markingRead = true;
+    });
+
+    try {
+      // Current authenticated session verify karo
+      await verifyChatSession();
+
+      if (!mounted ||
+          !foreground ||
+          epoch != generation ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          !scroll.hasClients ||
+          scroll.position.extentAfter > 8) {
+        return;
+      }
+
+      // Backend ko read confirmation bhejo
+      await messagesService.markMessagesAsRead(
+        widget.rideId,
+        widget.bookingId,
+        throughId,
+      );
+
+      // API request ke baad session verify karo
+      await verifyChatSession();
+
+      if (!mounted || epoch != generation) {
+        return;
+      }
+
+      // Successful read receipt confirm ho gayi
+      lastReadThrough = throughId;
+
+      // Backend se updated readAt values retrieve karni hain
+      refreshQueued = true;
+    } on SessionChangedException {
+      if (mounted) {
+        setState(denyAccess);
+      }
+    } on ConversationAccessException {
+      if (mounted && epoch == generation) {
+        setState(denyAccess);
+      }
+    } catch (_) {
+      // Temporary failure par read status change mat karo
+      // Agli polling request par dobara try ho sakta hai
+    } finally {
+      if (mounted) {
+        setState(() {
+          markingRead = false;
+        });
+
+        if (foreground && !accessDenied) {
+          if (epoch != generation) {
+            scheduleRefresh();
+          } else {
+            flushRefresh();
+          }
+        }
+      }
+    }
+  }
+
+  // UI render hone ke baad read receipt check karo
+  void scheduleReadReceipt() {
+    if (!mounted) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      markIncomingMessagesAsRead();
+    });
+  }
   // =====================================
   // AUTOMATIC UPDATES
   // =====================================
@@ -136,13 +271,15 @@ class _RideChatScreenState extends State<RideChatScreen>
   }
 
   // Agar already request chal rahi hai to duplicate request na bhejo.
+  // Duplicate refresh requests prevent karna
   void flushRefresh() {
     if (!mounted ||
         !foreground ||
         accessDenied ||
         !refreshQueued ||
         loading ||
-        sending) {
+        sending ||
+        markingRead) {
       return;
     }
 
@@ -202,6 +339,8 @@ class _RideChatScreenState extends State<RideChatScreen>
     WidgetsBinding.instance.removeObserver(this);
 
     input.dispose();
+    // Scroll listener remove karo
+    scroll.removeListener(scheduleReadReceipt);
 
     scroll.dispose();
 
@@ -259,7 +398,8 @@ class _RideChatScreenState extends State<RideChatScreen>
     timer?.cancel();
     eventTimer?.cancel();
     canSend = false;
-
+    lastReadThrough = 0;
+    refreshQueued = false;
     accessDenied = true;
 
     unsubscribeRealtime?.call();
@@ -284,7 +424,12 @@ class _RideChatScreenState extends State<RideChatScreen>
   }
 
   Future<void> loadMessages({bool older = false}) async {
-    if (!mounted || !foreground || loading || sending || accessDenied) {
+    if (!mounted ||
+        !foreground ||
+        loading ||
+        sending ||
+        markingRead ||
+        accessDenied) {
       return;
     }
 
@@ -358,6 +503,9 @@ class _RideChatScreenState extends State<RideChatScreen>
         } else {
           flushRefresh();
         }
+
+        // Messages render hone ke baad read receipt check karo
+        scheduleReadReceipt();
       }
     }
   }
@@ -379,6 +527,7 @@ class _RideChatScreenState extends State<RideChatScreen>
     if (!foreground ||
         sending ||
         loading ||
+        markingRead ||
         accessDenied ||
         (!canSend && pendingId == null)) {
       return;
@@ -441,6 +590,10 @@ class _RideChatScreenState extends State<RideChatScreen>
         pendingText = null;
 
         input.clear();
+      }
+    } on SessionChangedException {
+      if (mounted) {
+        setState(denyAccess);
       }
     } on ConversationAccessException {
       if (mounted && epoch == generation) {
@@ -526,10 +679,16 @@ class _RideChatScreenState extends State<RideChatScreen>
                     ),
                   ),
 
-                  if (mine && message['readAt'] != null) ...[
+                  // Sirf apne sent messages par status show karo
+                  if (mine) ...[
                     const SizedBox(width: 6),
 
-                    const Icon(Icons.done_all, color: Colors.white, size: 15),
+                    Icon(
+                      message['readAt'] != null ? Icons.done_all : Icons.done,
+
+                      color: Colors.white,
+                      size: 15,
+                    ),
                   ],
                 ],
               ),

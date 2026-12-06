@@ -18,11 +18,13 @@ import 'riderfindingride.dart';
 class RiderRequestStatusScreen extends StatefulWidget {
   final int requestId;
   final bool fromMatching;
+  final String? expectedSessionId;
 
   const RiderRequestStatusScreen({
     super.key,
     required this.requestId,
     this.fromMatching = false,
+    this.expectedSessionId,
   });
 
   @override
@@ -131,6 +133,7 @@ class _RiderRequestStatusScreenState extends State<RiderRequestStatusScreen>
   @override
   void initState() {
     super.initState();
+    loadedSessionId = widget.expectedSessionId;
 
     WidgetsBinding.instance.addObserver(this);
 
@@ -537,7 +540,7 @@ class _RiderRequestStatusScreenState extends State<RiderRequestStatusScreen>
     try {
       await verifySession();
 
-      if (!visible || !hasJourney) return;
+      if (!mounted || !visible || !hasJourney) return;
 
       // Journey dobara automatically open nahi karni.
       journeyOpened = true;
@@ -592,7 +595,7 @@ class _RiderRequestStatusScreenState extends State<RiderRequestStatusScreen>
     try {
       await verifySession();
 
-      if (!visible || !canSearch || error != null) return;
+      if (!mounted || !visible || !canSearch || error != null) return;
 
       // Matching screen se aaye thay toh wapas wahin jao.
       if (widget.fromMatching) {
@@ -604,7 +607,10 @@ class _RiderRequestStatusScreenState extends State<RiderRequestStatusScreen>
       await Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => RiderFindingRideScreen(initialPlan: plan!),
+          builder: (_) => RiderFindingRideScreen(
+            initialPlan: plan!,
+            expectedSessionId: loadedSessionId,
+          ),
         ),
       );
     } catch (_) {

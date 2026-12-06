@@ -6,9 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:fyp/Screens/Driver/drivermyrides.dart';
+import 'package:fyp/Screens/Common/saved_locations_screen.dart';
 
 import 'dart:async';
 
+import 'package:fyp/Screens/Common/saved_routes_screen.dart';
+import 'package:fyp/Screens/Common/regular_groups_screen.dart';
+import 'package:fyp/Screens/Common/safety_centre_screen.dart';
+import 'package:fyp/models/stopover.dart';
 import 'package:fyp/Screens/Common/notifications_screen.dart';
 import 'package:fyp/models/route_result.dart';
 import 'package:fyp/services/routing_service.dart';
@@ -16,6 +21,7 @@ import 'package:fyp/models/location_result.dart';
 import 'package:fyp/services/location_service.dart';
 import 'package:fyp/widgets/location_suggestions.dart';
 import 'package:fyp/Screens/Common/profilescreen.dart';
+import 'package:fyp/Screens/Common/conversations_screen.dart';
 import 'package:fyp/Screens/Driver/driverroutestopover.dart';
 
 import 'package:fyp/theme/app_colors.dart';
@@ -90,7 +96,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
 
   // Selected location par map camera move karna
   LatLng? _mapFocus;
-
+  bool openingSavedRoutes = false;
   // Destination search icon se keyboard open karna
   final FocusNode _destinationFocus = FocusNode();
   // =====================================
@@ -260,6 +266,116 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     }
   }
 
+  Future<void> openSavedRoutes() async {
+    if (!mounted || openingSavedRoutes) return;
+
+    openingSavedRoutes = true;
+
+    try {
+      _closeLocationSearch();
+
+      FocusScope.of(context).unfocus();
+
+      final sessionService = SessionService();
+
+      final expectedSessionId = await sessionService.getSessionId();
+
+      if (!mounted || expectedSessionId == null) {
+        return;
+      }
+
+      // Saved Routes screen open karo
+      final selected = await Navigator.push<Map<String, dynamic>>(
+        context,
+
+        MaterialPageRoute<Map<String, dynamic>>(
+          builder: (_) => const SavedRoutesScreen(isDriver: true),
+        ),
+      );
+
+      // User ne koi route select nahi ki
+      if (!mounted || selected == null) return;
+
+      final currentSessionId = await sessionService.getSessionId();
+
+      if (!mounted) return;
+
+      if (currentSessionId != expectedSessionId ||
+          selected['expectedSessionId'] != expectedSessionId) {
+        showMessage('Session changed. Please select your route again.');
+
+        return;
+      }
+
+      // Selected route ki values retrieve karo
+      final pickupText = selected['pickupText'];
+
+      final destinationText = selected['destinationText'];
+
+      final pickup = selected['pickupPoint'];
+
+      final destination = selected['destinationPoint'];
+
+      final stops = selected['stopovers'];
+
+      if (pickupText is! String ||
+          destinationText is! String ||
+          pickup is! LatLng ||
+          destination is! LatLng ||
+          stops is! List<Stopover> ||
+          stops.length > 5) {
+        showMessage('Invalid saved route.');
+        return;
+      }
+
+      // =====================================
+      // EXISTING DRIVER ELIGIBILITY CHECK
+      // =====================================
+
+      await _runDriverTask(
+        onAllowed: () async {
+          // Eligibility check ke baad session dobara verify karo
+          final id = await sessionService.getSessionId();
+
+          if (!mounted ||
+              id != expectedSessionId ||
+              ModalRoute.of(context)?.isCurrent != true) {
+            return;
+          }
+
+          // Existing driver route planning screen
+          await Navigator.push<bool>(
+            context,
+
+            MaterialPageRoute<bool>(
+              settings: const RouteSettings(name: '/driver/create-route'),
+
+              builder: (_) => DriverRouteStopoversScreen(
+                pickupText: pickupText,
+
+                destinationText: destinationText,
+
+                pickupPoint: pickup,
+
+                destinationPoint: destination,
+
+                initialStopovers: stops,
+
+                expectedSessionId: expectedSessionId,
+              ),
+            ),
+          );
+        },
+      );
+    } catch (_) {
+      if (mounted) {
+        showMessage('Unable to open saved route.');
+      }
+    } finally {
+      openingSavedRoutes = false;
+    }
+  }
+
   void _startLocationSearch(String value, {required bool isPickup}) {
     // Pehle scheduled search cancel karo
     _searchTimer?.cancel();
@@ -356,6 +472,42 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
 
       _searchError = null;
     });
+  }
+
+  // Saved Places screen open karo
+  Future<void> openSavedPlaces() async {
+    if (!mounted ||
+        openingSavedRoutes ||
+        isSwitchingMode ||
+        _driverActionInProgress) {
+      return;
+    }
+
+    // Saved screens ki duplicate navigation prevent karo
+    openingSavedRoutes = true;
+
+    try {
+      _closeLocationSearch();
+
+      FocusScope.of(context).unfocus();
+
+      final id = await session.getSessionId();
+
+      if (!mounted || id == null || ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const SavedLocationsScreen()),
+      );
+    } catch (_) {
+      if (mounted) {
+        showMessage('Unable to open saved places.');
+      }
+    } finally {
+      openingSavedRoutes = false;
+    }
   }
   // ============================================
   // LOAD USER PROFILE
@@ -1265,8 +1417,82 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
   // DRAWER ACTIONS
   // ============================================
 
+  // Dono modes aik hi shared Groups screen use karenge.
+  Future<void> openRegularGroups() async {
+    if (!mounted ||
+        openingSavedRoutes ||
+        isSwitchingMode ||
+        _driverActionInProgress)
+      return;
+    openingSavedRoutes = true;
+    try {
+      _closeLocationSearch();
+      FocusScope.of(context).unfocus();
+      final id = await session.getSessionId();
+      if (!mounted || id == null || ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => RegularGroupsScreen(expectedSessionId: id),
+        ),
+      );
+    } catch (_) {
+      if (mounted) showMessage('Unable to open regular groups.');
+    } finally {
+      openingSavedRoutes = false;
+    }
+  }
+
+  // Safety Centre ke liye same navigation aur session checks.
+  Future<void> openSafetyCentre() async {
+    if (!mounted ||
+        openingSavedRoutes ||
+        isSwitchingMode ||
+        _driverActionInProgress)
+      return;
+    openingSavedRoutes = true;
+    try {
+      _closeLocationSearch();
+      FocusScope.of(context).unfocus();
+      final id = await session.getSessionId();
+      if (!mounted || id == null || ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => SafetyCentreScreen(expectedSessionId: id),
+        ),
+      );
+    } catch (_) {
+      if (mounted) showMessage('Unable to open Safety Centre.');
+    } finally {
+      openingSavedRoutes = false;
+    }
+  }
+
   void _onDriverDrawerItem(String title) {
     final item = title.trim().toLowerCase();
+    if (item == 'safety') {
+      openSafetyCentre();
+      return;
+    }
+    if (item == 'regular groups') {
+      openRegularGroups();
+      return;
+    }
+
+    if (item == 'saved routes') {
+      openSavedRoutes();
+      return;
+    }
+
+    if (item == 'saved places') {
+      openSavedPlaces();
+      return;
+    }
     if (item == 'my rides') {
       openMyRides();
       return;
@@ -1296,6 +1522,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
 
       return;
     }
+    if (item == 'messages') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const ConversationsScreen()),
+      );
+
+      return;
+    }
 
     // Normal browsing aur settings accessible rahengi
     showMessage('$title screen will be connected later');
@@ -1309,8 +1543,19 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     return Expanded(
       child: InkWell(
         onTap: () {
+          if (title == 'Regular Groups') {
+            openRegularGroups();
+            return;
+          }
+
           if (title == 'My Rides') {
             openMyRides();
+            return;
+          }
+
+          // Saved Routes screen open karo
+          if (title == 'Saved Routes') {
+            openSavedRoutes();
             return;
           }
 
@@ -1325,14 +1570,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
 
             Text(
               title,
-
               textAlign: TextAlign.center,
-
               style: const TextStyle(
                 fontSize: 12,
-
                 color: AppColors.grey,
-
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1495,9 +1736,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 scaffoldKey.currentState?.openDrawer();
               },
 
-              onSafetyTap: () {
-                showMessage('Safety features coming later');
-              },
+              onSafetyTap: openSafetyCentre,
             ),
 
             const SizedBox(height: 12),

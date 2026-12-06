@@ -326,10 +326,15 @@ class HumRahDrawer extends StatelessWidget {
                   ),
 
                   menuItem(context, 'Regular Groups', Icons.groups_outlined),
+// User ke saved routes
+                  menuItem(context, 'Saved Routes', Icons.bookmark_outline),
 
+                  // User ki frequently visited locations
+                  menuItem(context, 'Saved Places', Icons.location_on_outlined),
                   sectionTitle('OTHER'),
 
                   menuItem(context, 'Notifications', Icons.notifications_none),
+                  menuItem(context, 'Messages', Icons.chat_bubble_outline),
 
                   menuItem(context, 'Safety', Icons.shield_outlined),
 

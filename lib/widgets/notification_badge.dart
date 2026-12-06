@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';
 import 'package:fyp/services/protected_api_service.dart';
 import 'package:fyp/services/notification_service.dart';
+import 'package:fyp/services/shared_realtime_service.dart';
 import 'package:fyp/theme/app_colors.dart';
 
 class NotificationBadge extends StatefulWidget {
@@ -13,17 +16,29 @@ class NotificationBadge extends StatefulWidget {
 }
 
 class _NotificationBadgeState extends State<NotificationBadge> {
-  // Backend se communication ke liye
+  // Services ke objects
   final ApiService api = ApiService();
-
-  // Current user ki session ke liye
   final SessionService session = SessionService();
 
-  // Notification service ka object
   late final NotificationService notificationService;
 
-  // Null ka matlab count abhi receive nahi hua
+  // Unread notifications ki tadaad
   int? unreadCount;
+
+  // SignalR subscription cancel karne ke liye
+  VoidCallback? unsubscribe;
+
+  // Backup refresh timer
+  Timer? refreshTimer;
+
+  // Duplicate API requests se bachna
+  bool isLoading = false;
+
+  // Request ke darmiyan event receive ho toh yaad rakho
+  bool refreshPending = false;
+
+  // Current authenticated session
+  String? badgeSessionId;
 
   @override
   void initState() {
@@ -33,57 +48,90 @@ class _NotificationBadgeState extends State<NotificationBadge> {
       protectedApi: ProtectedApiService(api: api, session: session),
     );
 
+    // SignalR notification events receive karo
+    unsubscribe = SharedRealtimeService.instance.subscribe((resources) {
+      loadUnreadCount();
+    }, resources: {'Notifications'});
+
+    // Backup refresh har 30 seconds baad
+    refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        loadUnreadCount();
+      }
+    });
+
+    // Initial unread count hasil karo
     loadUnreadCount();
   }
 
   // Backend se unread notifications ki tadaad hasil karna
   Future<void> loadUnreadCount() async {
+    if (!mounted) return;
+
+    // Agar request pehle se chal rahi hai
+    if (isLoading) {
+      refreshPending = true;
+      return;
+    }
+
+    isLoading = true;
+    refreshPending = false;
+
     try {
-      // Request se pehle current session hasil karo
+      // Current session hasil karo
       final sessionId = await session.getSessionId();
 
-      if (!mounted || sessionId == null) return;
+      if (!mounted) return;
 
-      // Notification count backend se hasil karo
+      if (sessionId == null) {
+        throw SessionChangedException();
+      }
+
+      // Badge ko current session ke sath bind karo
+      badgeSessionId ??= sessionId;
+
+      if (badgeSessionId != sessionId) {
+        throw SessionChangedException();
+      }
+
+      // Backend se unread count hasil karo
       final count = await notificationService.getUnreadCount();
 
-      // Confirm karo ke account change nahi hua
+      // Request ke darmiyan session change check karo
       final currentSessionId = await session.getSessionId();
 
       if (!mounted) return;
 
-      if (sessionId != currentSessionId) {
-        setState(() {
-          unreadCount = null;
-        });
-        return;
+      if (currentSessionId != badgeSessionId) {
+        throw SessionChangedException();
       }
 
-      // UI mein latest count show karo
+      // Latest count UI mein show karo
       setState(() {
         unreadCount = count;
       });
     } catch (_) {
       if (!mounted) return;
 
-      // Error par unknown count ko display mat karo
+      // Unknown ya unauthorized count display mat karo
       setState(() {
         unreadCount = null;
       });
+    } finally {
+      isLoading = false;
+
+      // Request ke darmiyan event aya tha
+      if (mounted && refreshPending) {
+        refreshPending = false;
+
+        loadUnreadCount();
+      }
     }
   }
 
   @override
-  void dispose() {
-    // HTTP client ke resources release karo
-    api.close();
-
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    // Count available na ho ya zero ho to badge hide karo
+    // Zero ya unavailable count par badge hide karo
     if (unreadCount == null || unreadCount! <= 0) {
       return const SizedBox.shrink();
     }
@@ -103,5 +151,19 @@ class _NotificationBadgeState extends State<NotificationBadge> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    // SignalR subscription remove karo
+    unsubscribe?.call();
+
+    // Backup timer band karo
+    refreshTimer?.cancel();
+
+    // HTTP client close karo
+    api.close();
+
+    super.dispose();
   }
 }

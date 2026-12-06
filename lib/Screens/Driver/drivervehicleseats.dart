@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:fyp/models/route_result.dart';
 import 'package:fyp/models/stopover.dart';
+import 'package:fyp/models/group_ride_plan.dart';
 
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';
@@ -15,6 +16,9 @@ import 'package:fyp/widgets/topbar.dart';
 
 class DriverVehicleSeatsScreen extends StatefulWidget {
   // Previous route screen se received data
+  // Previous screen ki authenticated session
+  final String expectedSessionId;
+  final GroupRidePlan? groupPlan;
   final String pickupText;
   final String destinationText;
   // Original route ka index
@@ -31,6 +35,8 @@ class DriverVehicleSeatsScreen extends StatefulWidget {
 
   const DriverVehicleSeatsScreen({
     super.key,
+    this.groupPlan,
+    required this.expectedSessionId,
     required this.pickupText,
     required this.destinationText,
     required this.pickupPoint,
@@ -78,6 +84,7 @@ class _DriverVehicleSeatsScreenState extends State<DriverVehicleSeatsScreen> {
   }
 
   bool isLoading = true;
+  bool openingNext = false;
 
   String? errorMessage;
 
@@ -98,6 +105,7 @@ class _DriverVehicleSeatsScreenState extends State<DriverVehicleSeatsScreen> {
   // Next screen par jane ki validation
   bool get canContinue {
     return !isLoading &&
+        !openingNext &&
         errorMessage == null &&
         selectedVehicleId != null &&
         availableSeats >= 1 &&
@@ -177,7 +185,16 @@ class _DriverVehicleSeatsScreenState extends State<DriverVehicleSeatsScreen> {
   // LOAD ACTUAL VEHICLES
   // =====================================
 
+  // Account change ho jaye toh purana draft continue nahi karna.
+  Future<void> verifyPlanningSession() async {
+    final id = await session.getSessionId();
+    if (id == null || id != widget.expectedSessionId) {
+      throw SessionChangedException();
+    }
+  }
+
   Future<void> loadVehicles() async {
+    if (!mounted) return;
     setState(() {
       isLoading = true;
 
@@ -193,8 +210,11 @@ class _DriverVehicleSeatsScreenState extends State<DriverVehicleSeatsScreen> {
 
     try {
       // Backend se driver ki tamam vehicles lo
+      await verifyPlanningSession();
+      if (!mounted) return;
       final result = await vehicleService.getMyVehicles();
-      debugPrint(result.toString()); // Sirf eligible vehicles filter karo
+      await verifyPlanningSession();
+      // Sirf eligible vehicles filter karo
       final eligibleVehicles = result.where((vehicle) {
         return isEligibleVehicle(vehicle);
       }).toList();
@@ -513,31 +533,63 @@ class _DriverVehicleSeatsScreenState extends State<DriverVehicleSeatsScreen> {
   Future<void> continueJourney() async {
     if (!canContinue) return;
 
-    final closeJourney = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) {
-          return DriverDeparturePreferencesScreen(
-            pickupText: widget.pickupText,
-            destinationText: widget.destinationText,
-            pickupPoint: widget.pickupPoint,
-            destinationPoint: widget.destinationPoint,
-            stopovers: List<Stopover>.of(widget.stopovers),
-            selectedRoute: widget.selectedRoute,
-            baselineRouteIndex: widget.baselineRouteIndex,
-            detourToleranceKm: widget.detourToleranceKm,
-            vehicleId: selectedVehicleId!,
-            availableSeats: availableSeats,
-            vehicleName:
-                '${selectedVehicle!['make'] ?? ''} '
-                '${selectedVehicle!['model'] ?? ''}',
-          );
-        },
-      ),
-    );
+    setState(() {
+      openingNext = true;
+    });
 
-    if (mounted && closeJourney == true) {
-      Navigator.pop(context, true);
+    try {
+      await verifyPlanningSession();
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+
+      final closeJourney = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) {
+            return DriverDeparturePreferencesScreen(
+              expectedSessionId: widget.expectedSessionId,
+              groupPlan: widget.groupPlan,
+              pickupText: widget.pickupText,
+              destinationText: widget.destinationText,
+              pickupPoint: widget.pickupPoint,
+              destinationPoint: widget.destinationPoint,
+              stopovers: List<Stopover>.of(widget.stopovers),
+              selectedRoute: widget.selectedRoute,
+              baselineRouteIndex: widget.baselineRouteIndex,
+              detourToleranceKm: widget.detourToleranceKm,
+              vehicleId: selectedVehicleId!,
+              availableSeats: availableSeats,
+              vehicleName:
+                  '${selectedVehicle!['make'] ?? ''} '
+                  '${selectedVehicle!['model'] ?? ''}',
+            );
+          },
+        ),
+      );
+
+      if (!mounted) return;
+      await verifyPlanningSession();
+
+      if (mounted && closeJourney == true) {
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      if (e is SessionChangedException) {
+        setState(() {
+          vehicles = [];
+          selectedVehicle = null;
+          selectedSeats = {1};
+          errorMessage = 'Session changed. Please reopen ride planning.';
+        });
+      } else {
+        showMessage('Unable to continue. Please try again.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          openingNext = false;
+        });
+      }
     }
   }
 

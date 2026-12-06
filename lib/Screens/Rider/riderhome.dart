@@ -7,8 +7,12 @@ import 'package:fyp/services/mode_service.dart';
 import 'package:fyp/Screens/Driver/driverhome.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:fyp/Screens/Common/conversations_screen.dart';
 import 'package:latlong2/latlong.dart';
-
+import 'package:fyp/Screens/Common/saved_routes_screen.dart';
+import 'package:fyp/Screens/Common/regular_groups_screen.dart';
+import 'package:fyp/Screens/Common/safety_centre_screen.dart';
+import 'package:fyp/Screens/Common/saved_locations_screen.dart';
 import 'package:fyp/models/location_result.dart';
 import 'package:fyp/models/route_result.dart';
 import 'package:fyp/models/user_profile.dart';
@@ -41,6 +45,8 @@ class RiderHomeScreen extends StatefulWidget {
 }
 
 class _RiderHomeScreenState extends State<RiderHomeScreen> {
+  // Saved screens dobara open hone se roko
+  bool openingSavedRoutes = false;
   // ============================================
   // BACKEND SERVICES
   // ============================================
@@ -64,8 +70,9 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
   // =====================================
 
   Future<void> switchToDriverMode() async {
-    if (isSwitchingMode) return;
-
+    if (isSwitchingMode || openingSavedRoutes) {
+      return;
+    }
     setState(() {
       isSwitchingMode = true;
     });
@@ -97,6 +104,67 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
           isSwitchingMode = false;
         });
       }
+    }
+  }
+
+  Future<void> openSavedRoutes() async {
+    if (!mounted || openingSavedRoutes || isSwitchingMode) {
+      return;
+    }
+
+    openingSavedRoutes = true;
+
+    try {
+      FocusScope.of(context).unfocus();
+
+      final id = await session.getSessionId();
+
+      if (!mounted || id == null || ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+
+      // Rider Mode mein Saved Routes open karo
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => const SavedRoutesScreen(isDriver: false),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        showMessage('Unable to open saved routes.');
+      }
+    } finally {
+      openingSavedRoutes = false;
+    }
+  }
+
+  Future<void> openSavedPlaces() async {
+    if (!mounted || openingSavedRoutes || isSwitchingMode) {
+      return;
+    }
+
+    openingSavedRoutes = true;
+
+    try {
+      FocusScope.of(context).unfocus();
+
+      final id = await session.getSessionId();
+
+      if (!mounted || id == null || ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const SavedLocationsScreen()),
+      );
+    } catch (_) {
+      if (mounted) {
+        showMessage('Unable to open saved places.');
+      }
+    } finally {
+      openingSavedRoutes = false;
     }
   }
   // ============================================
@@ -891,23 +959,34 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
       isOpeningTripPlan = true;
     });
 
+    final pickupText = pickupController.text.trim();
+    final destinationText = destinationController.text.trim();
+    final pickupPoint = selectedPickup!;
+    final destinationPoint = destination!;
+    final routes = List<RouteOption>.from(previewRoutes);
+
     try {
+      // Trip planning ko current authenticated session se bind karo.
+      final id = await session.getSessionId();
+      if (!mounted) return;
+      if (id == null || ModalRoute.of(context)?.isCurrent != true) return;
+
       await Navigator.push(
         context,
 
         MaterialPageRoute(
           builder: (_) => RiderTripPlanScreen(
-            pickupText: pickupController.text.trim(),
-
-            destinationText: destinationController.text.trim(),
-
-            pickupPoint: selectedPickup!,
-
-            destinationPoint: destination!,
-            previewRoutes: List<RouteOption>.from(previewRoutes),
+            pickupText: pickupText,
+            destinationText: destinationText,
+            pickupPoint: pickupPoint,
+            destinationPoint: destinationPoint,
+            previewRoutes: routes,
+            expectedSessionId: id,
           ),
         ),
       );
+    } catch (_) {
+      if (mounted) showMessage('Unable to open trip planning.');
     } finally {
       if (mounted) {
         setState(() {
@@ -920,8 +999,76 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
   // ============================================
   // DRAWER ACTIONS
   // ============================================
+  // Dono modes aik hi shared Groups screen use karenge.
+  Future<void> openRegularGroups() async {
+    if (!mounted || openingSavedRoutes || isSwitchingMode || isOpeningTripPlan)
+      return;
+    openingSavedRoutes = true;
+    try {
+      _closeLocationSearch();
+      FocusScope.of(context).unfocus();
+      final id = await session.getSessionId();
+      if (!mounted || id == null || ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => RegularGroupsScreen(expectedSessionId: id),
+        ),
+      );
+    } catch (_) {
+      if (mounted) showMessage('Unable to open regular groups.');
+    } finally {
+      openingSavedRoutes = false;
+    }
+  }
+
+  // Safety Centre ke liye same navigation aur session checks.
+  Future<void> openSafetyCentre() async {
+    if (!mounted || openingSavedRoutes || isSwitchingMode || isOpeningTripPlan)
+      return;
+    openingSavedRoutes = true;
+    try {
+      _closeLocationSearch();
+      FocusScope.of(context).unfocus();
+      final id = await session.getSessionId();
+      if (!mounted || id == null || ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => SafetyCentreScreen(expectedSessionId: id),
+        ),
+      );
+    } catch (_) {
+      if (mounted) showMessage('Unable to open Safety Centre.');
+    } finally {
+      openingSavedRoutes = false;
+    }
+  }
+
   void _onRiderDrawerItem(String title) {
     final item = title.trim().toLowerCase();
+    if (item == 'safety') {
+      openSafetyCentre();
+      return;
+    }
+    if (item == 'regular groups') {
+      openRegularGroups();
+      return;
+    }
+
+    if (title.trim().toLowerCase() == 'saved routes') {
+      openSavedRoutes();
+      return;
+    }
+
+    if (title.trim().toLowerCase() == 'saved places') {
+      openSavedPlaces();
+      return;
+    }
 
     // Find a Ride
     if (item == 'find a ride' || item == 'find ride') {
@@ -938,6 +1085,14 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (context) => const NotificationsScreen()),
+      );
+
+      return;
+    }
+    if (item == 'messages') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const ConversationsScreen()),
       );
 
       return;
@@ -967,7 +1122,10 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
         onTap:
             onTap ??
             () {
-              showMessage('$title screen will be connected later.');
+              if (title == 'Saved Routes') {
+                openSavedRoutes();
+                return;
+              }
             },
 
         child: Column(
@@ -1343,7 +1501,11 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                 onTap: openMyTrips,
               ),
 
-              quickAction(Icons.groups_outlined, 'Regular Groups'),
+              quickAction(
+                Icons.groups_outlined,
+                'Regular Groups',
+                onTap: openRegularGroups,
+              ),
 
               quickAction(Icons.bookmark_outline, 'Saved Routes'),
             ],
@@ -1412,9 +1574,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                   scaffoldKey.currentState?.openDrawer();
                 },
 
-                onSafetyTap: () {
-                  showMessage('Safety features coming later.');
-                },
+                onSafetyTap: openSafetyCentre,
               ),
 
               const SizedBox(height: 12),

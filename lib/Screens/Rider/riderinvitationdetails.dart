@@ -668,7 +668,7 @@ class _RiderInvitationDetailsScreenState
     try {
       await verifySession();
 
-      if (!validResponse(currentGeneration) || !hasJourney) {
+      if (!mounted || !validResponse(currentGeneration) || !hasJourney) {
         return;
       }
 

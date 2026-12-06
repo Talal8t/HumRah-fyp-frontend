@@ -46,6 +46,34 @@ class _DriverMatchingRidersScreenState
   bool isLoading = true;
   bool candidateLimitReached = false;
   String? errorMessage;
+  String? loadedSessionId;
+  bool sessionInvalid = false;
+  bool loadingMatches = false;
+
+  // Account badalne par purane matches aur invitations clear karo.
+  void invalidateSession() {
+    if (!mounted) return;
+    setState(() {
+      sessionInvalid = true;
+      matches = [];
+      sentInvitations = [];
+      preferenceDefinitions = {};
+      needsRefresh = true;
+      candidateLimitReached = false;
+      errorMessage = 'Session changed. Reopen this screen.';
+    });
+  }
+
+  Future<void> verifyMatchingSession() async {
+    if (!mounted || sessionInvalid) throw SessionChangedException();
+    final id = await session.getSessionId();
+    if (!mounted) throw SessionChangedException();
+    if (id == null || (loadedSessionId != null && loadedSessionId != id)) {
+      invalidateSession();
+      throw SessionChangedException();
+    }
+    loadedSessionId = id;
+  }
 
   @override
   void initState() {
@@ -61,7 +89,8 @@ class _DriverMatchingRidersScreenState
 
   // Published ride ke matching riders backend se lo
   Future<void> loadMatchingRiders() async {
-    if (!mounted || busy) return;
+    if (!mounted || busy || sessionInvalid || loadingMatches) return;
+    loadingMatches = true;
     setState(() {
       isLoading = true;
       needsRefresh = true;
@@ -70,18 +99,22 @@ class _DriverMatchingRidersScreenState
     });
 
     try {
+      await verifyMatchingSession();
       // Pehle sent requests check karo, phir fresh matches aur preferences lo.
       final sent = await invitationService.getSentInvitations(widget.rideId);
+      await verifyMatchingSession();
       if (!mounted) return;
       setState(() => sentInvitations = sent);
       final definitions = JourneyPreferences.validateCatalog(
         await profileService.getDriverJourneyPreferences(),
       );
+      await verifyMatchingSession();
       final catalog = <String, Map<String, dynamic>>{};
       for (final definition in definitions) {
         catalog[definition['preferenceId'].toString()] = definition;
       }
       final result = await matchingService.findMatchingRiders(widget.rideId);
+      await verifyMatchingSession();
       final riders = List<Map<String, dynamic>>.from(result['matches'] as List);
       if (!mounted) return;
       setState(() {
@@ -90,6 +123,8 @@ class _DriverMatchingRidersScreenState
         needsRefresh = false;
         candidateLimitReached = result['candidateLimitReached'] == true;
       });
+    } on SessionChangedException {
+      invalidateSession();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -98,6 +133,7 @@ class _DriverMatchingRidersScreenState
             : 'Unable to load matching riders.';
       });
     } finally {
+      loadingMatches = false;
       if (mounted) setState(() => isLoading = false);
     }
   }
@@ -119,7 +155,8 @@ class _DriverMatchingRidersScreenState
   }
 
   bool canInvite(Map<String, dynamic> match) {
-    if (busy ||
+    if (sessionInvalid ||
+        busy ||
         isLoading ||
         needsRefresh ||
         alreadyInvited(match['tripPlanId'])) {
@@ -232,6 +269,9 @@ class _DriverMatchingRidersScreenState
     if (!canInvite(match)) return;
     setState(() => isSending = true);
     try {
+      // Dialog ke baad bhi wohi session honi chahiye.
+      await verifyMatchingSession();
+      if (!mounted) return;
       final request = await invitationService.sendInvitation(
         rideId: widget.rideId,
         tripPlanId: match['tripPlanId'] as int,
@@ -240,6 +280,7 @@ class _DriverMatchingRidersScreenState
           match['preferenceAgreement'] as Map,
         ),
       );
+      await verifyMatchingSession();
       if (!mounted) return;
       setState(() {
         sentInvitations.insert(0, request);
@@ -248,6 +289,8 @@ class _DriverMatchingRidersScreenState
       showMessage(
         'Invitation #${request['requestId']} sent. Waiting for rider approval.',
       );
+    } on SessionChangedException {
+      invalidateSession();
     } on StateError catch (e) {
       if (!mounted) return;
       setState(() => needsRefresh = true);
@@ -451,7 +494,7 @@ class _DriverMatchingRidersScreenState
             AppButton(
               title: 'Refresh & Check Sent Invitations',
               height: 48,
-              onPressed: busy ? null : loadMatchingRiders,
+              onPressed: busy || sessionInvalid ? null : loadMatchingRiders,
             ),
           ],
           if (isSending) const LinearProgressIndicator(color: AppColors.orange),
@@ -501,7 +544,9 @@ class _DriverMatchingRidersScreenState
           title: const Text('Matching Riders'),
           actions: [
             IconButton(
-              onPressed: isLoading || busy ? null : loadMatchingRiders,
+              onPressed: isLoading || busy || sessionInvalid
+                  ? null
+                  : loadMatchingRiders,
               icon: const Icon(Icons.refresh),
             ),
           ],

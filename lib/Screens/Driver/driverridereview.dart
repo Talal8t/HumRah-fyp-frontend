@@ -25,8 +25,12 @@ import 'driverridedetails.dart';
 import 'driverjourney.dart';
 
 class DriverRideReviewScreen extends StatefulWidget {
+  // Journey draft shuru karne wali session ID
+  final String expectedSessionId;
   final Map<String, dynamic> rideData;
   final String vehicleName;
+  // Sirf UI display ke liye; backend payload mein groupName nahi bhejna.
+  final String? groupName;
   final RouteOption selectedRoute;
   final LatLng pickupPoint;
   final LatLng destinationPoint;
@@ -35,8 +39,10 @@ class DriverRideReviewScreen extends StatefulWidget {
 
   const DriverRideReviewScreen({
     super.key,
+    required this.expectedSessionId,
     required this.rideData,
     required this.vehicleName,
+    this.groupName,
     required this.selectedRoute,
     required this.pickupPoint,
     required this.destinationPoint,
@@ -197,6 +203,9 @@ class _DriverRideReviewScreenState extends State<DriverRideReviewScreen>
   @override
   void initState() {
     super.initState();
+
+    // Pehle wali planning session hi accept karo
+    loadedSessionId = widget.expectedSessionId;
 
     WidgetsBinding.instance.addObserver(this);
 
@@ -914,7 +923,11 @@ class _DriverRideReviewScreenState extends State<DriverRideReviewScreen>
   }
 
   String formatDeparture(dynamic value) {
-    final date = parseDate(value)?.toLocal();
+    final utc = parseDate(value);
+    final isGroupRide = widget.rideData['groupScheduleId'] != null;
+    final date = isGroupRide
+        ? utc?.add(const Duration(hours: 5))
+        : utc?.toLocal();
 
     if (date == null) return 'Not specified';
 
@@ -922,7 +935,7 @@ class _DriverRideReviewScreenState extends State<DriverRideReviewScreen>
 
     final timeText = TimeOfDay.fromDateTime(date).format(context);
 
-    return '$dateText, $timeText';
+    return '$dateText, $timeText${isGroupRide ? ' PKT' : ''}';
   }
 
   String get departureText {
@@ -1156,6 +1169,13 @@ class _DriverRideReviewScreenState extends State<DriverRideReviewScreen>
   // VEHICLE AND RIDE DETAILS
   // ==========================================
 
+  String visibilityLabel(dynamic value) {
+    if (value == 'GroupOnly') return 'Group Only';
+    if (value == 'GroupFirst') return 'Group First';
+    if (value == 'Public') return 'Public';
+    return 'Not specified';
+  }
+
   Widget buildRideDetails() {
     final data = widget.rideData;
 
@@ -1188,7 +1208,16 @@ class _DriverRideReviewScreenState extends State<DriverRideReviewScreen>
 
       summaryRow('Departure', departureText),
 
-      summaryRow('Visibility', valueText(data['visibility'])),
+      summaryRow('Visibility', visibilityLabel(data['visibility'])),
+      if (data['groupId'] != null)
+        summaryRow('Group', widget.groupName ?? 'Group #${data['groupId']}'),
+      if (data['groupScheduleId'] != null)
+        summaryRow('Schedule ID', valueText(data['groupScheduleId'])),
+      if (data['visibility'] == 'GroupFirst')
+        const Text(
+          'Group priority lasts 30 minutes after publication.',
+          style: TextStyle(color: muted, fontSize: 12),
+        ),
     ]);
   }
 
@@ -1495,6 +1524,9 @@ class _DriverRideReviewScreenState extends State<DriverRideReviewScreen>
       summaryRow('Available seats', valueText(data['availableSeats'])),
 
       summaryRow('Vehicle', widget.vehicleName),
+      summaryRow('Visibility', visibilityLabel(data['visibility'])),
+      if (data['groupId'] != null)
+        summaryRow('Group', widget.groupName ?? 'Group #${data['groupId']}'),
     ]);
   }
 

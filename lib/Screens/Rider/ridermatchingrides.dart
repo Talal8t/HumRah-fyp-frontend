@@ -21,6 +21,7 @@ import 'package:fyp/services/matching_service.dart';
 
 class RiderMatchingRidesScreen extends StatefulWidget {
   final int tripPlanId;
+  final String? expectedSessionId;
 
   final String pickupText;
   final String destinationText;
@@ -37,6 +38,7 @@ class RiderMatchingRidesScreen extends StatefulWidget {
   const RiderMatchingRidesScreen({
     super.key,
     required this.tripPlanId,
+    this.expectedSessionId,
     required this.pickupText,
     required this.destinationText,
     required this.requiredSeats,
@@ -91,6 +93,35 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
   bool needsRefresh = false;
 
   bool isCheckingRequests = false;
+  bool confirmingRequest = false;
+  bool sessionInvalid = false;
+  bool loadingMatches = false;
+  String? loadedSessionId;
+
+  // Purane account ki matching aur fare consent dobara use nahi karni.
+  Future<void> verifyReviewSession() async {
+    if (sessionInvalid) throw SessionChangedException();
+    final id = await session.getSessionId();
+    if (!mounted) throw SessionChangedException();
+    if (id == null || (loadedSessionId != null && loadedSessionId != id)) {
+      invalidateReviewSession();
+      throw SessionChangedException();
+    }
+    loadedSessionId = id;
+  }
+
+  void invalidateReviewSession() {
+    if (!mounted) return;
+    setState(() {
+      sessionInvalid = true;
+      matches = [];
+      preferenceNames = {};
+      requestedRideIds.clear();
+      requestUncertain = false;
+      needsRefresh = false;
+      errorMessage = 'Session changed. Please return to your trip.';
+    });
+  }
 
   // Jin rides par request confirm ho chuki hai
   final Set<int> requestedRideIds = {};
@@ -98,6 +129,7 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
   @override
   void initState() {
     super.initState();
+    loadedSessionId = widget.expectedSessionId;
 
     loadMatchingRides();
   }
@@ -125,9 +157,15 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
   // ==========================================
 
   Future<void> loadMatchingRides() async {
-    if (isSendingRequest || isCheckingRequests) {
+    if (!mounted ||
+        sessionInvalid ||
+        loadingMatches ||
+        confirmingRequest ||
+        isSendingRequest ||
+        isCheckingRequests) {
       return;
     }
+    loadingMatches = true;
 
     setState(() {
       isLoading = true;
@@ -136,6 +174,9 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
     });
 
     try {
+      await verifyReviewSession();
+      if (!mounted) return;
+
       // Actual catalog se agreement labels lo, guessed IDs nahi.
       final definitions = JourneyPreferences.validateCatalog(
         await tripService.getRiderPreferences(),
@@ -146,8 +187,10 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
           definition,
         );
       }
+      await verifyReviewSession();
       if (!mounted) return;
       final result = await matchingService.findMatchingRides(widget.tripPlanId);
+      await verifyReviewSession();
 
       final receivedMatches = List<Map<String, dynamic>>.from(
         result['matches'],
@@ -171,6 +214,8 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
 
         needsRefresh = false;
       });
+    } on SessionChangedException {
+      invalidateReviewSession();
     } catch (e) {
       if (!mounted) return;
 
@@ -180,6 +225,7 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
             : 'Unable to load matching rides.';
       });
     } finally {
+      loadingMatches = false;
       if (mounted) {
         setState(() {
           isLoading = false;
@@ -255,7 +301,10 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
   // ==========================================
 
   bool canRequest(Map<String, dynamic> match) {
-    if (isSendingRequest ||
+    if (sessionInvalid ||
+        confirmingRequest ||
+        errorMessage != null ||
+        isSendingRequest ||
         requestUncertain ||
         needsRefresh ||
         isLoading ||
@@ -429,103 +478,123 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
     // Checkbox ki state sirf current confirmation dialog mein rahegi.
     bool consent = false;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
+    confirmingRequest = true;
+    bool? confirmed;
+    try {
+      await verifyReviewSession();
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      confirmed = await showDialog<bool>(
+        context: context,
 
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text('Confirm Ride Request'),
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              return AlertDialog(
+                title: const Text('Confirm Ride Request'),
 
-              content: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                content: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
 
-                  mainAxisSize: MainAxisSize.min,
+                    mainAxisSize: MainAxisSize.min,
 
-                  children: [
-                    Text('Ride #${match['rideShareId']}'),
+                    children: [
+                      Text('Ride #${match['rideShareId']}'),
 
-                    const SizedBox(height: 12),
+                      const SizedBox(height: 12),
 
-                    Text(
-                      'Required seats: '
-                      '${widget.requiredSeats}',
-                    ),
-
-                    const Divider(),
-
-                    RiderFareBreakdownWidget(
-                      fare: fare,
-                      requestedSeats: widget.requiredSeats,
-                    ),
-
-                    const Divider(),
-
-                    const Text(
-                      'Journey preferences',
-
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-
-                    buildPreferenceAgreement(match['preferenceAgreement']),
-
-                    const SizedBox(height: 12),
-
-                    const Text(
-                      'Your seat will only be reserved '
-                      'after driver approval.',
-
-                      style: TextStyle(fontSize: 12, color: AppColors.grey),
-                    ),
-                    const SizedBox(height: 8),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      activeColor: AppColors.orange,
-                      value: consent,
-                      onChanged: (value) {
-                        setDialogState(() => consent = value == true);
-                      },
-                      title: Text(
-                        'I accept the journey preferences and maximum '
-                        'contribution of '
-                        '${formatAmount(fare['maximumAmount'], fare['currency'])}.',
+                      Text(
+                        'Required seats: '
+                        '${widget.requiredSeats}',
                       ),
-                    ),
-                  ],
+
+                      const Divider(),
+
+                      RiderFareBreakdownWidget(
+                        fare: fare,
+                        requestedSeats: widget.requiredSeats,
+                      ),
+
+                      const Divider(),
+
+                      const Text(
+                        'Journey preferences',
+
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+
+                      buildPreferenceAgreement(match['preferenceAgreement']),
+
+                      const SizedBox(height: 12),
+
+                      const Text(
+                        'Your seat will only be reserved '
+                        'after driver approval.',
+
+                        style: TextStyle(fontSize: 12, color: AppColors.grey),
+                      ),
+                      const SizedBox(height: 8),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        activeColor: AppColors.orange,
+                        value: consent,
+                        onChanged: (value) {
+                          setDialogState(() => consent = value == true);
+                        },
+                        title: Text(
+                          'I accept the journey preferences and maximum '
+                          'contribution of '
+                          '${formatAmount(fare['maximumAmount'], fare['currency'])}.',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
 
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(dialogContext, false);
-                  },
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(dialogContext, false);
+                    },
 
-                  child: const Text('Cancel'),
-                ),
-
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.orange,
-                    foregroundColor: Colors.white,
+                    child: const Text('Cancel'),
                   ),
 
-                  onPressed: consent
-                      ? () => Navigator.pop(dialogContext, true)
-                      : null,
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.orange,
+                      foregroundColor: Colors.white,
+                    ),
 
-                  child: const Text('Accept & Send'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
+                    onPressed: consent
+                        ? () => Navigator.pop(dialogContext, true)
+                        : null,
 
-    if (!mounted || confirmed != true || !consent) {
+                    child: const Text('Accept & Send'),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+
+      // Dialog ke darmiyan session change ho sakti hai.
+      await verifyReviewSession();
+    } on SessionChangedException {
+      invalidateReviewSession();
+      return;
+    } catch (_) {
+      showMessage('Unable to verify session. Please try again.');
+      return;
+    } finally {
+      confirmingRequest = false;
+    }
+
+    if (!mounted ||
+        confirmed != true ||
+        !consent ||
+        ModalRoute.of(context)?.isCurrent != true) {
       return;
     }
 
@@ -563,7 +632,10 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
     });
 
     try {
+      await verifyReviewSession();
+      if (!mounted) return;
       final result = await matchingService.sendRideRequest(data);
+      await verifyReviewSession();
 
       if (!mounted) return;
 
@@ -584,12 +656,17 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
           builder: (_) => RiderRequestStatusScreen(
             requestId: requestId,
             fromMatching: true,
+            expectedSessionId: loadedSessionId,
           ),
         ),
       );
 
       // Wapas aane par purane matches ko request ke liye use nahi karna.
+      if (!mounted) return;
+      await verifyReviewSession();
       if (mounted) setState(() => needsRefresh = true);
+    } on SessionChangedException {
+      invalidateReviewSession();
     } on StateError catch (e) {
       if (!mounted) return;
 
@@ -625,7 +702,12 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
   // ==========================================
 
   Future<void> checkSentRequests() async {
-    if (isCheckingRequests || isSendingRequest) {
+    if (!mounted ||
+        sessionInvalid ||
+        confirmingRequest ||
+        loadingMatches ||
+        isCheckingRequests ||
+        isSendingRequest) {
       return;
     }
 
@@ -634,7 +716,10 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
     });
 
     try {
+      await verifyReviewSession();
+      if (!mounted) return;
       final requests = await matchingService.getOutgoingRequests();
+      await verifyReviewSession();
 
       final tripRequests = requests
           .where(
@@ -699,6 +784,8 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
           );
         },
       );
+    } on SessionChangedException {
+      invalidateReviewSession();
     } catch (_) {
       if (!mounted) return;
 
@@ -904,6 +991,14 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
       ),
 
       const Divider(height: 28),
+
+      // Backend ne visibility filter pehle hi apply kiya hai.
+      // UI sirf authorized match ka audience label dikhati hai.
+      if (match['visibility'] == 'GroupOnly')
+        detailRow('Visibility', 'Group Only'),
+      if (match['visibility'] == 'GroupFirst')
+        detailRow('Visibility', 'Group First'),
+      if (match['visibility'] == 'Public') detailRow('Visibility', 'Public'),
 
       // Backend calculated route overlap
       detailRow('Route overlap', '${formatNumber(overlap)}%'),
@@ -1143,7 +1238,9 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
             IconButton(
               tooltip: 'Sent requests',
 
-              onPressed: busy ? null : checkSentRequests,
+              onPressed: busy || sessionInvalid || isLoading
+                  ? null
+                  : checkSentRequests,
 
               icon: const Icon(Icons.send_outlined),
             ),
@@ -1151,7 +1248,9 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
             IconButton(
               tooltip: 'Refresh matches',
 
-              onPressed: busy || isLoading ? null : loadMatchingRides,
+              onPressed: busy || isLoading || sessionInvalid
+                  ? null
+                  : loadMatchingRides,
 
               icon: const Icon(Icons.refresh),
             ),
@@ -1166,7 +1265,7 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
               padding: const EdgeInsets.all(20),
 
               children: [
-                buildJourneyCard(),
+                if (!sessionInvalid) buildJourneyCard(),
 
                 const SizedBox(height: 20),
 
@@ -1197,9 +1296,10 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
                     Text(errorMessage!),
 
                     TextButton(
-                      onPressed: loadMatchingRides,
-
-                      child: const Text('Retry'),
+                      onPressed: sessionInvalid
+                          ? () => Navigator.pop(context)
+                          : loadMatchingRides,
+                      child: Text(sessionInvalid ? 'Go Back' : 'Retry'),
                     ),
                   ])
                 else if (matches.isEmpty)

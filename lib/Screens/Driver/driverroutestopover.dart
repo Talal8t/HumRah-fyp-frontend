@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:fyp/models/routing_limits.dart';
 import 'package:fyp/models/stopover.dart';
+import 'package:fyp/models/group_ride_plan.dart';
 import 'package:fyp/models/route_result.dart';
 
 import 'package:fyp/theme/app_colors.dart';
@@ -24,12 +25,22 @@ class DriverRouteStopoversScreen extends StatefulWidget {
   final LatLng? pickupPoint;
   final LatLng? destinationPoint;
 
+  // Saved route ke ordered stopovers
+  final List<Stopover> initialStopovers;
+
+  // Original authenticated session
+  final String? expectedSessionId;
+  final GroupRidePlan? groupPlan;
+
   const DriverRouteStopoversScreen({
     super.key,
+    this.groupPlan,
     required this.pickupText,
     required this.destinationText,
     this.pickupPoint,
     this.destinationPoint,
+    this.initialStopovers = const [],
+    this.expectedSessionId,
   });
 
   @override
@@ -39,6 +50,12 @@ class DriverRouteStopoversScreen extends StatefulWidget {
 
 class _DriverRouteStopoversScreenState
     extends State<DriverRouteStopoversScreen> {
+  // Saved stops abhi backend se validate nahi huay
+  final List<Stopover> pendingSavedStops = [];
+
+  String? routeSessionId;
+
+  bool sessionInvalid = false;
   // =====================================
   // API SERVICES
   // =====================================
@@ -121,7 +138,9 @@ class _DriverRouteStopoversScreenState
 
   // Valid locations aur route available hona zaroori hai
   bool get canContinue {
-    return pickupController.text.trim().isNotEmpty &&
+    return !sessionInvalid &&
+        pendingSavedStops.isEmpty &&
+        pickupController.text.trim().isNotEmpty &&
         destinationController.text.trim().isNotEmpty &&
         pickupPoint != null &&
         destinationPoint != null &&
@@ -143,17 +162,20 @@ class _DriverRouteStopoversScreenState
   void initState() {
     super.initState();
 
-    // DriverHome se selected location names receive karo
     pickupController = TextEditingController(text: widget.pickupText);
 
     destinationController = TextEditingController(text: widget.destinationText);
 
-    // DriverHome se actual coordinates receive karo
     pickupPoint = widget.pickupPoint;
 
     destinationPoint = widget.destinationPoint;
 
-    // Screen open hote hi actual route calculate karo
+    routeSessionId = widget.expectedSessionId;
+
+    // Saved stops ki temporary copy banao
+    pendingSavedStops.addAll(widget.initialStopovers);
+
+    // Pehle original route calculate karo
     loadRoutes();
   }
 
@@ -173,16 +195,71 @@ class _DriverRouteStopoversScreenState
   }
 
   // =====================================
+  // SESSION VERIFICATION
+  // =====================================
+
+  // Session change ho to purani private route data clear karo
+  void invalidateRouteSession() {
+    if (!mounted) return;
+
+    _routeRequestVersion++;
+
+    setState(() {
+      sessionInvalid = true;
+      pickupController.clear();
+      destinationController.clear();
+      pickupPoint = null;
+      destinationPoint = null;
+      pendingSavedStops.clear();
+      stopovers.clear();
+      routingLimits = null;
+      _routeResult = null;
+      _originalRouteResult = null;
+      isAddingStopover = false;
+      _isLoadingRoutes = false;
+      _routeError = 'Session unavailable.';
+    });
+  }
+
+  Future<bool> verifyRouteSession() async {
+    if (!mounted || sessionInvalid) return false;
+
+    try {
+      final id = await session.getSessionId();
+
+      if (!mounted || sessionInvalid) return false;
+
+      if (id == null || (routeSessionId != null && routeSessionId != id)) {
+        throw SessionChangedException();
+      }
+
+      routeSessionId = id;
+      return true;
+    } catch (_) {
+      invalidateRouteSession();
+      return false;
+    }
+  }
+
+  // =====================================
   // LOAD ACTUAL OSRM ROUTES
   // =====================================
 
   Future<void> loadRoutes() async {
-    if (!mounted || stopovers.isNotEmpty) return;
+    if (!mounted ||
+        sessionInvalid ||
+        _isLoadingRoutes ||
+        stopovers.isNotEmpty) {
+      return;
+    }
 
     final version = ++_routeRequestVersion;
 
     final pickup = pickupPoint;
     final destination = destinationPoint;
+
+    // Saved stopovers ki temporary copy
+    final candidateStops = List<Stopover>.of(pendingSavedStops);
 
     setState(() {
       _isLoadingRoutes = true;
@@ -198,6 +275,7 @@ class _DriverRouteStopoversScreenState
     if (pickup == null || destination == null) {
       setState(() {
         _isLoadingRoutes = false;
+
         _routeError = 'Select valid pickup and destination.';
       });
 
@@ -205,68 +283,169 @@ class _DriverRouteStopoversScreenState
     }
 
     try {
-      // Actual backend configuration retrieve karo
-      final limits = await routingService.getLimits();
+      // API requests se pehle session verify karo
+      if (!await verifyRouteSession()) return;
 
       if (!mounted || version != _routeRequestVersion) {
         return;
       }
 
-      // Stopovers ke baghair original alternatives lo
-      final result = await routingService.getRoutes(
-        pickup: pickup,
+      if (candidateStops.length > 5) {
+        throw StateError('Maximum five stopovers are allowed.');
+      }
 
-        destination: destination,
+      // =====================================
+      // TEMPORARY API RESULTS
+      // =====================================
 
-        includeAlternatives: true,
-      );
+      late RoutingLimits limits;
+
+      late RouteResult originalResult;
+
+      // Backend routing limits retrieve karo
+      Future<void> fetchLimits() async {
+        limits = await routingService.getLimits();
+      }
+
+      // Original route alternatives retrieve karo
+      Future<void> fetchOriginalRoutes() async {
+        originalResult = await routingService.getRoutes(
+          pickup: pickup,
+
+          destination: destination,
+
+          includeAlternatives: true,
+        );
+      }
+
+      // =====================================
+      // CONCURRENT EXECUTION
+      // =====================================
+
+      await Future.wait<void>([fetchLimits(), fetchOriginalRoutes()]);
+
+      if (!await verifyRouteSession()) return;
 
       if (!mounted || version != _routeRequestVersion) {
         return;
       }
+
+      if (originalResult.routes.isEmpty) {
+        throw StateError('No suitable original route found.');
+      }
+
+      // Original recommended route ka backend index
+      final selectedBaseline = originalResult.routes.first.routeIndex;
+
+      // Default mein original route use karo
+      RouteResult finalResult = originalResult;
+
+      // =====================================
+      // VALIDATE SAVED STOPOVERS
+      // =====================================
+
+      if (candidateStops.isNotEmpty) {
+        finalResult = await routingService.getRoutes(
+          pickup: pickup,
+
+          destination: destination,
+
+          // Saved stops ka original order preserve karo
+          stopovers: candidateStops.map((stop) {
+            return stop.point;
+          }).toList(),
+
+          includeAlternatives: false,
+
+          baselineRouteIndex: selectedBaseline,
+        );
+
+        if (!await verifyRouteSession()) return;
+
+        if (!mounted || version != _routeRequestVersion) {
+          return;
+        }
+
+        if (finalResult.routes.isEmpty) {
+          throw StateError('Unable to calculate route with saved stopovers.');
+        }
+      }
+
+      // =====================================
+      // UPDATE CONFIRMED ROUTE
+      // =====================================
 
       setState(() {
-        // Original response separate preserve karo
-        _originalRouteResult = result;
+        // Original alternatives separately preserve karo
+        _originalRouteResult = originalResult;
 
-        _routeResult = result;
+        // Final validated route
+        _routeResult = finalResult;
 
-        baselineRouteIndex = result.routes.first.routeIndex;
+        baselineRouteIndex = selectedBaseline;
 
         _selectedRouteIndex = 0;
 
-        // Server ka default detour use karo
+        // Backend approval ke baad stops confirm karo
+        stopovers.clear();
+
+        stopovers.addAll(candidateStops);
+
+        // Pending list ab required nahi
+        pendingSavedStops.clear();
+
         if (routingLimits == null) {
           driverDetourKm = limits.defaultDriverDetourKm;
-        } else if (driverDetourKm > limits.maximumDriverDetourKm) {
-          driverDetourKm = limits.maximumDriverDetourKm;
         }
+
+        driverDetourKm = driverDetourKm
+            .clamp(0.0, limits.maximumDriverDetourKm)
+            .toDouble();
 
         routingLimits = limits;
 
-        _isLoadingRoutes = false;
+        _routeError = null;
       });
+    } on SessionChangedException {
+      invalidateRouteSession();
     } on StateError catch (e) {
+      if (e is ApiResponseException && e.statusCode == 401) {
+        invalidateRouteSession();
+        return;
+      }
+      if (!await verifyRouteSession()) return;
+
       if (!mounted || version != _routeRequestVersion) {
         return;
       }
 
       setState(() {
-        _isLoadingRoutes = false;
-        _routeError = e.message.toString();
+        _routeError = candidateStops.isNotEmpty
+            ? 'Unable to load saved route: ${e.message}'
+            : e.message.toString();
       });
-    } catch (e) {
+    } catch (_) {
+      if (!await verifyRouteSession()) return;
+
       if (!mounted || version != _routeRequestVersion) {
         return;
       }
 
       setState(() {
-        _isLoadingRoutes = false;
-
-        _routeError = 'Unable to load journey routes.';
+        _routeError = candidateStops.isNotEmpty
+            ? 'Unable to validate saved stopovers. '
+                  'Retry or go back and edit the saved route.'
+            : 'Unable to load journey routes.';
       });
+    } finally {
+      if (mounted && version == _routeRequestVersion) {
+        setState(() {
+          _isLoadingRoutes = false;
+        });
+      }
     }
   }
+
   // =====================================
   // SELECT ALTERNATIVE ROUTE
   // =====================================
@@ -296,6 +475,7 @@ class _DriverRouteStopoversScreenState
   // =====================================
 
   Future<void> openStopoverSheet({int? editIndex}) async {
+    if (widget.groupPlan != null) return;
     // Duplicate bottom sheet open na ho
     if (_isStopoverDialogOpen ||
         _isLoadingRoutes ||
@@ -320,6 +500,9 @@ class _DriverRouteStopoversScreenState
     });
 
     try {
+      if (!await verifyRouteSession()) return;
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+
       final Stopover? result = await showModalBottomSheet<Stopover>(
         context: context,
 
@@ -363,6 +546,8 @@ class _DriverRouteStopoversScreenState
 
       // User ne cancel kiya ho to kuch change nahi hoga
       if (!mounted || result == null) return;
+      if (!await verifyRouteSession()) return;
+      if (!mounted) return;
 
       // Original confirmed list ki temporary copy banao
       final candidateStops = List<Stopover>.of(stopovers);
@@ -391,6 +576,7 @@ class _DriverRouteStopoversScreenState
   // =====================================
 
   Future<void> moveStopover(int from, int to) async {
+    if (widget.groupPlan != null) return;
     if (_isLoadingRoutes ||
         _isStopoverDialogOpen ||
         isAddingStopover ||
@@ -418,6 +604,7 @@ class _DriverRouteStopoversScreenState
   // =====================================
 
   Future<void> deleteStopover(int index) async {
+    if (widget.groupPlan != null) return;
     if (_isStopoverDialogOpen ||
         _isLoadingRoutes ||
         isAddingStopover ||
@@ -431,6 +618,9 @@ class _DriverRouteStopoversScreenState
     });
 
     try {
+      if (!await verifyRouteSession()) return;
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+
       final bool? confirmed = await showDialog<bool>(
         context: context,
 
@@ -465,6 +655,8 @@ class _DriverRouteStopoversScreenState
       );
 
       if (!mounted || confirmed != true) return;
+      if (!await verifyRouteSession()) return;
+      if (!mounted) return;
 
       final candidateStops = List<Stopover>.of(stopovers);
 
@@ -482,6 +674,7 @@ class _DriverRouteStopoversScreenState
   }
 
   void toggleStopoverSelection() {
+    if (widget.groupPlan != null) return;
     // Existing selection cancel kar sakte hain
     if (isAddingStopover) {
       setState(() {
@@ -512,6 +705,7 @@ class _DriverRouteStopoversScreenState
   }
 
   Future<void> onStopoverMapTap(LatLng point) async {
+    if (widget.groupPlan != null) return;
     if (!isAddingStopover ||
         _isLoadingRoutes ||
         _isStopoverDialogOpen ||
@@ -527,6 +721,9 @@ class _DriverRouteStopoversScreenState
     });
 
     try {
+      if (!await verifyRouteSession()) return;
+      if (!mounted) return;
+
       // Nearby name available na ho to coordinates use karo
       String name =
           '${point.latitude.toStringAsFixed(5)}, '
@@ -539,11 +736,15 @@ class _DriverRouteStopoversScreenState
         if (result != null) {
           name = 'Near ${result.name}';
         }
+      } on SessionChangedException {
+        invalidateRouteSession();
+        return;
       } catch (_) {
         // Reverse geocoding unavailable ho to fallback name
       }
 
-      if (!mounted) return;
+      if (!await verifyRouteSession()) return;
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
 
       // User se stopover confirm karwao
       final confirmed = await showDialog<bool>(
@@ -581,6 +782,8 @@ class _DriverRouteStopoversScreenState
       );
 
       if (!mounted || confirmed != true) return;
+      if (!await verifyRouteSession()) return;
+      if (!mounted) return;
 
       // Actual tapped coordinates preserve karo
       final stop = Stopover(name: name, point: point);
@@ -656,7 +859,10 @@ class _DriverRouteStopoversScreenState
   }
 
   Future<void> applyStopovers(List<Stopover> candidateStops) async {
+    if (widget.groupPlan != null) return;
     if (!mounted ||
+        sessionInvalid ||
+        pendingSavedStops.isNotEmpty ||
         _isLoadingRoutes ||
         selectedRoute == null ||
         pickupPoint == null ||
@@ -669,86 +875,83 @@ class _DriverRouteStopoversScreenState
       return;
     }
 
-    // Agar tamam stopovers remove ho gaye
-    if (candidateStops.isEmpty) {
-      final original = _originalRouteResult;
-
-      if (original == null) return;
-
-      // Previously selected original alternative find karo
-      final index = original.routes.indexWhere(
-        (route) => route.routeIndex == baselineRouteIndex,
-      );
-
-      if (index == -1) {
-        showMessage('Please preview your route again.');
-        return;
-      }
-
-      setState(() {
-        stopovers.clear();
-
-        _routeResult = original;
-
-        _selectedRouteIndex = index;
-
-        _routeError = null;
-      });
-
-      return;
-    }
-
     final version = ++_routeRequestVersion;
+    final pickup = pickupPoint!;
+    final destination = destinationPoint!;
+    final baseline = baselineRouteIndex;
+    final candidates = List<Stopover>.of(candidateStops);
 
+    // Session check ke waqt bhi doosri route modification block karo
     setState(() {
       _isLoadingRoutes = true;
     });
 
     try {
-      // Candidate stops ke saath backend validation
+      if (!await verifyRouteSession()) return;
+      if (!mounted || version != _routeRequestVersion) return;
+
+      // Tamam stopovers remove hon to original alternative restore karo
+      if (candidates.isEmpty) {
+        final original = _originalRouteResult;
+        if (original == null) return;
+
+        final index = original.routes.indexWhere(
+          (route) => route.routeIndex == baseline,
+        );
+
+        if (index == -1) {
+          showMessage('Please preview your route again.');
+          return;
+        }
+
+        setState(() {
+          stopovers.clear();
+          _routeResult = original;
+          _selectedRouteIndex = index;
+          _routeError = null;
+        });
+        return;
+      }
+
+      // Candidate stops ko backend corridor policy se validate karo
       final result = await routingService.getRoutes(
-        pickup: pickupPoint!,
-
-        destination: destinationPoint!,
-
-        stopovers: candidateStops.map((stop) {
-          return stop.point;
-        }).toList(),
-
+        pickup: pickup,
+        destination: destination,
+        stopovers: candidates.map((stop) => stop.point).toList(),
         includeAlternatives: false,
-
-        // Original baseline kabhi reset nahi karni
-        baselineRouteIndex: baselineRouteIndex,
+        baselineRouteIndex: baseline,
       );
 
-      if (!mounted || version != _routeRequestVersion) {
-        return;
+      if (!await verifyRouteSession()) return;
+      if (!mounted || version != _routeRequestVersion) return;
+
+      if (result.routes.isEmpty) {
+        throw StateError('No suitable route found with these stopovers.');
       }
 
-      // Backend ne approve kiya, ab local list update karo
+      // Backend approve kare tabhi confirmed stopovers change karo
       setState(() {
         stopovers.clear();
-
-        stopovers.addAll(candidateStops);
-
+        stopovers.addAll(candidates);
         _routeResult = result;
-
         _selectedRouteIndex = 0;
-
         _routeError = null;
       });
+    } on SessionChangedException {
+      invalidateRouteSession();
     } on StateError catch (e) {
-      if (!mounted || version != _routeRequestVersion) {
+      if (e is ApiResponseException && e.statusCode == 401) {
+        invalidateRouteSession();
         return;
       }
+      if (!await verifyRouteSession()) return;
+      if (!mounted || version != _routeRequestVersion) return;
 
-      // Existing valid stopovers aur route unchanged rakho
+      // Failed validation par existing route unchanged rahegi
       showMessage(e.message.toString());
-    } catch (e) {
-      if (!mounted || version != _routeRequestVersion) {
-        return;
-      }
-
+    } catch (_) {
+      if (!await verifyRouteSession()) return;
+      if (!mounted || version != _routeRequestVersion) return;
       showMessage('Unable to validate stopover. Please try again.');
     } finally {
       if (mounted && version == _routeRequestVersion) {
@@ -819,30 +1022,65 @@ class _DriverRouteStopoversScreenState
   // =====================================
 
   Future<void> continueJourney() async {
-    if (!canContinue) return;
+    if (!mounted || !canContinue) return;
 
-    final closeJourney = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) {
-          return DriverVehicleSeatsScreen(
-            pickupText: pickupController.text.trim(),
-            destinationText: destinationController.text.trim(),
-            pickupPoint: pickupPoint!,
-            destinationPoint: destinationPoint!,
-            stopovers: List<Stopover>.of(stopovers),
-            selectedRoute: selectedRoute!,
-            baselineRouteIndex: baselineRouteIndex,
-            detourToleranceKm: driverDetourKm,
-          );
-        },
-      ),
-    );
+    // Navigation ke liye confirmed route ka snapshot lo
+    final route = selectedRoute!;
+    final pickup = pickupPoint!;
+    final destination = destinationPoint!;
+    final confirmedStops = List<Stopover>.of(stopovers);
+    final pickupText = pickupController.text.trim();
+    final destinationText = destinationController.text.trim();
+    final baseline = baselineRouteIndex;
+    final detour = driverDetourKm;
+    final version = _routeRequestVersion;
 
-    if (mounted &&
-        closeJourney == true &&
-        ModalRoute.of(context)?.isCurrent == true) {
-      Navigator.pop(context, true);
+    setState(() {
+      _isLoadingRoutes = true;
+    });
+
+    try {
+      if (!await verifyRouteSession()) return;
+      if (!mounted ||
+          version != _routeRequestVersion ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+
+      final closeJourney = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute<bool>(
+          builder: (_) => DriverVehicleSeatsScreen(
+            expectedSessionId: routeSessionId!,
+            groupPlan: widget.groupPlan,
+            pickupText: pickupText,
+            destinationText: destinationText,
+            pickupPoint: pickup,
+            destinationPoint: destination,
+            stopovers: confirmedStops,
+            selectedRoute: route,
+            baselineRouteIndex: baseline,
+            detourToleranceKm: detour,
+          ),
+        ),
+      );
+
+      if (!await verifyRouteSession()) return;
+
+      if (mounted &&
+          closeJourney == true &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context, true);
+      }
+    } catch (_) {
+      if (!await verifyRouteSession()) return;
+      showMessage('Unable to open vehicle selection.');
+    } finally {
+      if (mounted && version == _routeRequestVersion) {
+        setState(() {
+          _isLoadingRoutes = false;
+        });
+      }
     }
   }
 
@@ -1093,7 +1331,10 @@ class _DriverRouteStopoversScreenState
 
   // Stopover modification temporarily block karo
   bool get isStopoverBusy {
-    return _isLoadingRoutes || _isStopoverDialogOpen || isAddingStopover;
+    return widget.groupPlan != null ||
+        _isLoadingRoutes ||
+        _isStopoverDialogOpen ||
+        isAddingStopover;
   }
   // =====================================
   // STOPOVER CARD
@@ -1187,7 +1428,7 @@ class _DriverRouteStopoversScreenState
             ),
 
             // Multiple stopovers hon to reorder controls
-            if (stopovers.length > 1)
+            if (widget.groupPlan == null && stopovers.length > 1)
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
 
@@ -1347,6 +1588,21 @@ class _DriverRouteStopoversScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (sessionInvalid) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Your Route')),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Session unavailable. Please reopen route planning.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8F6F2),
 
@@ -1444,8 +1700,10 @@ class _DriverRouteStopoversScreenState
 
                     const SizedBox(height: 8),
 
-                    const Text(
-                      'Go back to change pickup or destination.',
+                    Text(
+                      widget.groupPlan == null
+                          ? 'Go back to change pickup or destination.'
+                          : 'Group route: ${widget.groupPlan!.groupName}. Route points are fixed.',
 
                       style: TextStyle(fontSize: 11, color: AppColors.grey),
                     ),
@@ -1457,70 +1715,71 @@ class _DriverRouteStopoversScreenState
                     // =========================
 
                     // Actual backend limits display karo
-                    buildStopoverPolicy(),
+                    if (widget.groupPlan == null) buildStopoverPolicy(),
 
                     const SizedBox(height: 8),
 
                     // =========================
                     // STOPOVER ACTION BUTTONS
                     // =========================
-                    Wrap(
-                      spacing: 8,
+                    if (widget.groupPlan == null)
+                      Wrap(
+                        spacing: 8,
 
-                      runSpacing: 4,
+                        runSpacing: 4,
 
-                      children: [
-                        // Search se stopover add karo
-                        TextButton.icon(
-                          onPressed:
-                              _isLoadingRoutes ||
-                                  _isStopoverDialogOpen ||
-                                  isAddingStopover ||
-                                  selectedRoute == null ||
-                                  routingLimits == null ||
-                                  stopovers.length >= 5
-                              ? null
-                              : () {
-                                  openStopoverSheet();
-                                },
-
-                          icon: const Icon(Icons.search),
-
-                          label: const Text('Search stop'),
-
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.orange,
-                          ),
-                        ),
-
-                        // Main map par tap karke stopover add karo
-                        TextButton.icon(
-                          onPressed: isAddingStopover
-                              ? toggleStopoverSelection
-                              : _isLoadingRoutes ||
+                        children: [
+                          // Search se stopover add karo
+                          TextButton.icon(
+                            onPressed:
+                                _isLoadingRoutes ||
                                     _isStopoverDialogOpen ||
+                                    isAddingStopover ||
                                     selectedRoute == null ||
                                     routingLimits == null ||
                                     stopovers.length >= 5
-                              ? null
-                              : toggleStopoverSelection,
+                                ? null
+                                : () {
+                                    openStopoverSheet();
+                                  },
 
-                          icon: Icon(
-                            isAddingStopover
-                                ? Icons.close
-                                : Icons.add_location_alt_outlined,
+                            icon: const Icon(Icons.search),
+
+                            label: const Text('Search stop'),
+
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.orange,
+                            ),
                           ),
 
-                          label: Text(
-                            isAddingStopover ? 'Cancel' : 'Add on map',
-                          ),
+                          // Main map par tap karke stopover add karo
+                          TextButton.icon(
+                            onPressed: isAddingStopover
+                                ? toggleStopoverSelection
+                                : _isLoadingRoutes ||
+                                      _isStopoverDialogOpen ||
+                                      selectedRoute == null ||
+                                      routingLimits == null ||
+                                      stopovers.length >= 5
+                                ? null
+                                : toggleStopoverSelection,
 
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.orange,
+                            icon: Icon(
+                              isAddingStopover
+                                  ? Icons.close
+                                  : Icons.add_location_alt_outlined,
+                            ),
+
+                            label: Text(
+                              isAddingStopover ? 'Cancel' : 'Add on map',
+                            ),
+
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.orange,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
 
                     // =========================
                     // MAP SELECTION GUIDANCE
@@ -1643,8 +1902,12 @@ class _DriverRouteStopoversScreenState
                     const SizedBox(height: 8),
 
                     Text(
-                      stopovers.isEmpty
+                      pendingSavedStops.isNotEmpty
+                          ? '${pendingSavedStops.length} saved stopovers awaiting validation'
+                          : stopovers.isEmpty
                           ? 'No stopovers added · Stops are optional'
+                          : widget.groupPlan != null
+                          ? 'Group stopovers are fixed'
                           : 'Use arrows to change stopover order',
 
                       style: const TextStyle(
@@ -1659,6 +1922,15 @@ class _DriverRouteStopoversScreenState
                     // ALL CONFIRMED STOPOVERS
                     // =========================
                     for (int i = 0; i < stopovers.length; i++) stopoverCard(i),
+
+                    // Pending saved stops ko confirmed stops na dikhao
+                    for (final stop in pendingSavedStops)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.hourglass_empty),
+                        title: Text(stop.name),
+                        subtitle: const Text('Not yet validated'),
+                      ),
 
                     const SizedBox(height: 16),
 

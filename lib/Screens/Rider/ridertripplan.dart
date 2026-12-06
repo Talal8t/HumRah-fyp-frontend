@@ -16,9 +16,14 @@ import 'package:fyp/services/rider_trip_plan_service.dart';
 class RiderTripPlanScreen extends StatefulWidget {
   final String pickupText;
   final String destinationText;
+
   final LatLng pickupPoint;
   final LatLng destinationPoint;
+
   final List<RouteOption> previewRoutes;
+
+  // Saved route ki original authenticated session
+  final String? expectedSessionId;
 
   const RiderTripPlanScreen({
     super.key,
@@ -27,6 +32,7 @@ class RiderTripPlanScreen extends StatefulWidget {
     required this.pickupPoint,
     required this.destinationPoint,
     this.previewRoutes = const [],
+    this.expectedSessionId,
   });
 
   @override
@@ -34,6 +40,49 @@ class RiderTripPlanScreen extends StatefulWidget {
 }
 
 class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
+  String? planSessionId;
+
+  bool sessionInvalid = false;
+
+  bool checkingSession = true;
+
+  bool openingMatches = false;
+  // Trip plan ko same authenticated session ke saath bind karo
+  Future<bool> verifyPlanSession() async {
+    if (!mounted || sessionInvalid) {
+      return false;
+    }
+
+    try {
+      final id = await session.getSessionId();
+
+      if (!mounted) return false;
+
+      if (id == null || (planSessionId != null && planSessionId != id)) {
+        throw SessionChangedException();
+      }
+
+      planSessionId = id;
+
+      return true;
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          sessionInvalid = true;
+
+          riderPreferences = [];
+
+          selectedValues = {};
+
+          compromiseValues = {};
+
+          createdTripPlan = null;
+        });
+      }
+
+      return false;
+    }
+  }
   // ==========================================
   // BACKEND SERVICES
   // ==========================================
@@ -132,13 +181,35 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
   // ==========================================
   // INITIALIZATION
   // ==========================================
+  // Trip planning ki initial information load karo
+  Future<void> initializeTrip() async {
+    try {
+      // API requests se pehle session verify karo
+      if (!await verifyPlanSession()) {
+        return;
+      }
+
+      // Independent API requests concurrently chalao
+      await Future.wait<void>([loadRoutingLimits(), loadRiderPreferences()]);
+
+      // Dono requests ke baad session verify karo
+      await verifyPlanSession();
+    } finally {
+      if (mounted) {
+        setState(() {
+          checkingSession = false;
+        });
+      }
+    }
+  }
 
   @override
   void initState() {
     super.initState();
 
-    loadRoutingLimits();
-    loadRiderPreferences();
+    planSessionId = widget.expectedSessionId;
+
+    initializeTrip();
   }
 
   @override
@@ -174,7 +245,12 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
     });
 
     try {
+      if (!await verifyPlanSession()) return;
+      if (!mounted) return;
+
       final result = await tripService.getRoutingLimits();
+
+      if (!await verifyPlanSession()) return;
 
       final enabled = result['individualRiderFlexibilityEnabled'] == true;
 
@@ -243,9 +319,14 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
     });
 
     try {
+      if (!await verifyPlanSession()) return;
+      if (!mounted) return;
+
       final result = JourneyPreferences.validateCatalog(
         await tripService.getRiderPreferences(),
       );
+
+      if (!await verifyPlanSession()) return;
 
       if (!mounted) return;
 
@@ -640,13 +721,17 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
   // ==========================================
 
   Future<void> createTripPlan() async {
-    if (isCreatingTrip || createdTripPlan != null || creationUncertain) {
+    if (!mounted ||
+        isCreatingTrip ||
+        createdTripPlan != null ||
+        creationUncertain ||
+        checkingSession ||
+        sessionInvalid) {
       return;
     }
 
     if (!isTripValid) {
       showMessage('Please complete your trip requirements.');
-
       return;
     }
 
@@ -658,16 +743,35 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
 
     try {
       final started = Stopwatch()..start();
+
+      // 1. API request se pehle session verify karo
+      if (!await verifyPlanSession()) return;
+      if (!mounted) return;
+
+      // 2. Backend par trip create karo
       final result = await tripService.createTripPlan(data);
-      // Successful response ke baad hi animation complete karo.
+
+      // 3. API response ke baad session verify karo
+      if (!await verifyPlanSession()) return;
+      if (!mounted) return;
+
+      // Backend response validate karo
       if (result['tripPlanId'] is! int || (result['tripPlanId'] as int) <= 0) {
         throw FormatException('Invalid trip creation response.');
       }
-      final delay = 2000 - started.elapsedMilliseconds;
-      if (delay > 0) await Future<void>.delayed(Duration(milliseconds: delay));
 
+      // Animation minimum 2 seconds tak show karo
+      final delay = 2000 - started.elapsedMilliseconds;
+
+      if (delay > 0) {
+        await Future<void>.delayed(Duration(milliseconds: delay));
+      }
+
+      // 4. Animation delay ke baad session verify karo
+      if (!await verifyPlanSession()) return;
       if (!mounted) return;
 
+      // Confirmed trip plan store karo
       setState(() {
         createdTripPlan = result;
       });
@@ -675,13 +779,17 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
       if (scrollController.hasClients) {
         scrollController.jumpTo(0);
       }
-
-      // Success screen backend ke confirmed plan ke saath khulegi.
+    } on SessionChangedException {
+      // Session change hone par private data clear karo
+      await verifyPlanSession();
+      return;
     } on StateError catch (e) {
+      if (!await verifyPlanSession()) return;
       if (!mounted) return;
 
       showMessage(e.message.toString());
     } catch (_) {
+      if (!await verifyPlanSession()) return;
       if (!mounted) return;
 
       // Unknown response par duplicate POST nahi karni
@@ -704,13 +812,12 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
         });
       }
     }
-    // Dono modes mein confirmed plan par automatic search shuru karo.
-    // Failure ya unknown POST result par dobara trip create nahi karni.
-    if (mounted && createdTripPlan != null) {
-      openMatchingRides();
+
+    // Confirmed trip ke matching rides open karo
+    if (mounted && !sessionInvalid && createdTripPlan != null) {
+      await openMatchingRides();
     }
   }
-
   // ==========================================
   // CHECK SAVED TRIPS
   // ==========================================
@@ -723,7 +830,12 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
     });
 
     try {
+      if (!await verifyPlanSession()) return;
+      if (!mounted) return;
+
       final plans = await tripService.getMyTripPlans();
+
+      if (!await verifyPlanSession()) return;
 
       if (!mounted) return;
 
@@ -1084,22 +1196,53 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
   // OPEN MATCHING RIDES
   // ==========================================
 
-  void openMatchingRides() {
-    if (!mounted || createdTripPlan == null || isCreatingTrip) return;
-    final tripPlanId = createdTripPlan!['tripPlanId'];
-    if (tripPlanId is! int || tripPlanId <= 0) return;
-    // Dono trip modes mein published form ko replace karo.
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => RiderFindingRideScreen(
-          initialPlan: createdTripPlan!,
-          pickupPoint: widget.pickupPoint,
-          destinationPoint: widget.destinationPoint,
-          previewRoutes: widget.previewRoutes,
+  // Confirmed trip plan ke matching rides open karo
+  Future<void> openMatchingRides() async {
+    if (!mounted ||
+        createdTripPlan == null ||
+        isCreatingTrip ||
+        openingMatches ||
+        sessionInvalid) {
+      return;
+    }
+
+    openingMatches = true;
+
+    try {
+      // Matching se pehle authenticated session verify karo
+      if (!await verifyPlanSession()) return;
+
+      if (!mounted ||
+          createdTripPlan == null ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+
+      final tripPlanId = createdTripPlan!['tripPlanId'];
+
+      if (tripPlanId is! int || tripPlanId <= 0) {
+        return;
+      }
+
+      Navigator.pushReplacement(
+        context,
+
+        MaterialPageRoute<void>(
+          builder: (_) => RiderFindingRideScreen(
+            initialPlan: createdTripPlan!,
+            expectedSessionId: planSessionId,
+
+            pickupPoint: widget.pickupPoint,
+
+            destinationPoint: widget.destinationPoint,
+
+            previewRoutes: widget.previewRoutes,
+          ),
         ),
-      ),
-    );
+      );
+    } finally {
+      openingMatches = false;
+    }
   }
 
   // ==========================================
@@ -2266,6 +2409,30 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (sessionInvalid) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Plan Your Trip')),
+
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+
+            child: Text(
+              'Session unavailable. '
+              'Please reopen trip planning.',
+
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (checkingSession) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator(color: AppColors.orange)),
+      );
+    }
     if (isCreatingTrip) {
       return const PopScope(
         canPop: false,

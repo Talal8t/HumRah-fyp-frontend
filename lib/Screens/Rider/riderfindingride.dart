@@ -29,6 +29,7 @@ class RiderFindingRideScreen extends StatefulWidget {
   final LatLng? destinationPoint;
   final List<RouteOption> previewRoutes;
   final bool fromMyTrips;
+  final String? expectedSessionId;
 
   const RiderFindingRideScreen({
     super.key,
@@ -37,6 +38,7 @@ class RiderFindingRideScreen extends StatefulWidget {
     this.destinationPoint,
     this.previewRoutes = const [],
     this.fromMyTrips = false,
+    this.expectedSessionId,
   });
 
   @override
@@ -193,6 +195,7 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
   @override
   void initState() {
     super.initState();
+    loadedSessionId = widget.expectedSessionId;
 
     WidgetsBinding.instance.addObserver(this);
 
@@ -728,6 +731,7 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
     await openPage(
       RiderMatchingRidesScreen(
         tripPlanId: id,
+        expectedSessionId: loadedSessionId,
         pickupText: plan['origin']?.toString() ?? '',
         destinationText: plan['destination']?.toString() ?? '',
         requiredSeats: seats,
@@ -750,7 +754,12 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
       return;
     }
 
-    await openPage(RiderRequestStatusScreen(requestId: requestId));
+    await openPage(
+      RiderRequestStatusScreen(
+        requestId: requestId,
+        expectedSessionId: loadedSessionId,
+      ),
+    );
   }
 
   // ==========================================

@@ -680,12 +680,15 @@ class _RiderMyTripsScreenState extends State<RiderMyTripsScreen>
     try {
       await verifySession();
 
-      if (!visible || currentGeneration != generation) return;
+      if (!mounted || !visible || currentGeneration != generation) return;
 
       await Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => RiderRequestStatusScreen(requestId: requestId),
+          builder: (_) => RiderRequestStatusScreen(
+            requestId: requestId,
+            expectedSessionId: loadedSessionId,
+          ),
         ),
       );
     } catch (_) {
@@ -738,7 +741,7 @@ class _RiderMyTripsScreenState extends State<RiderMyTripsScreen>
     try {
       await verifySession();
 
-      if (!visible || currentGeneration != generation) return;
+      if (!mounted || !visible || currentGeneration != generation) return;
 
       final accepted = await Navigator.push<bool>(
         context,
@@ -788,7 +791,7 @@ class _RiderMyTripsScreenState extends State<RiderMyTripsScreen>
     try {
       await verifySession();
 
-      if (!visible || currentGeneration != generation) return;
+      if (!mounted || !visible || currentGeneration != generation) return;
 
       await Navigator.push(
         context,
@@ -824,7 +827,7 @@ class _RiderMyTripsScreenState extends State<RiderMyTripsScreen>
     try {
       await verifySession();
 
-      if (!visible || currentGeneration != generation) return;
+      if (!mounted || !visible || currentGeneration != generation) return;
 
       final currentUser = await activityService.getUserId();
 
@@ -852,7 +855,7 @@ class _RiderMyTripsScreenState extends State<RiderMyTripsScreen>
 
       await verifySession();
 
-      if (!visible || currentGeneration != generation) return;
+      if (!mounted || !visible || currentGeneration != generation) return;
 
       final tripBookings = JourneyState.tripBookings(
         bookings,
@@ -900,6 +903,7 @@ class _RiderMyTripsScreenState extends State<RiderMyTripsScreen>
           MaterialPageRoute(
             builder: (_) => RiderRequestStatusScreen(
               requestId: pending.single['requestId'] as int,
+              expectedSessionId: loadedSessionId,
             ),
           ),
         );
@@ -962,8 +966,11 @@ class _RiderMyTripsScreenState extends State<RiderMyTripsScreen>
         final tab = await Navigator.push<int>(
           context,
           MaterialPageRoute(
-            builder: (_) =>
-                RiderFindingRideScreen(initialPlan: latest, fromMyTrips: true),
+            builder: (_) => RiderFindingRideScreen(
+              initialPlan: latest,
+              fromMyTrips: true,
+              expectedSessionId: loadedSessionId,
+            ),
           ),
         );
 
