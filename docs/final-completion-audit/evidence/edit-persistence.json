@@ -1,0 +1,12 @@
+{
+  "EditedRide": {
+    "RideShareId": 165,
+    "LuggageCapacity": 2,
+    "RideStatus": "Completed"
+  },
+  "EditedPlan": {
+    "TripPlanId": 282,
+    "LuggageBags": 1,
+    "PlanStatus": "Active"
+  }
+}

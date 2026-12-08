@@ -424,7 +424,12 @@ class _VehicleDocumentsScreenState extends State<VehicleDocumentsScreen> {
                   }
                 },
 
-                onSafetyTap: () {},
+                onSafetyTap: () {
+                  if (_isUploading) {
+                    return;
+                  }
+                  HumRahTopBar.openSafetyCentre(context);
+                },
               ),
 
               Expanded(

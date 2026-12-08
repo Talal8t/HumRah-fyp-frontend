@@ -1,0 +1,118 @@
+{
+  "1": {
+    "mainOnly": [
+      {
+        "SchemaName": "dbo",
+        "TableName": "sysdiagrams"
+      }
+    ],
+    "testOnly": []
+  },
+  "2": {
+    "mainOnly": [
+      {
+        "SchemaName": "dbo",
+        "TableName": "sysdiagrams",
+        "ColumnName": "name",
+        "TypeName": "sysname",
+        "MaxLength": 256,
+        "precision": 0,
+        "scale": 0,
+        "IsNullable": false,
+        "IsIdentity": false
+      },
+      {
+        "SchemaName": "dbo",
+        "TableName": "sysdiagrams",
+        "ColumnName": "principal_id",
+        "TypeName": "int",
+        "MaxLength": 4,
+        "precision": 10,
+        "scale": 0,
+        "IsNullable": false,
+        "IsIdentity": false
+      },
+      {
+        "SchemaName": "dbo",
+        "TableName": "sysdiagrams",
+        "ColumnName": "diagram_id",
+        "TypeName": "int",
+        "MaxLength": 4,
+        "precision": 10,
+        "scale": 0,
+        "IsNullable": false,
+        "IsIdentity": true
+      },
+      {
+        "SchemaName": "dbo",
+        "TableName": "sysdiagrams",
+        "ColumnName": "version",
+        "TypeName": "int",
+        "MaxLength": 4,
+        "precision": 10,
+        "scale": 0,
+        "IsNullable": true,
+        "IsIdentity": false
+      },
+      {
+        "SchemaName": "dbo",
+        "TableName": "sysdiagrams",
+        "ColumnName": "definition",
+        "TypeName": "varbinary",
+        "MaxLength": -1,
+        "precision": 0,
+        "scale": 0,
+        "IsNullable": true,
+        "IsIdentity": false
+      }
+    ],
+    "testOnly": []
+  },
+  "3": {
+    "mainOnly": [],
+    "testOnly": [
+      {
+        "SchemaName": "dbo",
+        "TableName": "RiderTripPlan",
+        "name": "CK_RiderTripPlan_FlexibilityNonnegative",
+        "definition": "([RiderLocationFlexibilityMeters] IS NULL OR [RiderLocationFlexibilityMeters]>=(0))",
+        "IsDisabled": false
+      }
+    ]
+  },
+  "4": {
+    "mainOnly": [],
+    "testOnly": []
+  },
+  "5": {
+    "mainOnly": [
+      {
+        "SchemaName": "dbo",
+        "TableName": "sysdiagrams",
+        "name": "PK__sysdiagr__C2B05B61304461AD",
+        "IsUnique": true,
+        "IsPrimaryKey": true,
+        "FilterDefinition": null,
+        "Columns": "diagram_id"
+      },
+      {
+        "SchemaName": "dbo",
+        "TableName": "sysdiagrams",
+        "name": "UK_principal_name",
+        "IsUnique": true,
+        "IsPrimaryKey": false,
+        "FilterDefinition": null,
+        "Columns": "principal_id,name"
+      }
+    ],
+    "testOnly": []
+  },
+  "6": {
+    "mainOnly": [],
+    "testOnly": []
+  },
+  "7": {
+    "mainOnly": [],
+    "testOnly": []
+  }
+}

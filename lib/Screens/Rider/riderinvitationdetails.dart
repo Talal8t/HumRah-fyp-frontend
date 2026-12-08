@@ -20,8 +20,19 @@ import 'riderjourney.dart';
 
 class RiderInvitationDetailsScreen extends StatefulWidget {
   final int requestId;
+  final String? expectedSessionId;
+  final int? expectedTripPlanId;
+  final bool embedded;
+  final ValueChanged<bool>? onActionBusyChanged;
 
-  const RiderInvitationDetailsScreen({super.key, required this.requestId});
+  const RiderInvitationDetailsScreen({
+    super.key,
+    required this.requestId,
+    this.expectedSessionId,
+    this.expectedTripPlanId,
+    this.embedded = false,
+    this.onActionBusyChanged,
+  });
 
   @override
   State<RiderInvitationDetailsScreen> createState() =>
@@ -30,7 +41,11 @@ class RiderInvitationDetailsScreen extends StatefulWidget {
 
 class _RiderInvitationDetailsScreenState
     extends State<RiderInvitationDetailsScreen>
-    with WidgetsBindingObserver {
+    with
+        WidgetsBindingObserver,
+        AutomaticKeepAliveClientMixin<RiderInvitationDetailsScreen> {
+  @override
+  bool get wantKeepAlive => widget.embedded;
   // =====================================
   // BACKEND SERVICES
   // =====================================
@@ -102,6 +117,7 @@ class _RiderInvitationDetailsScreenState
   @override
   void initState() {
     super.initState();
+    loadedSessionId = widget.expectedSessionId;
 
     WidgetsBinding.instance.addObserver(this);
 
@@ -266,6 +282,20 @@ class _RiderInvitationDetailsScreenState
       booking?['tripPlanId'] == request?['tripPlanId'] &&
       booking?['riderUserId'] == request?['riderUserId'];
 
+  // Decline ki permission server ke actual request flags se lo.
+  bool get canDeclineInvitation =>
+      foreground &&
+      !sessionInvalid &&
+      !isLoading &&
+      !isBusy &&
+      !acceptanceAcknowledged &&
+      errorMessage == null &&
+      request?['requestId'] == widget.requestId &&
+      request?['requestType'] == 'DriverInvitation' &&
+      request?['direction'] == 'Incoming' &&
+      status == 'Pending' &&
+      request?['canReject'] == true;
+
   bool get canAcceptInvitation =>
       foreground &&
       !sessionInvalid &&
@@ -393,6 +423,8 @@ class _RiderInvitationDetailsScreenState
           data['riderUserId'] != userId ||
           data['requestType'] != 'DriverInvitation' ||
           data['direction'] != 'Incoming' ||
+          (widget.expectedTripPlanId != null &&
+              data['tripPlanId'] != widget.expectedTripPlanId) ||
           !JourneyState.validId(data['rideShareId']) ||
           !JourneyState.validId(data['tripPlanId'])) {
         throw StateError('Invalid rider invitation.');
@@ -493,7 +525,8 @@ class _RiderInvitationDetailsScreenState
     }
 
     // Actual booking confirm hone ke baad hi automatically journey kholo.
-    if (validResponse(currentGeneration) &&
+    if (!widget.embedded &&
+        validResponse(currentGeneration) &&
         acceptanceAttempted &&
         !journeyOpened &&
         hasJourney &&
@@ -589,12 +622,14 @@ class _RiderInvitationDetailsScreenState
     final maximum = (preview!['fare'] as Map)['maximumAmount'] as num;
 
     final currentGeneration = generation;
+    final notifyBusy = widget.onActionBusyChanged;
 
     setState(() {
       isBusy = true;
       consent = false;
       actionMessage = null;
     });
+    notifyBusy?.call(true);
 
     try {
       await verifySession();
@@ -639,12 +674,96 @@ class _RiderInvitationDetailsScreenState
           isBusy = false;
         });
       }
+      // Unknown result par POST automatically repeat nahi karni.
+      // Pehle GET se latest status aur actual booking check karo.
+      try {
+        if (visible) await loadInvitation();
+      } finally {
+        // Child dispose ho jaye tab bhi parent ko unlock karo.
+        notifyBusy?.call(false);
+      }
     }
+  }
 
-    // Unknown result par POST automatically repeat nahi karni.
-    // Pehle GET se latest status aur actual booking check karo.
-    if (visible) {
-      await loadInvitation();
+  // Reject API call se pehle fresh request aur session verify karo.
+  Future<void> declineInvitation() async {
+    if (!visible || !canDeclineInvitation) return;
+    final previous = request!;
+    final currentGeneration = generation;
+    final notifyBusy = widget.onActionBusyChanged;
+    setState(() {
+      isBusy = true;
+      consent = false;
+      actionMessage = null;
+    });
+    notifyBusy?.call(true);
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Decline invitation?'),
+          content: const Text(
+            'Your trip plan remains saved. You can keep searching if it is still active.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Keep invitation'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Decline'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !validResponse(currentGeneration)) return;
+      await verifySession();
+      if (!validResponse(currentGeneration)) return;
+      final latest = await requestService.getRequestById(widget.requestId);
+      await verifySession();
+      if (!validResponse(currentGeneration)) return;
+      if (latest['requestId'] != widget.requestId ||
+          latest['riderUserId'] != previous['riderUserId'] ||
+          latest['rideShareId'] != previous['rideShareId'] ||
+          latest['tripPlanId'] != previous['tripPlanId'] ||
+          latest['requestType'] != 'DriverInvitation' ||
+          latest['direction'] != 'Incoming' ||
+          latest['requestStatus'] != 'Pending' ||
+          latest['canReject'] != true) {
+        if (mounted)
+          setState(
+            () => actionMessage = 'Invitation changed. Checking latest status.',
+          );
+        return;
+      }
+      await requestService.rejectRequest(widget.requestId);
+      await verifySession();
+      if (mounted)
+        setState(
+          () => actionMessage = 'Invitation declined. Checking your trip.',
+        );
+    } catch (_) {
+      if (mounted) {
+        if (sessionInvalid) {
+          clearSessionData();
+        } else {
+          setState(
+            () => actionMessage =
+                'Decline could not be confirmed. Checking latest status.',
+          );
+        }
+      }
+    } finally {
+      try {
+        if (mounted) {
+          setState(() => isBusy = false);
+          // Unknown PATCH result par automatic repeat nahi karni.
+          if (visible) await loadInvitation();
+        }
+      } finally {
+        notifyBusy?.call(false);
+      }
     }
   }
 
@@ -764,13 +883,7 @@ class _RiderInvitationDetailsScreenState
       : 'Unavailable';
 
   String dateText(dynamic value) {
-    // Existing shared UTC date helper use karo.
-    final date = JourneyState.utcDate(value)?.toLocal();
-
-    if (date == null) return 'Unavailable';
-
-    return '${date.day}/${date.month}/${date.year} • '
-        '${TimeOfDay.fromDateTime(date).format(context)}';
+    return JourneyState.displayBackendDateTime(value);
   }
 
   // =====================================
@@ -844,14 +957,15 @@ class _RiderInvitationDetailsScreenState
 
         const SizedBox(height: 12),
 
-        AppButton(
-          title: booking?['bookingStatus'] == 'Completed'
-              ? 'View Journey Summary'
-              : 'View Journey',
-          height: 48,
-          borderRadius: 12,
-          onPressed: isBusy || isLoading ? null : openJourney,
-        ),
+        if (!widget.embedded)
+          AppButton(
+            title: booking?['bookingStatus'] == 'Completed'
+                ? 'View Journey Summary'
+                : 'View Journey',
+            height: 48,
+            borderRadius: 12,
+            onPressed: isBusy || isLoading ? null : openJourney,
+          ),
       ] else ...[
         Text(
           booking == null
@@ -863,12 +977,13 @@ class _RiderInvitationDetailsScreenState
       const SizedBox(height: 10),
 
       // Existing My Trips return contract preserve karo.
-      AppButton(
-        title: 'View Bookings',
-        height: 48,
-        variant: AppButtonVariant.outlined,
-        onPressed: isBusy ? null : () => Navigator.pop(context, true),
-      ),
+      if (!widget.embedded)
+        AppButton(
+          title: 'View Bookings',
+          height: 48,
+          variant: AppButtonVariant.outlined,
+          onPressed: isBusy ? null : () => Navigator.pop(context, true),
+        ),
     ]);
   }
 
@@ -889,120 +1004,138 @@ class _RiderInvitationDetailsScreenState
     final agreement = preview?['preferenceAgreement'];
     final seats = request?['requestedSeats'];
 
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        if (actionMessage != null) ...[
-          Text(actionMessage!, style: const TextStyle(color: AppColors.orange)),
-          const SizedBox(height: 12),
-        ],
-
-        if (request != null)
-          card('Ride Invitation', [
-            detail('Status', statusText),
-
-            detail(
-              'Pickup',
-              request!['pickupLocation']?.toString() ?? 'Unavailable',
-            ),
-
-            detail(
-              'Destination',
-              request!['dropoffLocation']?.toString() ?? 'Unavailable',
-            ),
-
-            detail(
-              'Requested seats',
-              request!['requestedSeats']?.toString() ?? 'Unavailable',
-            ),
-          ]),
-
-        if (errorMessage != null) ...[
-          Text(errorMessage!, style: const TextStyle(color: Colors.red)),
-
-          if (!sessionInvalid)
-            TextButton(
-              onPressed: isBusy || isLoading ? null : loadInvitation,
-              child: const Text('Retry connection'),
-            ),
-        ] else if (validPreview && fare is Map && agreement is Map) ...[
-          card('Journey details', [
-            detail('Estimated pickup', dateText(preview?['estimatedPickupAt'])),
-
-            detail(
-              'Estimated drop-off',
-              dateText(preview?['estimatedDropOffAt']),
-            ),
-          ]),
-
-          card('Journey preference agreement', [
-            if (agreement.isEmpty)
-              const Text('No specific preferences agreed.'),
-
-            for (final entry in agreement.entries)
-              detail(
-                JourneyPreferences.title(definitions[entry.key]!),
-
-                JourneyPreferences.valueText(
-                  definitions[entry.key]!,
-                  entry.value as bool,
-                ),
-              ),
-          ]),
-
-          // Backend ki complete financial breakdown display karo.
-          RiderFareBreakdownWidget(
-            fare: fare,
-            requestedSeats: seats is int && seats > 0 ? seats : null,
-          ),
-
-          const SizedBox(height: 16),
-
-          card('Your consent', [
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              activeColor: AppColors.orange,
-
-              value: consent,
-
-              onChanged: isBusy || isLoading || acceptanceAcknowledged
-                  ? null
-                  : (value) => setState(() {
-                      consent = value == true;
-                    }),
-
-              title: Text(
-                'I agree to the journey preferences '
-                'and accept a maximum contribution of '
-                '${amount(fare['maximumAmount'])}.',
-              ),
-            ),
-          ]),
-
-          AppButton(
-            title: acceptanceAcknowledged
-                ? 'Checking Booking...'
-                : 'Accept Invitation',
-
-            height: 48,
-            borderRadius: 12,
-
-            onPressed: canAcceptInvitation ? acceptInvitation : null,
-          ),
-        ] else if (status == 'Accepted') ...[
-          buildAcceptedCard(),
-        ] else if (request != null)
-          Text(unavailableMessage),
-
-        if (isBusy)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Center(
-              child: CircularProgressIndicator(color: AppColors.orange),
-            ),
-          ),
+    final children = <Widget>[
+      if (actionMessage != null) ...[
+        Text(actionMessage!, style: const TextStyle(color: AppColors.orange)),
+        const SizedBox(height: 12),
       ],
-    );
+
+      if (request != null)
+        card('Ride Invitation', [
+          detail('Status', statusText),
+
+          detail(
+            'Pickup',
+            request!['pickupLocation']?.toString() ?? 'Unavailable',
+          ),
+
+          detail(
+            'Destination',
+            request!['dropoffLocation']?.toString() ?? 'Unavailable',
+          ),
+
+          detail(
+            'Requested seats',
+            request!['requestedSeats']?.toString() ?? 'Unavailable',
+          ),
+        ]),
+
+      if (errorMessage != null) ...[
+        Text(errorMessage!, style: const TextStyle(color: Colors.red)),
+
+        if (!sessionInvalid)
+          TextButton(
+            onPressed: isBusy || isLoading ? null : loadInvitation,
+            child: const Text('Retry connection'),
+          ),
+      ] else if (validPreview && fare is Map && agreement is Map) ...[
+        card('Journey details', [
+          detail('Estimated pickup', dateText(preview?['estimatedPickupAt'])),
+
+          detail(
+            'Estimated drop-off',
+            dateText(preview?['estimatedDropOffAt']),
+          ),
+        ]),
+
+        card('Journey preference agreement', [
+          if (agreement.isEmpty) const Text('No specific preferences agreed.'),
+
+          for (final entry in agreement.entries)
+            detail(
+              JourneyPreferences.title(definitions[entry.key]!),
+
+              JourneyPreferences.valueText(
+                definitions[entry.key]!,
+                entry.value as bool,
+              ),
+            ),
+        ]),
+
+        // Backend ki complete financial breakdown display karo.
+        RiderFareBreakdownWidget(
+          fare: fare,
+          requestedSeats: seats is int && seats > 0 ? seats : null,
+        ),
+
+        const SizedBox(height: 16),
+
+        card('Your consent', [
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            activeColor: AppColors.orange,
+
+            value: consent,
+
+            onChanged: isBusy || isLoading || acceptanceAcknowledged
+                ? null
+                : (value) => setState(() {
+                    consent = value == true;
+                  }),
+
+            title: Text(
+              'I agree to the journey preferences '
+              'and accept a maximum contribution of '
+              '${amount(fare['maximumAmount'])}.',
+            ),
+          ),
+        ]),
+
+        AppButton(
+          title: acceptanceAcknowledged
+              ? 'Checking Booking...'
+              : widget.embedded
+              ? 'Confirm Ride'
+              : 'Accept Invitation',
+
+          height: 48,
+          borderRadius: 12,
+
+          onPressed: canAcceptInvitation ? acceptInvitation : null,
+        ),
+      ] else if (status == 'Accepted') ...[
+        buildAcceptedCard(),
+      ] else if (request != null)
+        Text(unavailableMessage),
+
+      // Reject karne ke liye fare consent zaroori nahi hai.
+      if (request != null &&
+          status == 'Pending' &&
+          request?['canReject'] == true) ...[
+        const SizedBox(height: 8),
+        AppButton(
+          title: 'Decline',
+          variant: AppButtonVariant.outlined,
+          height: 48,
+          onPressed: canDeclineInvitation ? declineInvitation : null,
+        ),
+      ],
+      if (isBusy)
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(
+            child: CircularProgressIndicator(color: AppColors.orange),
+          ),
+        ),
+    ];
+    // Parent ListView mein nested scrolling ya Scaffold ki zaroorat nahi.
+    if (widget.embedded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      );
+    }
+    return ListView(padding: const EdgeInsets.all(20), children: children);
   }
 
   // =====================================
@@ -1010,21 +1143,25 @@ class _RiderInvitationDetailsScreenState
   // =====================================
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !isBusy,
-    child: Scaffold(
-      backgroundColor: AppColors.cream,
-
-      appBar: AppBar(
+  Widget build(BuildContext context) {
+    super.build(context);
+    if (widget.embedded) return buildContent();
+    return PopScope(
+      canPop: !isBusy,
+      child: Scaffold(
         backgroundColor: AppColors.cream,
-        title: const Text('Invitation Details'),
-        automaticallyImplyLeading: !isBusy,
 
-        // Normal manual refresh ki zaroorat nahi.
-        // Connection error par retry button available hai.
+        appBar: AppBar(
+          backgroundColor: AppColors.cream,
+          title: const Text('Invitation Details'),
+          automaticallyImplyLeading: !isBusy,
+
+          // Normal manual refresh ki zaroorat nahi.
+          // Connection error par retry button available hai.
+        ),
+
+        body: SafeArea(child: buildContent()),
       ),
-
-      body: SafeArea(child: buildContent()),
-    ),
-  );
+    );
+  }
 }

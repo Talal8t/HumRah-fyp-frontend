@@ -1,0 +1,14 @@
+[
+  {
+    "Actual": 204,
+    "Status": "PASS",
+    "Expected": 204,
+    "Scenario": "Current allowed profile preference save"
+  },
+  {
+    "Actual": 200,
+    "Status": "PASS",
+    "Expected": 200,
+    "Scenario": "Current allowed profile preference read"
+  }
+]

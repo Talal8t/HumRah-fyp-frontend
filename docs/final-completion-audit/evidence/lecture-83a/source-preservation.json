@@ -1,0 +1,13 @@
+{
+  "originalFilesChecked": 556,
+  "changedSource": [
+    "D:\\fyp_Humrah\\fyp_Humrah\\Controllers\\DriverRideController.cs",
+    "D:\\fyp_Humrah\\fyp_Humrah\\Controllers\\RiderTripPlanController.cs",
+    "D:\\fyp_Humrah\\tests\\Api\\Batch04-CoreCarpooling.ps1",
+    "D:\\fyp_Humrah\\tests\\Api\\Batch05-ModeAndBooking.ps1",
+    "D:\\fyp_Humrah\\tests\\Api\\TripPlanCancellation.ps1"
+  ],
+  "unexpected": [],
+  "newRegressionScript": "D:/fyp_Humrah/tests/Api/Lecture83A-CancelRepublish.ps1",
+  "frontendUnchanged": true
+}

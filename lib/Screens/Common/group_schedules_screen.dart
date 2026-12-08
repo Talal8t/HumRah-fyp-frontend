@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/models/journey_state.dart';
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/group_service.dart';
 import 'package:fyp/services/protected_api_service.dart';
@@ -51,8 +52,9 @@ class _GroupSchedulesScreenState extends State<GroupSchedulesScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
         mounted &&
-        ModalRoute.of(context)?.isCurrent == true)
+        ModalRoute.of(context)?.isCurrent == true) {
       loadSchedules();
+    }
   }
 
   @override
@@ -67,8 +69,9 @@ class _GroupSchedulesScreenState extends State<GroupSchedulesScreen>
       : 'Unable to complete the operation.';
 
   void showMessage(String text) {
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
   }
 
   void invalidateSession() {
@@ -102,8 +105,9 @@ class _GroupSchedulesScreenState extends State<GroupSchedulesScreen>
       final group = await groupService.getGroup(widget.groupId);
       if (group['groupId'] != widget.groupId ||
           group['isActive'] != true ||
-          group['canManage'] is! bool)
+          group['canManage'] is! bool) {
         throw StateError('Group is unavailable.');
+      }
       final activeRoutes = await groupService.getRoutes(widget.groupId);
       final data = await groupService.getSchedules(widget.groupId);
       await verifySession();
@@ -267,7 +271,8 @@ class _GroupSchedulesScreenState extends State<GroupSchedulesScreen>
     if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) {
       return 'Unavailable';
     }
-    return TimeOfDay(hour: h, minute: m).format(context);
+    final hour = h % 12 == 0 ? 12 : h % 12;
+    return '$hour:${m.toString().padLeft(2, '0')}${h < 12 ? ' AM' : ' PM'}';
   }
 
   String dateText(dynamic value) {
@@ -275,7 +280,7 @@ class _GroupSchedulesScreenState extends State<GroupSchedulesScreen>
     final date = DateTime.tryParse(value);
     return date == null
         ? 'Unavailable'
-        : '${date.day}/${date.month}/${date.year}';
+        : JourneyState.displayDateTimeFields(date).split(',').first;
   }
 
   Widget scheduleCard(Map<String, dynamic> item) {
@@ -326,6 +331,17 @@ class _GroupSchedulesScreenState extends State<GroupSchedulesScreen>
             ),
             const SizedBox(height: 10),
             Text('Departure: ${clockText(item['departureTime'])} PKT'),
+            Text(
+              item['isActive'] == true
+                  ? 'Active weekly schedule'
+                  : 'Inactive schedule',
+              style: const TextStyle(color: AppColors.grey, fontSize: 12),
+            ),
+            Text(
+              item['nextDepartureUtc'] == null
+                  ? 'No upcoming departure'
+                  : 'Next: ${JourneyState.displayPakistanDateTime(item['nextDepartureUtc'])}',
+            ),
             Text(
               'Window: ${clockText(item['windowStartTime'])} – ${clockText(item['windowEndTime'])} PKT',
             ),

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:fyp/Screens/Common/notifications_screen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';
@@ -9,13 +11,15 @@ import 'package:fyp/services/shared_realtime_service.dart';
 import 'package:fyp/theme/app_colors.dart';
 
 class NotificationBadge extends StatefulWidget {
-  const NotificationBadge({super.key});
+  final bool showBell;
+  const NotificationBadge({super.key, this.showBell = false});
 
   @override
   State<NotificationBadge> createState() => _NotificationBadgeState();
 }
 
-class _NotificationBadgeState extends State<NotificationBadge> {
+class _NotificationBadgeState extends State<NotificationBadge>
+    with WidgetsBindingObserver {
   // Services ke objects
   final ApiService api = ApiService();
   final SessionService session = SessionService();
@@ -43,6 +47,9 @@ class _NotificationBadgeState extends State<NotificationBadge> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    SessionService.sessionChanges.addListener(sessionChanged);
+    NotificationService.readChanges.addListener(loadUnreadCount);
 
     notificationService = NotificationService(
       protectedApi: ProtectedApiService(api: api, session: session),
@@ -88,7 +95,7 @@ class _NotificationBadgeState extends State<NotificationBadge> {
       }
 
       // Badge ko current session ke sath bind karo
-      badgeSessionId ??= sessionId;
+      badgeSessionId = sessionId;
 
       if (badgeSessionId != sessionId) {
         throw SessionChangedException();
@@ -102,7 +109,7 @@ class _NotificationBadgeState extends State<NotificationBadge> {
 
       if (!mounted) return;
 
-      if (currentSessionId != badgeSessionId) {
+      if (currentSessionId != sessionId || badgeSessionId != sessionId) {
         throw SessionChangedException();
       }
 
@@ -131,6 +138,52 @@ class _NotificationBadgeState extends State<NotificationBadge> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.showBell) {
+      return Material(
+        color: Colors.transparent,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            IconButton(
+              tooltip: 'Notifications',
+              icon: const Icon(Icons.notifications_none_rounded),
+              onPressed: () async {
+                final id = await session.getSessionId();
+                if (!context.mounted || id == null) return;
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const NotificationsScreen(),
+                  ),
+                );
+                if (mounted) loadUnreadCount();
+              },
+            ),
+            if (unreadCount != null && unreadCount! > 0)
+              Positioned(
+                right: 0,
+                top: 0,
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.orange,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      unreadCount! > 99 ? '99+' : '$unreadCount',
+                      style: const TextStyle(color: Colors.white, fontSize: 10),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
     // Zero ya unavailable count par badge hide karo
     if (unreadCount == null || unreadCount! <= 0) {
       return const SizedBox.shrink();
@@ -153,8 +206,26 @@ class _NotificationBadgeState extends State<NotificationBadge> {
     );
   }
 
+  void sessionChanged() {
+    if (!mounted) return;
+    // Purane user ki tadaad logout ya account tabdeeli par foran hata dein.
+    setState(() {
+      unreadCount = null;
+      badgeSessionId = null;
+    });
+    loadUnreadCount();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) loadUnreadCount();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    SessionService.sessionChanges.removeListener(sessionChanged);
+    NotificationService.readChanges.removeListener(loadUnreadCount);
     // SignalR subscription remove karo
     unsubscribe?.call();
 

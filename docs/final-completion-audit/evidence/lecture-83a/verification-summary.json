@@ -1,0 +1,20 @@
+{
+  "corePass": 57,
+  "coreFail": 0,
+  "zeroMutation": 26,
+  "legacyCorePass": 28,
+  "legacyCoreFail": 2,
+  "modePass": 77,
+  "modeFail": 0,
+  "cancellationPass": 29,
+  "backendUnit": 106,
+  "backendSql": 29,
+  "flutterPass": 82,
+  "analyzer": {
+    "errors": 0,
+    "warnings": 3,
+    "infos": 54
+  },
+  "mainUnchanged": true,
+  "verdict": "LECTURE 83-A COMPLETE — READY FOR LECTURE 83-B"
+}

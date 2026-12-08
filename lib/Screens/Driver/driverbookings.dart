@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/Screens/Common/booking_details_screen.dart';
 
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';
@@ -16,7 +17,8 @@ class DriverBookingsScreen extends StatefulWidget {
   State<DriverBookingsScreen> createState() => _DriverBookingsScreenState();
 }
 
-class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
+class _DriverBookingsScreenState extends State<DriverBookingsScreen>
+    with WidgetsBindingObserver {
   // =====================================
   // API SERVICES
   // =====================================
@@ -36,17 +38,45 @@ class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
 
   bool isLoading = true;
   bool isBusy = false;
+  bool accessLost = false;
+  String? loadedSessionId;
+  int loadVersion = 0;
+
+  bool get foreground {
+    final state = WidgetsBinding.instance.lifecycleState;
+    return state == null || state == AppLifecycleState.resumed;
+  }
+
+  bool get visible =>
+      mounted && foreground && ModalRoute.of(context)?.isCurrent == true;
 
   String? errorMessage;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     loadBookings();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
+    if (state != AppLifecycleState.resumed) {
+      loadVersion++;
+      setState(() {
+        bookings = [];
+        isLoading = !accessLost;
+      });
+    } else if (!accessLost && !isBusy && visible) {
+      loadBookings();
+    }
+  }
+
+  @override
   void dispose() {
+    loadVersion++;
+    WidgetsBinding.instance.removeObserver(this);
     api.close();
     super.dispose();
   }
@@ -55,35 +85,93 @@ class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
   // LOAD BOOKINGS
   // =====================================
 
+  // Loaded list ko usi login session ke saath bind karna.
+  Future<void> verifySession() async {
+    final current = await session.getSessionId();
+    if (!mounted) throw SessionChangedException();
+    if (accessLost ||
+        current == null ||
+        current.isEmpty ||
+        (loadedSessionId != null && loadedSessionId != current)) {
+      loadVersion++;
+      setState(() {
+        accessLost = true;
+        bookings = [];
+        isLoading = false;
+        errorMessage = 'Session changed. Please reopen Bookings.';
+      });
+      throw SessionChangedException();
+    }
+    loadedSessionId = current;
+  }
+
   Future<void> loadBookings() async {
-    if (!mounted) return;
+    if (!mounted || !foreground || accessLost) return;
+    final version = ++loadVersion;
 
     setState(() {
+      bookings = [];
       isLoading = true;
       errorMessage = null;
     });
 
     try {
+      await verifySession();
+      if (!mounted || !foreground || version != loadVersion) return;
       final result = await bookingService.getRideBookings(widget.rideId);
+      await verifySession();
+      if (!mounted || !foreground || version != loadVersion) return;
+      setState(() => bookings = result);
+    } catch (_) {
+      if (!mounted || version != loadVersion || accessLost) return;
+      setState(() => errorMessage = 'Unable to load bookings. Please retry.');
+    } finally {
+      if (mounted && version == loadVersion) {
+        setState(() => isLoading = false);
+      }
+    }
+  }
 
+  // Detail screen backend se fresh booking retrieve karegi, list ki map nahi.
+  Future<void> openBookingDetails(int bookingId) async {
+    if (isBusy ||
+        isLoading ||
+        accessLost ||
+        !visible ||
+        bookingId <= 0 ||
+        loadedSessionId == null) {
+      return;
+    }
+    final expectedSessionId = loadedSessionId!;
+    final version = ++loadVersion;
+    setState(() => isBusy = true);
+    try {
+      await verifySession();
+      if (!mounted ||
+          !visible ||
+          version != loadVersion ||
+          loadedSessionId != expectedSessionId) {
+        return;
+      }
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => BookingDetailsScreen(
+            bookingId: bookingId,
+            expectedSessionId: expectedSessionId,
+          ),
+        ),
+      );
       if (!mounted) return;
-
-      setState(() {
-        bookings = result;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        errorMessage = e is StateError
-            ? e.message.toString()
-            : 'Unable to load bookings.';
-      });
+      await verifySession();
+    } catch (_) {
+      if (mounted && !accessLost) {
+        showMessage('Unable to open booking details.');
+      }
     } finally {
       if (mounted) {
-        setState(() {
-          isLoading = false;
-        });
+        setState(() => isBusy = false);
+        if (visible && !accessLost) await loadBookings();
       }
     }
   }
@@ -104,19 +192,27 @@ class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
   // =====================================
 
   Future<void> cancelBooking(Map<String, dynamic> booking) async {
-    if (isBusy || isLoading || booking['canCancel'] != true) {
+    if (isBusy ||
+        isLoading ||
+        accessLost ||
+        !visible ||
+        loadedSessionId == null ||
+        booking['canCancel'] != true) {
       return;
     }
 
     final bookingId = booking['bookingId'];
 
-    if (bookingId is! int) return;
+    if (bookingId is! int || bookingId <= 0) return;
+    final version = loadVersion;
 
     setState(() {
       isBusy = true;
     });
 
     try {
+      await verifySession();
+      if (!mounted || !visible || version != loadVersion) return;
       final confirmed = await showDialog<bool>(
         context: context,
 
@@ -152,28 +248,34 @@ class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
         },
       );
 
-      if (!mounted || confirmed != true) return;
+      if (!mounted || confirmed != true || !visible || version != loadVersion) {
+        return;
+      }
+      await verifySession();
+      if (!mounted || !visible || version != loadVersion) return;
 
       try {
         await bookingService.cancelBooking(bookingId);
+        await verifySession();
+        if (!mounted || !foreground || accessLost) return;
 
         showMessage('Booking cancelled successfully.');
-      } catch (e) {
-        showMessage(
-          e is StateError
-              ? e.message.toString()
-              : 'Cancellation could not be confirmed.',
-        );
+      } catch (_) {
+        if (mounted && !accessLost && foreground) {
+          showMessage(
+            'Cancellation could not be confirmed. Refresh booking status.',
+          );
+        }
       }
-
-      // Success ya failure dono cases mein
-      // latest backend information hasil karo
-      await loadBookings();
+    } catch (_) {
+      if (mounted && !accessLost) {
+        showMessage('Unable to verify booking session.');
+      }
     } finally {
       if (mounted) {
-        setState(() {
-          isBusy = false;
-        });
+        setState(() => isBusy = false);
+        // Success ya failure dono mein authoritative list reload karo.
+        if (visible && !accessLost) await loadBookings();
       }
     }
   }
@@ -404,7 +506,7 @@ class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
           const Divider(),
 
           const Text(
-            'Allocated seats',
+            'Currently allocated seats',
 
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
@@ -433,6 +535,19 @@ class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
               formatAmount(booking['finalAmount']),
             ),
 
+          if (booking['bookingId'] is int && booking['bookingId'] > 0) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: isBusy || isLoading || accessLost
+                    ? null
+                    : () => openBookingDetails(booking['bookingId'] as int),
+                child: const Text('View Booking Details'),
+              ),
+            ),
+          ],
+
           // Backend permission ke according
           // cancel button display karo
           if (booking['canCancel'] == true) ...[
@@ -442,7 +557,9 @@ class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
               width: double.infinity,
 
               child: OutlinedButton(
-                onPressed: isBusy ? null : () => cancelBooking(booking),
+                onPressed: isBusy || isLoading || accessLost
+                    ? null
+                    : () => cancelBooking(booking),
 
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.redAccent,
@@ -479,8 +596,12 @@ class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
             Text(errorMessage!),
 
             TextButton(
-              onPressed: isBusy ? null : loadBookings,
-              child: const Text('Retry'),
+              onPressed: isBusy
+                  ? null
+                  : accessLost
+                  ? () => Navigator.pop(context)
+                  : loadBookings,
+              child: Text(accessLost ? 'Go back' : 'Retry'),
             ),
           ],
         ),
@@ -539,7 +660,9 @@ class _DriverBookingsScreenState extends State<DriverBookingsScreen> {
 
           actions: [
             IconButton(
-              onPressed: isLoading || isBusy ? null : loadBookings,
+              onPressed: isLoading || isBusy || accessLost
+                  ? null
+                  : loadBookings,
 
               icon: const Icon(Icons.refresh),
             ),

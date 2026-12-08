@@ -5,7 +5,6 @@ import 'package:fyp/Screens/Common/loginscreen.dart';
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';
 import 'package:fyp/theme/app_colors.dart';
-import 'package:fyp/widgets/notification_badge.dart';
 
 // HumRah ke do modes hain
 enum HumRahMode { rider, driver }
@@ -310,23 +309,16 @@ class HumRahDrawer extends StatelessWidget {
                     },
                   ),
 
-                  menuItem(
-                    context,
-                    isDriver ? 'Offer a Ride' : 'Find a Ride',
-                    isDriver ? Icons.add : Icons.search,
-                    selected: true,
-                  ),
-
-                  menuItem(context, 'My Rides', Icons.directions_car_outlined),
-
-                  menuItem(
-                    context,
-                    'Upcoming Rides',
-                    Icons.calendar_today_outlined,
-                  ),
+                  if (isDriver)
+                    menuItem(
+                      context,
+                      'Offer a Ride',
+                      Icons.add,
+                      selected: true,
+                    ),
 
                   menuItem(context, 'Regular Groups', Icons.groups_outlined),
-// User ke saved routes
+                  // User ke saved routes
                   menuItem(context, 'Saved Routes', Icons.bookmark_outline),
 
                   // User ki frequently visited locations
@@ -338,9 +330,6 @@ class HumRahDrawer extends StatelessWidget {
 
                   menuItem(context, 'Safety', Icons.shield_outlined),
 
-                  menuItem(context, 'Settings', Icons.settings_outlined),
-
-                  menuItem(context, 'FAQs', Icons.help_outline),
                   // Logout ka button
                   ListTile(
                     leading: const Icon(Icons.logout, color: Colors.red),

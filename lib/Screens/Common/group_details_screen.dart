@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/models/journey_state.dart';
 
 import 'group_routes_screen.dart';
+import 'group_chat_screen.dart';
 import 'group_schedules_screen.dart';
 
 import 'package:fyp/services/api_service.dart';
@@ -429,17 +431,13 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen>
   Widget invitationRow(Map<String, dynamic> invite) {
     final receiverId = readId(invite['receiverUserId']);
     final expiry = invite['expiresAt'];
-    final date = expiry is String ? DateTime.tryParse(expiry) : null;
-    final pkt = date?.toUtc().add(const Duration(hours: 5));
-    final subtitle = pkt == null
-        ? 'Expiry unavailable'
-        : 'Expires ${pkt.day}/${pkt.month}/${pkt.year} (PKT)';
+    final subtitle = 'Expires ${JourneyState.displayBackendDateTime(expiry)}';
     return Card(
       color: Colors.white,
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: const Icon(Icons.person_outline, color: AppColors.orange),
-        title: Text('User #$receiverId'),
+        title: Text(readText(invite['receiverName'], 'User #$receiverId')),
         subtitle: Text(subtitle),
         trailing: const Text(
           'Pending',
@@ -579,11 +577,42 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen>
     }
   }
 
+  // Group chat dono roles aur tamam active members ke liye hai.
+  Future<void> openGroupChat() async {
+    if (disabled) return;
+    setState(() => busy = true);
+    try {
+      await verifySession();
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => GroupChatScreen(
+            groupId: widget.groupId,
+            groupName: readText(group?['groupName'], 'Group Chat'),
+            expectedSessionId: widget.expectedSessionId,
+          ),
+        ),
+      );
+      await verifySession();
+    } on SessionChangedException {
+      invalidateSession();
+    } catch (error) {
+      showMessage(readError(error));
+    } finally {
+      if (mounted) {
+        setState(() => busy = false);
+        if (!sessionInvalid) await loadGroup();
+      }
+    }
+  }
+
   Widget buildContent() {
-    if (loading)
+    if (loading) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.orange),
       );
+    }
     if (group == null) {
       return Center(
         child: Padding(
@@ -615,35 +644,117 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen>
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(20),
         children: [
-          Text(
-            readText(group?['groupName'], 'Group'),
-            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+          Card(
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(13),
+              side: const BorderSide(color: AppColors.border),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const CircleAvatar(
+                    backgroundColor: Color(0xFFFCEDE3),
+                    child: Icon(Icons.groups_outlined, color: AppColors.orange),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          readText(group?['groupName'], 'Group'),
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          readText(group?['description'], 'No description'),
+                          style: const TextStyle(color: AppColors.grey),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '${all.length} members · ${canManage ? 'Admin' : 'Member'}',
+                          style: const TextStyle(
+                            color: AppColors.orange,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 5),
-          Text(
-            readText(group?['description'], 'No description'),
-            style: const TextStyle(color: AppColors.grey),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           if (busy) const LinearProgressIndicator(color: AppColors.orange),
-          OutlinedButton.icon(
-            onPressed: disabled ? null : openGroupRoutes,
-            icon: const Icon(Icons.route_outlined),
-            label: const Text('Group Routes'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.orange,
-              minimumSize: const Size.fromHeight(46),
-            ),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: disabled ? null : openGroupSchedules,
-            icon: const Icon(Icons.calendar_month_outlined),
-            label: const Text('Group Schedules'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.orange,
-              minimumSize: const Size.fromHeight(46),
-            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = (constraints.maxWidth - 10) / 2;
+              Widget tile(String title, IconData icon, VoidCallback? action) =>
+                  SizedBox(
+                    width: width,
+                    child: OutlinedButton(
+                      onPressed: action,
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 16,
+                          horizontal: 8,
+                        ),
+                        foregroundColor: AppColors.orange,
+                        backgroundColor: Colors.white,
+                        side: const BorderSide(color: AppColors.border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon),
+                          const SizedBox(height: 8),
+                          Text(
+                            title,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: AppColors.black),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  tile(
+                    'Chat',
+                    Icons.chat_bubble_outline,
+                    disabled ? null : openGroupChat,
+                  ),
+                  tile(
+                    'Routes',
+                    Icons.route_outlined,
+                    disabled ? null : openGroupRoutes,
+                  ),
+                  tile(
+                    'Schedules',
+                    Icons.calendar_month_outlined,
+                    disabled ? null : openGroupSchedules,
+                  ),
+                  if (canManage)
+                    tile(
+                      'Invite',
+                      Icons.person_add_alt_1_outlined,
+                      disabled || invitationError != null ? null : inviteMember,
+                    ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 12),
           sectionTitle('Members · ${all.length}'),
@@ -679,37 +790,31 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen>
               for (final invite in pendingInvitations) invitationRow(invite),
             ],
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: disabled || invitationError != null
-                  ? null
-                  : inviteMember,
-              icon: const Icon(Icons.person_add_alt_1_outlined),
-              label: const Text('Invite Members'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.orange,
-                minimumSize: const Size.fromHeight(46),
-              ),
-            ),
-            const SizedBox(height: 18),
-            sectionTitle('Manage Group'),
-            OutlinedButton.icon(
-              onPressed: disabled ? null : editGroup,
-              icon: const Icon(Icons.edit_outlined),
-              label: const Text('Edit Group'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.orange,
-                minimumSize: const Size.fromHeight(46),
-              ),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: disabled ? null : deactivateGroup,
-              icon: const Icon(Icons.block),
-              label: const Text('Deactivate Group'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.red,
-                minimumSize: const Size.fromHeight(46),
-              ),
+
+            ExpansionTile(
+              title: const Text('Manage Group'),
+              tilePadding: EdgeInsets.zero,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: disabled ? null : editGroup,
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Edit Group'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.orange,
+                    minimumSize: const Size.fromHeight(46),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: disabled ? null : deactivateGroup,
+                  icon: const Icon(Icons.block),
+                  label: const Text('Deactivate Group'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.red,
+                    minimumSize: const Size.fromHeight(46),
+                  ),
+                ),
+              ],
             ),
           ] else
             OutlinedButton.icon(

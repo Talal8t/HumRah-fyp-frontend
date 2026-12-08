@@ -18,7 +18,7 @@ class MatchingService {
     );
 
     if (response.statusCode == 200) {
-      final result = jsonDecode(response.body);
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result is Map<String, dynamic> && result['matches'] is List) {
         return result;
@@ -28,7 +28,10 @@ class MatchingService {
     }
 
     throw StateError(
-      getErrorMessage(response.body, 'Unable to find matching rides.'),
+      getErrorMessage(
+        utf8.decode(response.bodyBytes),
+        'Unable to find matching rides.',
+      ),
     );
   }
 
@@ -46,7 +49,7 @@ class MatchingService {
     );
 
     if (response.statusCode == 201) {
-      final result = jsonDecode(response.body);
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result is Map<String, dynamic> &&
           result['requestId'] is int &&
@@ -61,7 +64,10 @@ class MatchingService {
 
     if ([400, 401, 403, 404, 409, 422].contains(response.statusCode)) {
       throw StateError(
-        getErrorMessage(response.body, 'Unable to send ride request.'),
+        getErrorMessage(
+          utf8.decode(response.bodyBytes),
+          'Unable to send ride request.',
+        ),
       );
     }
 
@@ -79,7 +85,7 @@ class MatchingService {
     );
 
     if (response.statusCode == 200) {
-      final result = jsonDecode(response.body);
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result is List) {
         return List<Map<String, dynamic>>.from(result);

@@ -79,8 +79,9 @@ class _RideSafetySheetState extends State<RideSafetySheet> {
 
   // Report form ko isi authenticated journey ke saath open karo.
   Future<void> openReport() async {
-    if (openingReport || busy || accessLost || mayHaveBeenSent || !foreground)
+    if (openingReport || busy || accessLost || mayHaveBeenSent || !foreground) {
       return;
+    }
     setState(() => openingReport = true);
     try {
       await verifyAccess();
@@ -100,12 +101,13 @@ class _RideSafetySheetState extends State<RideSafetySheet> {
       );
       await verifyAccess();
     } on SessionChangedException {
-      if (mounted)
+      if (mounted) {
         setState(() {
           accessLost = true;
           result = null;
           error = 'Journey or session changed. Reopen your journey.';
         });
+      }
     } catch (_) {
       if (mounted) setState(() => error = 'Unable to open report form.');
     } finally {
@@ -115,8 +117,9 @@ class _RideSafetySheetState extends State<RideSafetySheet> {
 
   // Share sheet mein existing authenticated API aur journey context use karo.
   Future<void> openSharing() async {
-    if (openingReport || busy || accessLost || mayHaveBeenSent || !foreground)
+    if (openingReport || busy || accessLost || mayHaveBeenSent || !foreground) {
       return;
+    }
     setState(() => openingReport = true);
     try {
       await verifyAccess();
@@ -139,12 +142,13 @@ class _RideSafetySheetState extends State<RideSafetySheet> {
       );
       await verifyAccess();
     } on SessionChangedException {
-      if (mounted)
+      if (mounted) {
         setState(() {
           accessLost = true;
           result = null;
           error = 'Journey or session changed. Reopen your journey.';
         });
+      }
     } catch (_) {
       if (mounted) setState(() => error = 'Unable to open journey sharing.');
     } finally {
@@ -154,8 +158,9 @@ class _RideSafetySheetState extends State<RideSafetySheet> {
 
   // Retry par UUID aur GPS payload bilkul same rehna chahiye.
   Future<void> recordSos() async {
-    if (busy || openingReport || result != null || accessLost || !foreground)
+    if (busy || openingReport || result != null || accessLost || !foreground) {
       return;
+    }
     setState(() {
       busy = true;
       error = null;

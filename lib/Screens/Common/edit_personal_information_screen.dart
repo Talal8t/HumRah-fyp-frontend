@@ -268,9 +268,10 @@ class _EditPersonalInformationScreenState
                 safetyIconOnly: false,
                 onMenuTap: _handleBack,
                 onSafetyTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Safety screen coming soon')),
-                  );
+                  if (_isSaving) {
+                    return;
+                  }
+                  HumRahTopBar.openSafetyCentre(context);
                 },
               ),
 

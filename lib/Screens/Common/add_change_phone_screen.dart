@@ -222,9 +222,10 @@ class _AddChangePhoneScreenState extends State<AddChangePhoneScreen> {
                   }
                 },
                 onSafetyTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Safety screen coming later')),
-                  );
+                  if (_isSaving) {
+                    return;
+                  }
+                  HumRahTopBar.openSafetyCentre(context);
                 },
               ),
 

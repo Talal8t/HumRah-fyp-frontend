@@ -1,0 +1,12 @@
+[
+  {
+    "path": "D:/fyp/build/app/outputs/flutter-apk/app-debug.apk",
+    "bytes": 222735919,
+    "sha256": "48010e75643e054e7cd4c4ce37c1e6feb9c8335ab7d3a5011559c1542e786e7c"
+  },
+  {
+    "path": "D:/fyp/build/app/outputs/flutter-apk/app-release.apk",
+    "bytes": 96326745,
+    "sha256": "5ee6ae89db3e878a4fde98726e530bda3bbfe450cc97925a7bb34f72b65d7888"
+  }
+]

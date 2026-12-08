@@ -188,7 +188,7 @@ class _RegularGroupsScreenState extends State<RegularGroupsScreen>
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        builder: (_) => const _CreateGroupSheet(),
+        builder: (_) => const CreateRegularGroupSheet(),
       );
       if (draft == null) return;
       await verifySession();
@@ -418,10 +418,11 @@ class _RegularGroupsScreenState extends State<RegularGroupsScreen>
   );
 
   Widget buildContent() {
-    if (loading)
+    if (loading) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.orange),
       );
+    }
     if (errorMessage != null) {
       return Center(
         child: Padding(
@@ -473,7 +474,7 @@ class _RegularGroupsScreenState extends State<RegularGroupsScreen>
                   SelectableText(
                     '$myUserId',
                     style: const TextStyle(
-                      fontSize: 20,
+                      fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: AppColors.orange,
                     ),
@@ -485,7 +486,7 @@ class _RegularGroupsScreenState extends State<RegularGroupsScreen>
                 ],
               ),
             ),
-          sectionTitle('Invitations'),
+          sectionTitle('Invitations · ${invitations.length}'),
           if (invitations.isEmpty)
             card(
               child: const Text(
@@ -495,7 +496,7 @@ class _RegularGroupsScreenState extends State<RegularGroupsScreen>
             ),
           for (final invite in invitations) invitationCard(invite),
           const SizedBox(height: 8),
-          sectionTitle('Your Groups'),
+          sectionTitle('Your Groups · ${groups.length}'),
           if (groups.isEmpty)
             card(
               child: const Text(
@@ -565,14 +566,15 @@ class _RegularGroupsScreenState extends State<RegularGroupsScreen>
 }
 
 // Form ka apna state aur controllers hain; close hone par dispose karo.
-class _CreateGroupSheet extends StatefulWidget {
-  const _CreateGroupSheet();
+class CreateRegularGroupSheet extends StatefulWidget {
+  const CreateRegularGroupSheet();
 
   @override
-  State<_CreateGroupSheet> createState() => _CreateGroupSheetState();
+  State<CreateRegularGroupSheet> createState() =>
+      _CreateRegularGroupSheetState();
 }
 
-class _CreateGroupSheetState extends State<_CreateGroupSheet> {
+class _CreateRegularGroupSheetState extends State<CreateRegularGroupSheet> {
   final formKey = GlobalKey<FormState>();
   final nameController = TextEditingController();
   final descriptionController = TextEditingController();

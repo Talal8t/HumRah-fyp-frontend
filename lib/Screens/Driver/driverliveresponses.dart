@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:fyp/models/journey_state.dart';
+import 'package:fyp/Screens/Common/booking_details_screen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:fyp/Screens/Driver/driverriderequestdetails.dart';
 
@@ -917,15 +920,8 @@ class _DriverLiveResponsesScreenState extends State<DriverLiveResponsesScreen>
     return value.trim();
   }
 
-  String formatDateTime(dynamic value) {
-    final date = parseDeparture(value)?.toLocal();
-
-    if (date == null) return 'Unavailable';
-
-    final time = TimeOfDay.fromDateTime(date).format(context);
-
-    return '${date.day}/${date.month}/${date.year} • $time';
-  }
+  String formatDateTime(dynamic value) =>
+      JourneyState.displayBackendDateTime(value);
 
   String formatNumber(dynamic value, [String suffix = '']) {
     if (value is! num || !value.isFinite) {
@@ -1077,10 +1073,20 @@ class _DriverLiveResponsesScreenState extends State<DriverLiveResponsesScreen>
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const CircleAvatar(
-          radius: 22,
+        CircleAvatar(
+          radius: 20,
           backgroundColor: tint,
-          child: Icon(Icons.person_outline, color: accent),
+          child: Text(
+            name
+                .trim()
+                .split(RegExp(r'\s+'))
+                .where((part) => part.isNotEmpty)
+                .take(2)
+                .map((part) => part.characters.first)
+                .join()
+                .toUpperCase(),
+            style: const TextStyle(color: accent, fontSize: 13),
+          ),
         ),
 
         const SizedBox(width: 10),
@@ -1193,6 +1199,10 @@ class _DriverLiveResponsesScreenState extends State<DriverLiveResponsesScreen>
       const Divider(height: 24),
 
       contribution(request['estimatedAmount']),
+      if (request['estimatedAmount'] == null)
+        label(
+          'No estimate was saved for this invitation. The rider reviews a fresh quote before accepting.',
+        ),
 
       const SizedBox(height: 12),
 
@@ -1278,6 +1288,129 @@ class _DriverLiveResponsesScreenState extends State<DriverLiveResponsesScreen>
   // SENT INVITATION CARD
   // ==========================================
 
+  Future<void> openSentInvitation(Map<String, dynamic> invitation) async {
+    if (busy || !visible) return;
+    final id = invitation['requestId'];
+    if (id is! int) return;
+    setState(() => openingDetails = true);
+    try {
+      await verifySession();
+      final request = await requestService.getRequestById(id);
+      await verifySession();
+      if (!mounted || sessionInvalid) return;
+      final action = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(valueText(request['riderName'], 'Rider invitation')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(statusText(request['requestStatus'])),
+                const SizedBox(height: 12),
+                Text('Pickup: ${valueText(request['pickupLocation'])}'),
+                Text('Drop-off: ${valueText(request['dropoffLocation'])}'),
+                Text(
+                  'Seats: ${request['requestedSeats']?.toString() ?? 'Unavailable'}',
+                ),
+                Text(
+                  'Estimated contribution: ${formatAmount(request['estimatedAmount'])}',
+                ),
+                Text(
+                  'Proposed maximum: ${formatAmount(request['maximumAmount'])}',
+                ),
+                if (request['maximumAcceptedAmount'] != null)
+                  Text(
+                    'Accepted maximum: ${formatAmount(request['maximumAcceptedAmount'])}',
+                  ),
+                if (request['lockedAmount'] != null)
+                  Text(
+                    'Locked contribution: ${formatAmount(request['lockedAmount'])}',
+                  ),
+                if (request['currentAmount'] != null)
+                  Text(
+                    'Current contribution: ${formatAmount(request['currentAmount'])}',
+                  ),
+                if (request['finalAmount'] != null)
+                  Text(
+                    'Final contribution: ${formatAmount(request['finalAmount'])}',
+                  ),
+                Text('Sent: ${formatDateTime(request['requestedAt'])}'),
+                Text('Expires: ${formatDateTime(request['expiresAt'])}'),
+                const SizedBox(height: 12),
+                const Text(
+                  'The estimate is provisional. A booking exists only after acceptance.',
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Close'),
+            ),
+            if (request['canCancel'] == true)
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, 'withdraw'),
+                child: const Text('Withdraw'),
+              ),
+            if (request['bookingId'] is int && request['bookingId'] > 0)
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, 'booking'),
+                child: const Text('View booking'),
+              ),
+          ],
+        ),
+      );
+      await verifySession();
+      if (!mounted || sessionInvalid) return;
+      if (action == 'booking' && loadedSessionId != null) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => BookingDetailsScreen(
+              bookingId: request['bookingId'] as int,
+              expectedSessionId: loadedSessionId!,
+            ),
+          ),
+        );
+      } else if (action == 'withdraw') {
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Withdraw invitation?'),
+            content: const Text(
+              'The rider will no longer be able to accept this invitation.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Keep'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Withdraw'),
+              ),
+            ],
+          ),
+        );
+        if (confirm == true) {
+          await verifySession();
+          await requestService.cancelRequest(id);
+        }
+      }
+    } catch (error) {
+      if (mounted) {
+        showMessage(error.toString().replaceFirst('Bad state: ', ''));
+      }
+    } finally {
+      if (mounted) setState(() => openingDetails = false);
+      // Natija ghair wazeh ho to sirf GET se status dobara parhein.
+      if (visible && !sessionInvalid) await refreshResponses();
+    }
+  }
+
   Widget sentCard(Map<String, dynamic> request) {
     final status = request['requestStatus'];
 
@@ -1314,7 +1447,7 @@ class _DriverLiveResponsesScreenState extends State<DriverLiveResponsesScreen>
 
     return card([
       identity(
-        'Ride invitation',
+        valueText(request['riderName'], 'Rider'),
         '${request['requestedSeats'] ?? '—'} requested seat(s)',
         statusText(status),
       ),
@@ -1339,7 +1472,21 @@ class _DriverLiveResponsesScreenState extends State<DriverLiveResponsesScreen>
 
       const SizedBox(height: 10),
 
+      detailRow(
+        'Shared distance',
+        formatNumber(request['sharedDistanceKm'], ' km'),
+      ),
+      detailRow('Sent', formatDateTime(request['requestedAt'])),
+      detailRow('Expires', formatDateTime(request['expiresAt'])),
+      if (request['maximumAmount'] != null)
+        detailRow('Proposed maximum', formatAmount(request['maximumAmount'])),
+      // Invitation ka quote booking ya rider ki razamandi nahi hota.
       label(message),
+      const SizedBox(height: 8),
+      primary(
+        'View invitation',
+        busy ? null : () => openSentInvitation(request),
+      ),
     ]);
   }
 
@@ -1376,7 +1523,7 @@ class _DriverLiveResponsesScreenState extends State<DriverLiveResponsesScreen>
                 count,
                 style: TextStyle(
                   color: selected ? accent : ink,
-                  fontSize: 22,
+                  fontSize: int.tryParse(count) == null ? 12 : 22,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1411,7 +1558,11 @@ class _DriverLiveResponsesScreenState extends State<DriverLiveResponsesScreen>
           tabItem(
             0,
             'Requests',
-            incomingLoaded && incomingError == null ? '${pending.length}' : '—',
+            incomingLoaded && incomingError == null
+                ? '${pending.length}'
+                : incomingError != null
+                ? 'Retry'
+                : 'Loading',
           ),
 
           tabItem(
@@ -1422,13 +1573,23 @@ class _DriverLiveResponsesScreenState extends State<DriverLiveResponsesScreen>
                     matchingError == null &&
                     matchVersion != null
                 ? '${matches.length}'
-                : '—',
+                : checkingMatches
+                ? 'Loading'
+                : matchingError != null
+                ? 'Retry'
+                : !matchingAvailable
+                ? 'Closed'
+                : 'Not checked',
           ),
 
           tabItem(
             2,
             'Sent',
-            sentLoaded && sentError == null ? '${sentInvitations.length}' : '—',
+            sentLoaded && sentError == null
+                ? '${sentInvitations.length}'
+                : sentError != null
+                ? 'Retry'
+                : 'Loading',
           ),
         ],
       ),

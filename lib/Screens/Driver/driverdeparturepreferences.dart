@@ -127,6 +127,9 @@ class _DriverDeparturePreferencesScreenState
   // Har preference ka compromise option
   Map<int, bool> compromiseValues = {};
 
+  // Preferences section shuru mein band rakho.
+  bool preferencesExpanded = false;
+
   bool isLoading = true;
   bool openingNext = false;
 
@@ -553,8 +556,9 @@ class _DriverDeparturePreferencesScreenState
 
   // Figma ke visibility bottom sheet ka simple StatefulBuilder version.
   Future<void> chooseVisibility() async {
-    if (openingVisibility || openingNext || isLoading || errorMessage != null)
+    if (openingVisibility || openingNext || isLoading || errorMessage != null) {
       return;
+    }
     setState(() => openingVisibility = true);
     try {
       await verifyPlanningSession();
@@ -766,8 +770,9 @@ class _DriverDeparturePreferencesScreenState
       await verifyPlanningSession();
       if (!mounted ||
           ModalRoute.of(context)?.isCurrent != true ||
-          result == null)
+          result == null) {
         return;
+      }
       setState(() {
         visibility = result['visibility'] as String;
         selectedGroupId = result['groupId'] as int?;
@@ -1036,34 +1041,76 @@ class _DriverDeparturePreferencesScreenState
   // =====================================
 
   Widget buildPreferencesCard() {
+    // True aur false dono selected preferences hain; null optional hai.
+    final selectedCount = selectedValues.values
+        .where((value) => value != null)
+        .length;
+
+    // Loading aur error ko collapsed summary ke peeche hide nahi karna.
+    if (isLoading || errorMessage != null) {
+      return sectionCard(
+        children: [
+          sectionTitle('Ride preferences'),
+          const SizedBox(height: 12),
+          if (isLoading)
+            const Center(
+              child: CircularProgressIndicator(color: AppColors.orange),
+            )
+          else ...[
+            Text(
+              errorMessage!,
+              style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+            ),
+            TextButton(onPressed: loadPreferences, child: const Text('Retry')),
+          ],
+        ],
+      );
+    }
+
     return sectionCard(
       children: [
-        sectionTitle('Ride preferences'),
-
-        const SizedBox(height: 8),
-
-        const Text(
-          'These preferences apply to this ride only.',
-
-          style: TextStyle(fontSize: 12, color: AppColors.grey),
-        ),
-
-        const SizedBox(height: 18),
-
-        if (isLoading)
-          const Center(
-            child: CircularProgressIndicator(color: AppColors.orange),
-          )
-        else if (errorMessage != null) ...[
-          Text(
-            errorMessage!,
-
-            style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+        // Sirf section ka display change karo; selected values preserve rahengi.
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.tune, color: AppColors.orange),
+          title: sectionTitle('Ride preferences'),
+          subtitle: Text(
+            selectedCount == 0
+                ? 'No specific preferences selected'
+                : '$selectedCount of ${preferences.length} preferences selected',
+            style: const TextStyle(fontSize: 12, color: AppColors.grey),
           ),
-
-          TextButton(onPressed: loadPreferences, child: const Text('Retry')),
-        ] else
+          trailing: Icon(
+            preferencesExpanded ? Icons.expand_less : Icons.expand_more,
+            color: AppColors.orange,
+          ),
+          onTap: () {
+            setState(() {
+              preferencesExpanded = !preferencesExpanded;
+            });
+          },
+        ),
+        if (preferencesExpanded) ...[
+          const Divider(),
+          const Text(
+            'These preferences apply to this ride only.',
+            style: TextStyle(fontSize: 12, color: AppColors.grey),
+          ),
+          const SizedBox(height: 18),
+          // Existing preference widget aur compromise rules reuse karo.
           for (final preference in preferences) preferenceCard(preference),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () {
+                setState(() {
+                  preferencesExpanded = false;
+                });
+              },
+              child: const Text('Done'),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -1345,7 +1392,7 @@ class _DriverDeparturePreferencesScreenState
                 },
 
                 onSafetyTap: () {
-                  showMessage('Safety features coming later');
+                  HumRahTopBar.openSafetyCentre(context);
                 },
               ),
             ),

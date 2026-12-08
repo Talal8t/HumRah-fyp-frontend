@@ -800,7 +800,12 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
                   }
                 },
 
-                onSafetyTap: () {},
+                onSafetyTap: () {
+                  if (_isBusy) {
+                    return;
+                  }
+                  HumRahTopBar.openSafetyCentre(context);
+                },
               ),
 
               Expanded(

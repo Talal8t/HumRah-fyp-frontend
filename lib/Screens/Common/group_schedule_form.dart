@@ -197,11 +197,12 @@ class _GroupScheduleFormState extends State<GroupScheduleForm> {
       setState(() => saving = false);
       Navigator.pop(context, true);
     } on SessionChangedException {
-      if (mounted)
+      if (mounted) {
         setState(() {
           sessionInvalid = true;
           errorMessage = 'Session changed. Close this form.';
         });
+      }
     } on ApiResponseException catch (error) {
       if (!mounted) return;
       // Server ka confirmed validation error aur uncertain write alag hain.
@@ -213,13 +214,14 @@ class _GroupScheduleFormState extends State<GroupScheduleForm> {
             : error.message.toString();
       });
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           outcomeUnknown = attempted;
           errorMessage = attempted
               ? 'Schedule creation could not be confirmed. Go back and check the refreshed list before trying again.'
               : 'Unable to verify the session. Please try again.';
         });
+      }
     } finally {
       if (mounted && saving) setState(() => saving = false);
     }

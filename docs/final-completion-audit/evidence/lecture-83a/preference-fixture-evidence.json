@@ -1,0 +1,12 @@
+{
+  "LegacyCodesPresent": [
+    "RIDER_MAX_LUGGAGE",
+    "RIDER_QUIET_RIDE"
+  ],
+  "UserId": 867,
+  "Note": "Legacy requested codes are outside current JourneyPreferenceCatalog.AllowedCodes.",
+  "AllowedCodes": [
+    "JOURNEY_SMOKING_ALLOWED",
+    "DRIVER_MUSIC_ALLOWED"
+  ]
+}

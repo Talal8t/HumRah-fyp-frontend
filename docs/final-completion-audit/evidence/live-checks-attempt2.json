@@ -1,0 +1,164 @@
+[
+  {
+    "Scenario": "Actual OSRM/rider request/driver acceptance and locked fare base script",
+    "Actual": "completed",
+    "Expected": "completed",
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Outsider cannot read individual booking",
+    "Actual": 404,
+    "Expected": 404,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Unauthenticated booking denied",
+    "Actual": 401,
+    "Expected": 401,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "FINAL SCOPE: persisted trip-plan update must be disabled",
+    "Actual": 200,
+    "Expected": "403/404/405/410",
+    "Result": "FAIL"
+  },
+  {
+    "Scenario": "Ordinary ride publication",
+    "Actual": 201,
+    "Expected": 201,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "FINAL SCOPE: published ride update must be disabled",
+    "Actual": 200,
+    "Expected": "403/404/405/410",
+    "Result": "FAIL"
+  },
+  {
+    "Scenario": "Removed limited PATCH is unreachable",
+    "Actual": 404,
+    "Expected": 404,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Invitation rider trip created",
+    "Actual": 201,
+    "Expected": 201,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Driver-side matching uses actual OSRM",
+    "Actual": 200,
+    "Expected": 200,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Driver sends invitation",
+    "Actual": 201,
+    "Expected": 201,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Rider reads fresh invitation preview",
+    "Actual": 200,
+    "Expected": 200,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Rider accepts driver invitation",
+    "Actual": 200,
+    "Expected": 200,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Seat allocated atomically in SQL",
+    "Actual": 1,
+    "Expected": 1,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Driver reads booking details",
+    "Actual": 200,
+    "Expected": 200,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Rider reads booking details",
+    "Actual": 200,
+    "Expected": 200,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Start near-departure invitation journey",
+    "Actual": 200,
+    "Expected": 200,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Send message and safely retry identical UUID",
+    "Actual": "200,200",
+    "Expected": "200,200",
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Message retry persists one row",
+    "Actual": 1,
+    "Expected": 1,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Unrelated user cannot read conversation",
+    "Actual": 404,
+    "Expected": 404,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Driver reads messages",
+    "Actual": 200,
+    "Expected": 200,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Driver marks messages read",
+    "Actual": 415,
+    "Expected": 200,
+    "Result": "FAIL"
+  },
+  {
+    "Scenario": "SOS safe retry returns truthful no-dispatch response",
+    "Actual": "200,200",
+    "Expected": "200,200",
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Issue recorded",
+    "Actual": 200,
+    "Expected": 200,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Issue history readable by owner",
+    "Actual": 200,
+    "Expected": 200,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Unrelated participant cannot send SOS",
+    "Actual": 404,
+    "Expected": 404,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Create limited journey share",
+    "Actual": 200,
+    "Expected": 200,
+    "Result": "PASS"
+  },
+  {
+    "Scenario": "Remaining live workflow stopped",
+    "Actual": "RuntimeException",
+    "Expected": "completed",
+    "Result": "FAIL"
+  }
+]

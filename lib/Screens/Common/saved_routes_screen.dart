@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/widgets/offline_route_preview.dart';
 
 import 'package:fyp/Screens/Common/saved_route_form.dart';
 import 'package:latlong2/latlong.dart';
@@ -1076,6 +1077,20 @@ class _SavedRoutesScreenState extends State<SavedRoutesScreen>
 
           // Origin, stopovers aur destination
           buildRouteLocations(route),
+          if (loadedSessionId != null)
+            OfflineRoutePreview(
+              origin: {
+                'latitude': route['originLatitude'],
+                'longitude': route['originLongitude'],
+              },
+              destination: {
+                'latitude': route['destinationLatitude'],
+                'longitude': route['destinationLongitude'],
+              },
+              stopovers: List<dynamic>.of(stops),
+              expectedSessionId: loadedSessionId!,
+              autoLoad: false,
+            ),
 
           if (stops.isNotEmpty) ...[
             const SizedBox(height: 12),

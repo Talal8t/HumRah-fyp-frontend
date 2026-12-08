@@ -208,11 +208,7 @@ class _AccountVerificationScreenState extends State<AccountVerificationScreen> {
               },
 
               onSafetyTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Safety tools will be connected later'),
-                  ),
-                );
+                HumRahTopBar.openSafetyCentre(context);
               },
             ),
 

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -12,6 +14,7 @@ import 'session_refresh_lock.dart'
 enum SessionStatus { authenticated, signedOut, unavailable }
 
 class SessionService {
+  static final ValueNotifier<int> sessionChanges = ValueNotifier<int>(0);
   // Secure storage ka object
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   // Aik session ki multiple refresh requests ko roko
@@ -26,6 +29,7 @@ class SessionService {
   // Login ke baad JWT securely save karo
   Future<void> saveToken(String token) async {
     await _storage.write(key: _tokenKey, value: token);
+    sessionChanges.value++;
   }
 
   // Backend se receive hui complete session securely save karo
@@ -71,7 +75,10 @@ class SessionService {
     final sessionJson = jsonEncode(sessionData);
 
     // Complete session securely save karo
+    final previousId = await getSessionId();
     await _storage.write(key: _tokenKey, value: sessionJson);
+    // Token refresh same session ho to badge ko be-wajah reset na karein.
+    if (previousId != sessionId.toString()) sessionChanges.value++;
   }
 
   // Secure storage se session information hasil karo
@@ -136,6 +143,7 @@ class SessionService {
   // Logout ya invalid session par saved JWT delete karo
   Future<void> clearSession() async {
     await _storage.delete(key: _tokenKey);
+    sessionChanges.value++;
   }
 
   // Backend aur mobile dono se logout karo

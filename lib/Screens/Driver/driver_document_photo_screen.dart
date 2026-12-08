@@ -144,7 +144,9 @@ class _DriverDocumentPhotoScreenState extends State<DriverDocumentPhotoScreen> {
               showBackButton: true,
               safetyIconOnly: false,
               onMenuTap: () => Navigator.pop(context),
-              onSafetyTap: () {},
+              onSafetyTap: () {
+                HumRahTopBar.openSafetyCentre(context);
+              },
             ),
 
             Expanded(
@@ -627,7 +629,9 @@ class _SavedDriverDocumentScreenState extends State<SavedDriverDocumentScreen> {
 
               onMenuTap: () => Navigator.pop(context),
 
-              onSafetyTap: () {},
+              onSafetyTap: () {
+                HumRahTopBar.openSafetyCentre(context);
+              },
             ),
 
             Expanded(

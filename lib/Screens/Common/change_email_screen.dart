@@ -211,11 +211,10 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
                 },
 
                 onSafetyTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Safety screen will be connected later'),
-                    ),
-                  );
+                  if (_isSaving) {
+                    return;
+                  }
+                  HumRahTopBar.openSafetyCentre(context);
                 },
               ),
 

@@ -1,8 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:fyp/services/protected_api_service.dart';
 
 class NotificationService {
+  static final ValueNotifier<int> readChanges = ValueNotifier<int>(0);
   final ProtectedApiService protectedApi;
 
   NotificationService({required this.protectedApi});
@@ -25,7 +28,7 @@ class NotificationService {
 
     // Successful response check karna
     if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (data is Map<String, dynamic> && data['items'] is List) {
         return data;
@@ -45,7 +48,7 @@ class NotificationService {
     final response = await protectedApi.get('/api/notifications/unread-count');
 
     if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (data is Map<String, dynamic> && data['unreadCount'] is int) {
         return data['unreadCount'] as int;
@@ -67,7 +70,7 @@ class NotificationService {
     );
 
     if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (data is Map<String, dynamic> &&
           data['notificationId'] == notificationId) {
@@ -108,6 +111,7 @@ class NotificationService {
         'Unable to mark notification as read.',
       );
     }
+    readChanges.value++;
   }
 
   // Tamam notifications ko read mark karna
@@ -120,5 +124,6 @@ class NotificationService {
         'Unable to mark all notifications as read.',
       );
     }
+    readChanges.value++;
   }
 }

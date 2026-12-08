@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/models/journey_state.dart';
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/group_service.dart';
 import 'package:fyp/services/protected_api_service.dart';
@@ -56,8 +57,9 @@ class _GroupOccurrencesScreenState extends State<GroupOccurrencesScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
         mounted &&
-        ModalRoute.of(context)?.isCurrent == true)
+        ModalRoute.of(context)?.isCurrent == true) {
       loadOccurrences();
+    }
   }
 
   @override
@@ -111,19 +113,21 @@ class _GroupOccurrencesScreenState extends State<GroupOccurrencesScreen>
             : 'Complete driver eligibility in your profile to offer a ride.';
       });
     } on SessionChangedException {
-      if (mounted)
+      if (mounted) {
         setState(() {
           sessionInvalid = true;
           occurrences = [];
           errorMessage = 'Session changed. Please reopen this screen.';
         });
+      }
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => errorMessage = error is StateError
               ? error.message.toString()
               : 'Unable to load upcoming dates.',
         );
+      }
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -188,8 +192,9 @@ class _GroupOccurrencesScreenState extends State<GroupOccurrencesScreen>
 
   // Fresh schedule, route, occurrence aur driver eligibility verify karke existing flow kholo.
   Future<void> offerRide(Map<String, dynamic> item) async {
-    if (!mounted || loading || openingRide || sessionInvalid || !canOffer)
+    if (!mounted || loading || openingRide || sessionInvalid || !canOffer) {
       return;
+    }
     setState(() => openingRide = true);
     try {
       await groupService.verifySession();
@@ -253,8 +258,9 @@ class _GroupOccurrencesScreenState extends State<GroupOccurrencesScreen>
           ),
         );
       }
-      if (stops.length > 5)
+      if (stops.length > 5) {
         throw const FormatException('Invalid stopover count.');
+      }
       final pickupName = requiredText(route['origin']);
       final destinationName = requiredText(route['destination']);
       final plan = GroupRidePlan(
@@ -281,15 +287,16 @@ class _GroupOccurrencesScreenState extends State<GroupOccurrencesScreen>
       );
       await groupService.verifySession();
     } on SessionChangedException {
-      if (mounted)
+      if (mounted) {
         setState(() {
           sessionInvalid = true;
           occurrences = [];
           canOffer = false;
           errorMessage = 'Session changed. Please reopen this screen.';
         });
+      }
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -299,6 +306,7 @@ class _GroupOccurrencesScreenState extends State<GroupOccurrencesScreen>
             ),
           ),
         );
+      }
     } finally {
       if (mounted) {
         setState(() => openingRide = false);
@@ -308,13 +316,8 @@ class _GroupOccurrencesScreenState extends State<GroupOccurrencesScreen>
   }
 
   // UTC timestamp ko Pakistan clock mein badlo (device local timezone nahi).
-  String pakistanTime(dynamic value) {
-    if (value is! String) return 'Time unavailable';
-    final date = DateTime.tryParse(value);
-    if (date == null || !date.isUtc) return 'Time unavailable';
-    final pkt = date.toUtc().add(const Duration(hours: 5));
-    return '${TimeOfDay(hour: pkt.hour, minute: pkt.minute).format(context)} PKT';
-  }
+  String pakistanTime(dynamic value) =>
+      JourneyState.displayPakistanDateTime(value);
 
   String dateLabel(dynamic value) {
     if (value is! String) return 'Date unavailable';
@@ -329,7 +332,7 @@ class _GroupOccurrencesScreenState extends State<GroupOccurrencesScreen>
       'Saturday',
       'Sunday',
     ];
-    return '${weekdays[date.weekday - 1]}, ${date.day}/${date.month}/${date.year}';
+    return '${weekdays[date.weekday - 1]}, ${JourneyState.displayDateTimeFields(date).split(',').first}';
   }
 
   String readText(dynamic value, String fallback) =>

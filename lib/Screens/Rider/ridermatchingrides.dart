@@ -3,6 +3,7 @@ import 'riderrequeststatus.dart';
 import 'package:fyp/widgets/journey_preference_options.dart';
 import 'package:fyp/services/rider_trip_plan_service.dart';
 import 'package:fyp/models/route_result.dart';
+import 'package:fyp/models/journey_state.dart';
 import 'package:fyp/widgets/routemap.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -264,20 +265,7 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
   // ==========================================
 
   String formatDateTime(dynamic value) {
-    if (value == null) {
-      return 'Unavailable';
-    }
-
-    final date = DateTime.tryParse(value.toString())?.toLocal();
-
-    if (date == null) {
-      return 'Unavailable';
-    }
-
-    final time = TimeOfDay.fromDateTime(date).format(context);
-
-    return '${date.day}/${date.month}/${date.year}'
-        ' • $time';
+    return JourneyState.displayBackendDateTime(value);
   }
 
   // ==========================================
@@ -975,7 +963,7 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
         ],
       ),
 
-      const SizedBox(height: 16),
+      const SizedBox(height: 10),
 
       const Text(
         'Driver Journey',
@@ -990,7 +978,7 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
         '${match['driverDestination']}',
       ),
 
-      const Divider(height: 28),
+      const Divider(height: 18),
 
       // Backend ne visibility filter pehle hi apply kiya hai.
       // UI sirf authorized match ka audience label dikhati hai.
@@ -1018,24 +1006,41 @@ class _RiderMatchingRidesScreenState extends State<RiderMatchingRidesScreen> {
 
       const SizedBox(height: 10),
 
-      detailRow('Match score', formatNumber(match['matchScore'])),
+      ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: const Text('Route details', style: TextStyle(fontSize: 13)),
+        children: [
+          detailRow('Match score', formatNumber(match['matchScore'])),
 
+          detailRow(
+            'Shared distance',
+            '${formatNumber(match['sharedDistanceKm'])} km',
+          ),
+
+          detailRow(
+            'Driver route distance',
+            '${formatNumber(match['driverRouteDistanceKm'])} km',
+          ),
+
+          detailRow(
+            'Additional detour',
+            '${formatNumber(match['totalDetourKm'])} km',
+          ),
+        ],
+      ),
+      detailRow('Pickup', '${match['riderOrigin'] ?? widget.pickupText}'),
+      detailRow(
+        'Drop-off',
+        '${match['riderDestination'] ?? widget.destinationText}',
+      ),
+      detailRow(
+        'Driver departure',
+        formatDateTime(match['driverDepartureTime']),
+      ),
       detailRow(
         'Shared distance',
         '${formatNumber(match['sharedDistanceKm'])} km',
       ),
-
-      detailRow(
-        'Driver route distance',
-        '${formatNumber(match['driverRouteDistanceKm'])} km',
-      ),
-
-      detailRow(
-        'Additional detour',
-        '${formatNumber(match['totalDetourKm'])} km',
-      ),
-
-      const Divider(),
 
       detailRow('Estimated pickup', formatDateTime(match['estimatedPickupAt'])),
 

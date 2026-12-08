@@ -235,11 +235,7 @@ class _ContactInformationScreenState extends State<ContactInformationScreen> {
               },
 
               onSafetyTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Safety screen will be connected later'),
-                  ),
-                );
+                HumRahTopBar.openSafetyCentre(context);
               },
             ),
 

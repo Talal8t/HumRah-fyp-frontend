@@ -7,6 +7,7 @@ import 'package:fyp/Screens/Driver/driverjourney.dart';
 import 'package:fyp/Screens/Rider/ridermytrips.dart';
 import 'package:fyp/Screens/Rider/riderjourney.dart';
 import 'package:flutter/material.dart';
+import 'package:fyp/models/journey_state.dart';
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';
 import 'package:fyp/services/protected_api_service.dart';
@@ -214,6 +215,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return const RiderMyTripsScreen(initialTab: 2);
 
       // Driver ki cancelled ride
+      case 'RideExpired':
       case 'RideCancelled':
         if (rideId is! int || rideId <= 0) return null;
 
@@ -662,6 +664,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       'RideCompleted',
       'FareFinalized',
       'RideCancelled',
+      'RideExpired',
       'NewMessage',
     ];
 
@@ -751,23 +754,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   // Backend timestamp ko local time mein show karna
-  String formatTime(dynamic value) {
-    if (value is! String) return '';
-
-    final parsedDate = DateTime.tryParse(value);
-
-    if (parsedDate == null) return '';
-
-    final date = parsedDate.toLocal();
-
-    final localizations = MaterialLocalizations.of(context);
-
-    final day = localizations.formatShortDate(date);
-
-    final time = localizations.formatTimeOfDay(TimeOfDay.fromDateTime(date));
-
-    return '$day · $time';
-  }
+  String formatTime(dynamic value) =>
+      JourneyState.displayBackendDateTime(value);
 
   // Aik notification ka card
   Widget buildNotificationCard(Map<String, dynamic> item) {

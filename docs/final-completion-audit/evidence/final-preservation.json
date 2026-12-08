@@ -1,0 +1,42 @@
+{
+  "checkedUtc": "2026-12-06T18:40:12.538Z",
+  "initial": {
+    "backend": {
+      "head": "1feba5ff4f04ef1523dc163f1dc9260821a06e3a",
+      "status": ""
+    },
+    "frontend": {
+      "head": "ca01da7edc8a496f243f0f784f5143a75644433d",
+      "status": " M lib/Screens/Driver/driverbookings.dart\n M lib/Screens/Rider/ridermytrips.dart\n M lib/services/booking_service.dart\n?? docs/pre-implementation-audit/\n?? lib/Screens/Common/booking_details_screen.dart\n?? test/booking_details_service_test.dart\n"
+    }
+  },
+  "final": {
+    "backend": {
+      "head": "1feba5ff4f04ef1523dc163f1dc9260821a06e3a",
+      "status": " M docs/HUMRAH-API-ENDPOINTS.md\n"
+    },
+    "frontend": {
+      "head": "ca01da7edc8a496f243f0f784f5143a75644433d",
+      "status": " M lib/Screens/Driver/driverbookings.dart\n M lib/Screens/Rider/ridermytrips.dart\n M lib/services/booking_service.dart\n?? docs/final-completion-audit/\n?? docs/pre-implementation-audit/\n?? lib/Screens/Common/booking_details_screen.dart\n?? test/booking_details_service_test.dart\n"
+    }
+  },
+  "sourceFilesChecked": 556,
+  "sourceChanges": [],
+  "sourceAggregateSha256": "16c129e21f7eb5607f0ec55f9b99eb4db5958a7ab09445df6bd949e42849779d",
+  "reportCount": 17,
+  "copyMismatch": [],
+  "generatedTestDocumentation": "D:/fyp_Humrah/docs/HUMRAH-API-ENDPOINTS.md",
+  "mainCommands": "SELECT only; before/after aggregate fingerprints unchanged",
+  "schemaCommands": "No SQL DDL/migrations",
+  "testingApi": {
+    "StartedAtUtc": "2026-12-06T18:02:48.7361163Z",
+    "ApiPid": 35944,
+    "UnauthorizedHttp": 401,
+    "ListenerValid": true,
+    "CheckedUtc": "2026-12-06T18:36:30.5834239Z",
+    "Environment": "Testing",
+    "ApiStillRunning": true,
+    "Database": "fyp_Humrah_Test",
+    "MainApiListening": false
+  }
+}

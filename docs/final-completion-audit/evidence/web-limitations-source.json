@@ -1,0 +1,17 @@
+{
+  "webEvidence": [
+    {
+      "package": "maplibre_gl_web",
+      "file": "D:\\PubCache\\hosted\\pub.dev\\maplibre_gl_web-0.28.1\\lib\\src\\js_loader.dart",
+      "line": 42,
+      "text": "'https://unpkg.com/maplibre-gl@$kMapLibreJsVersion/dist/maplibre-gl.mjs';"
+    },
+    {
+      "package": "maplibre_gl_web",
+      "file": "D:\\PubCache\\hosted\\pub.dev\\maplibre_gl_web-0.28.1\\lib\\src\\js_loader.dart",
+      "line": 46,
+      "text": "'https://unpkg.com/maplibre-gl@$kMapLibreJsVersion/dist/maplibre-gl.css';"
+    }
+  ],
+  "nativeMultipart": "ApiService.postMultipart uses MultipartFile.fromPath; actual Web upload not tested."
+}

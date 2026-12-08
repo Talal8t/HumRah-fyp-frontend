@@ -828,7 +828,7 @@ class _RiderJourneyScreenState extends State<RiderJourneyScreen>
       case 'Confirmed':
         return rideStatus == 'InProgress'
             ? 'Your driver is on the way'
-            : 'Waiting for your driver';
+            : 'Waiting for driver to start the ride';
 
       default:
         return 'Journey status';
@@ -1528,6 +1528,24 @@ class _RiderJourneyScreenState extends State<RiderJourneyScreen>
           ],
 
           // =====================================
+          // GPS SHARING AND CONSENT
+          // =====================================
+          if (activeBooking) ...[
+            const SizedBox(height: 12),
+
+            // Map sirf location display karta hai.
+            // Actual GPS upload aur consent
+            // existing tracking widget manage karega.
+            LiveTrackingWidget(
+              key: ValueKey('rider-gps-${widget.bookingId}'),
+
+              rideId: widget.rideId,
+
+              bookingId: widget.bookingId,
+            ),
+          ],
+
+          // =====================================
           // AUTOMATIC PICKUP ETA
           // =====================================
           if (activeBooking && bookingStatus == 'Confirmed') ...[
@@ -1556,24 +1574,6 @@ class _RiderJourneyScreenState extends State<RiderJourneyScreen>
 
             child: driverCard(data, own),
           ),
-
-          // =====================================
-          // GPS SHARING AND CONSENT
-          // =====================================
-          if (activeBooking) ...[
-            const SizedBox(height: 12),
-
-            // Map sirf location display karta hai.
-            // Actual GPS upload aur consent
-            // existing tracking widget manage karega.
-            LiveTrackingWidget(
-              key: ValueKey('rider-gps-${widget.bookingId}'),
-
-              rideId: widget.rideId,
-
-              bookingId: widget.bookingId,
-            ),
-          ],
 
           // =====================================
           // JOURNEY PROGRESS
@@ -1624,8 +1624,9 @@ class _RiderJourneyScreenState extends State<RiderJourneyScreen>
           sessionInvalid ||
           generation != currentGeneration ||
           !(widget.rideId == rideId && widget.bookingId == bookingId) ||
-          ModalRoute.of(context)?.isCurrent != true)
+          ModalRoute.of(context)?.isCurrent != true) {
         return;
+      }
 
       await showModalBottomSheet<void>(
         context: context,

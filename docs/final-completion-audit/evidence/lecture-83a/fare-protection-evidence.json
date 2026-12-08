@@ -1,0 +1,30 @@
+[
+  {
+    "CurrentAmount": 30.60,
+    "JourneyCost": 61.21,
+    "RequestId": 238,
+    "CalculationStatus": "Locked",
+    "FinalAmount": null,
+    "MaximumAcceptedAmount": 73.94,
+    "EstimatedAmount": 30.60,
+    "BookingStatus": "Confirmed",
+    "LockedAmount": 30.60,
+    "RideShareId": 171,
+    "RouteDistanceKm": 2.825,
+    "BookingId": 210
+  },
+  {
+    "CurrentAmount": 30.60,
+    "JourneyCost": 61.21,
+    "RequestId": 239,
+    "CalculationStatus": "Finalized",
+    "FinalAmount": 30.60,
+    "MaximumAcceptedAmount": 73.94,
+    "EstimatedAmount": 30.60,
+    "BookingStatus": "Completed",
+    "LockedAmount": 30.60,
+    "RideShareId": 172,
+    "RouteDistanceKm": 2.825,
+    "BookingId": 211
+  }
+]

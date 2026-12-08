@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:fyp/services/mode_service.dart';
 import 'package:fyp/Screens/Rider/riderhome.dart';
 import 'package:flutter/material.dart';
+import 'package:fyp/widgets/notification_badge.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:fyp/Screens/Driver/drivermyrides.dart';
@@ -1422,8 +1423,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     if (!mounted ||
         openingSavedRoutes ||
         isSwitchingMode ||
-        _driverActionInProgress)
+        _driverActionInProgress) {
       return;
+    }
     openingSavedRoutes = true;
     try {
       _closeLocationSearch();
@@ -1450,8 +1452,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     if (!mounted ||
         openingSavedRoutes ||
         isSwitchingMode ||
-        _driverActionInProgress)
+        _driverActionInProgress) {
       return;
+    }
     openingSavedRoutes = true;
     try {
       _closeLocationSearch();
@@ -1728,6 +1731,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             // ======================================
 
             HumRahTopBar(
+              trailingAction: const NotificationBadge(showBell: true),
               onMenuTap: () {
                 if (_profile == null) {
                   loadProfile();

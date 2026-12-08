@@ -428,7 +428,12 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
               showBackButton: true,
               safetyIconOnly: false,
               onMenuTap: () => Navigator.pop(context),
-              onSafetyTap: () {},
+              onSafetyTap: () {
+                if (_isBusy) {
+                  return;
+                }
+                HumRahTopBar.openSafetyCentre(context);
+              },
             ),
 
             Expanded(

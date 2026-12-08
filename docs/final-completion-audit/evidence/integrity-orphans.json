@@ -1,0 +1,543 @@
+{
+  "createdUtc": "2026-12-06T18:17:20.5583605Z",
+  "databases": [
+    {
+      "label": "Main",
+      "connected": true,
+      "sets": [
+        [
+          {
+            "CheckName": "FK_AuthRefreshToken_PreviousSameSession",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_AuthRefreshToken_Session",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_AuthSession_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_BookingPickupEstimate_BookingId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_DriverDocument_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_DriverDocument_VehicleOwner",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_EmergencyContact_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupInvitation_GroupId_RideGroup",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupInvitation_ReceiverUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupInvitation_SenderUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupMembers_GroupId_RideGroup",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupMembers_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupRoute_GroupId_RideGroup",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupRouteStop_GroupRouteId_GroupRoute",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupSchedule_GroupRouteId_GroupId_GroupRoute",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_IssueReport_BookingId_RideShareId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_IssueReport_ReportedByUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_IssueReport_RideEventId_RideShareId_RideEvent",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_IssueReport_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_JourneyPreference_PreferenceId_Preference",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_JourneyPreference_RiderTripPlanId_RiderTripPlan",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_JourneyPreference_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Notification_BookingId_RideShareId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Notification_RideEventId_RideShareId_RideEvent",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Notification_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Notification_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_PasswordRecovery_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Preference_CreatedByUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Rating_BookingId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Rating_ReviewedUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Rating_ReviewerUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideBooking_RequestId_RideShareId_RiderUserId_RideRequest",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideCostCalculation_RequestId_RideRequest",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideEvent_BookingId_RideShareId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideEvent_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideEvent_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideGroup_CreatedByUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideLiveStatus_BookingId_RideShareId_UserId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideLiveStatus_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideLiveStatus_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideMessage_BookingId_RideShareId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideMessage_RecipientUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideMessage_SenderUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideNavigationState_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideRequest_InitiatedByUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideRequest_RiderUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideRequest_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideRequest_TripPlanId_RiderUserId_RiderTripPlan",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RiderTripPlan_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideSeat_BookingId_RideShareId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideSeat_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideShare_DriverUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideShare_GroupId_RideGroup",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideShare_GroupScheduleId_GroupId_GroupSchedule",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideShare_VehicleId_DriverUserId_Vehicle",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_SavedLocation_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_SavedRoute_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_ShareRide_BookingRide",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_ShareRide_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_ShareRide_SharedByUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Stopover_BookingId_RideShareId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Stopover_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_UserPreference_PreferenceId_Preference",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_UserPreference_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Vehicle_UserId_User",
+            "ViolationCount": 0
+          }
+        ]
+      ]
+    },
+    {
+      "label": "Testing",
+      "connected": true,
+      "sets": [
+        [
+          {
+            "CheckName": "FK_AuthRefreshToken_PreviousSameSession",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_AuthRefreshToken_Session",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_AuthSession_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_BookingPickupEstimate_BookingId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_DriverDocument_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_DriverDocument_VehicleOwner",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_EmergencyContact_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupInvitation_GroupId_RideGroup",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupInvitation_ReceiverUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupInvitation_SenderUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupMembers_GroupId_RideGroup",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupMembers_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupRoute_GroupId_RideGroup",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupRouteStop_GroupRouteId_GroupRoute",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_GroupSchedule_GroupRouteId_GroupId_GroupRoute",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_IssueReport_BookingId_RideShareId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_IssueReport_ReportedByUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_IssueReport_RideEventId_RideShareId_RideEvent",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_IssueReport_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_JourneyPreference_PreferenceId_Preference",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_JourneyPreference_RiderTripPlanId_RiderTripPlan",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_JourneyPreference_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Notification_BookingId_RideShareId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Notification_RideEventId_RideShareId_RideEvent",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Notification_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Notification_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_PasswordRecovery_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Preference_CreatedByUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Rating_BookingId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Rating_ReviewedUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Rating_ReviewerUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideBooking_RequestId_RideShareId_RiderUserId_RideRequest",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideCostCalculation_RequestId_RideRequest",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideEvent_BookingId_RideShareId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideEvent_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideEvent_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideGroup_CreatedByUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideLiveStatus_BookingId_RideShareId_UserId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideLiveStatus_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideLiveStatus_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideMessage_BookingId_RideShareId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideMessage_RecipientUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideMessage_SenderUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideNavigationState_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideRequest_InitiatedByUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideRequest_RiderUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideRequest_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideRequest_TripPlanId_RiderUserId_RiderTripPlan",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RiderTripPlan_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideSeat_BookingId_RideShareId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideSeat_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideShare_DriverUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideShare_GroupId_RideGroup",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideShare_GroupScheduleId_GroupId_GroupSchedule",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_RideShare_VehicleId_DriverUserId_Vehicle",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_SavedLocation_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_SavedRoute_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_ShareRide_BookingRide",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_ShareRide_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_ShareRide_SharedByUserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Stopover_BookingId_RideShareId_RideBooking",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Stopover_RideShareId_RideShare",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_UserPreference_PreferenceId_Preference",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_UserPreference_UserId_User",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "FK_Vehicle_UserId_User",
+            "ViolationCount": 0
+          }
+        ]
+      ]
+    }
+  ],
+  "http": [],
+  "tools": []
+}

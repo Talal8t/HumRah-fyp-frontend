@@ -263,7 +263,12 @@ class _AddEditEmergencyContactScreenState
                     Navigator.pop(context);
                   }
                 },
-                onSafetyTap: () {},
+                onSafetyTap: () {
+                  if (_isSaving) {
+                    return;
+                  }
+                  HumRahTopBar.openSafetyCentre(context);
+                },
               ),
 
               Expanded(

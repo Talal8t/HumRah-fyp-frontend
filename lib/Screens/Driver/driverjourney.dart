@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:fyp/services/safety_service.dart';
 import 'package:fyp/widgets/ride_safety_sheet.dart';
 
 import 'package:fyp/Screens/Common/ridechat.dart';
+import 'package:fyp/Screens/Common/post_ride_invite_sheet.dart';
 import 'package:fyp/services/rating_service.dart';
 import 'package:fyp/widgets/rating_sheet.dart';
 import 'package:fyp/services/api_service.dart';
@@ -66,6 +68,7 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
 
   // Rating sheet open hai ya nahi
   bool openingRating = false;
+  bool openingGroupInvitation = false;
   final api = ApiService();
   final session = SessionService();
 
@@ -125,6 +128,7 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
       !openingChat &&
       !openingSafety &&
       !openingRating &&
+      !openingGroupInvitation &&
       !sessionInvalid &&
       ModalRoute.of(context)?.isCurrent == true;
 
@@ -134,6 +138,7 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
       openingChat ||
       openingSafety ||
       openingRating ||
+      openingGroupInvitation ||
       !foreground ||
       sessionInvalid ||
       ride == null ||
@@ -778,6 +783,7 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
           foreground &&
           !openingChat &&
           !openingSafety &&
+          !openingGroupInvitation &&
           !isBusy &&
           currentGeneration == generation &&
           requestedRideId == widget.rideId &&
@@ -820,12 +826,26 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
           widget.rideId,
           rideState: result,
         );
-      } catch (_) {
+      } catch (error) {
         // Financial error se map aur lifecycle actions disable nahi karne.
+        // Temporary diagnosis: sirf exception type, private response nahi.
+        if (kDebugMode) {
+          debugPrint('HUMRAH_FINANCE: FAILED_${error.runtimeType}');
+        }
       }
       await verifySession();
-      if (!validResponse()) return;
+      if (!validResponse()) {
+        if (kDebugMode) debugPrint('HUMRAH_FINANCE: RESPONSE_DISCARDED');
+        return;
+      }
       setState(() => financialSummary = finances);
+      if (kDebugMode) {
+        debugPrint(
+          finances == null
+              ? 'HUMRAH_FINANCE: NO_SUMMARY'
+              : 'HUMRAH_FINANCE: SUMMARY_STORED',
+        );
+      }
       // Completed ride ke passengers ki ratings retrieve karo
       if (completedRide && completedPassengers.isNotEmpty) {
         await loadPassengerRatings();
@@ -1489,7 +1509,7 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
         ],
       ),
 
-      const Divider(height: 24),
+      const Divider(height: 20),
 
       // Boarding ke baad drop-off ko priority do.
       if (onboard || finished)
@@ -1520,9 +1540,10 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
           formatDate(passenger['scheduledPickupAt']),
         ),
 
-      const Divider(height: 24),
+      const Divider(height: 20),
 
       Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: label(
@@ -1530,7 +1551,19 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
             ),
           ),
 
-          title(formatAmount(amount), size: 15),
+          const SizedBox(width: 10),
+          // Long amount aur label available width mein wrap ho sakte hain.
+          Expanded(
+            child: Text(
+              formatAmount(amount),
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                color: ink,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         ],
       ),
 
@@ -1589,7 +1622,14 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
         Row(
           children: [
             Expanded(child: title('Passengers')),
-            label('${records.length} active bookings'),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                '${records.length} active bookings',
+                textAlign: TextAlign.end,
+                style: const TextStyle(color: muted, fontSize: 12),
+              ),
+            ),
           ],
         ),
 
@@ -1600,7 +1640,7 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
         for (final passenger in records)
           Padding(
             key: ValueKey('passenger-${passenger['bookingId']}'),
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 12),
             child: buildPassenger(passenger),
           ),
       ],
@@ -1744,6 +1784,99 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
     );
   }
 
+  // Completed ride se existing Regular Groups invitation flow kholo.
+  Future<void> openGroupInvitations() async {
+    if (!visible ||
+        actionsDisabled ||
+        !completedRide ||
+        completedPassengers.isEmpty ||
+        loadedSessionId == null)
+      return;
+    final expectedId = loadedSessionId!;
+    final requestedRideId = widget.rideId;
+    final currentGeneration = ++generation;
+    setState(() => openingGroupInvitation = true);
+    stopAutomaticUpdates();
+    try {
+      final actualId = await verifySession();
+      if (!mounted ||
+          !foreground ||
+          sessionInvalid ||
+          currentGeneration != generation ||
+          widget.rideId != requestedRideId ||
+          ModalRoute.of(context)?.isCurrent != true)
+        return;
+      if (actualId != expectedId) throw SessionChangedException();
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        isDismissible: false,
+        enableDrag: false,
+        backgroundColor: pageColor,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (_) => PostRideInviteSheet(
+          rideId: requestedRideId,
+          expectedSessionId: expectedId,
+        ),
+      );
+      if (await session.getSessionId() != expectedId) clearSessionData();
+    } on SessionChangedException {
+      clearSessionData();
+    } catch (_) {
+      if (mounted && !sessionInvalid)
+        showMessage('Unable to open invitations.');
+    } finally {
+      if (mounted) {
+        setState(() {
+          openingGroupInvitation = false;
+          needsSync = true;
+        });
+        if (foreground && !sessionInvalid) {
+          startAutomaticUpdates();
+          await loadRide();
+        }
+      }
+    }
+  }
+
+  Widget buildRideTogetherAgain() {
+    return card([
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const CircleAvatar(
+            radius: 17,
+            backgroundColor: tint,
+            child: Icon(Icons.groups_outlined, color: accent, size: 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                title('Ride Together Again', size: 14),
+                const SizedBox(height: 4),
+                label(
+                  'Invite passengers from this ride to your carpool group.',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(
+          onPressed: actionsDisabled ? null : openGroupInvitations,
+          style: TextButton.styleFrom(foregroundColor: accent),
+          child: const Text('Invite Riders ›'),
+        ),
+      ),
+    ]);
+  }
+
   Widget buildCompletedSummary() {
     final data = ride!;
 
@@ -1794,6 +1927,14 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
         buildFinancialSummary(),
 
         const SizedBox(height: 12),
+
+        // Figma ka post-ride invitation action sirf completed passengers ke liye.
+        if (completedPassengers.any(
+          (p) => p['riderUserId'] is int && (p['riderUserId'] as int) > 0,
+        )) ...[
+          buildRideTogetherAgain(),
+          const SizedBox(height: 12),
+        ],
 
         // Completed passengers ki individual ratings
         if (completedPassengers.isNotEmpty) ...[
@@ -1855,18 +1996,27 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Center(
-          child: Text(
-            'DRIVER MODE',
-            style: TextStyle(
-              color: accent,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
+        // Mode label ko center mein compact pill ki tarah dikhao.
+        Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: border),
+            ),
+            child: const Text(
+              'DRIVER MODE',
+              style: TextStyle(
+                color: accent,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
 
         title(heading, size: 23),
 
@@ -1904,16 +2054,9 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
         ],
 
         // ======================================
-        // PASSENGERS
-        // ======================================
-        buildPassengers(),
-
-        // ======================================
         // COMPACT GPS CONSENT
         // ======================================
         if (activeRide) ...[
-          const SizedBox(height: 2),
-
           LiveTrackingWidget(
             key: ValueKey('driver-gps-${widget.rideId}'),
             rideId: widget.rideId,
@@ -1933,6 +2076,12 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
 
           const SizedBox(height: 12),
         ],
+
+        // ======================================
+        // PASSENGERS
+        // ======================================
+        buildPassengers(),
+        if (activePassengers.isEmpty) const SizedBox(height: 12),
 
         // ======================================
         // COLLAPSIBLE DETAILS
@@ -2066,7 +2215,11 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
         mainAxisSize: MainAxisSize.min,
         children: [
           if (selectedPassenger != null) ...[
-            label(selectedPassenger),
+            Text(
+              selectedPassenger,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: muted, fontSize: 12),
+            ),
             const SizedBox(height: 6),
           ],
 
@@ -2137,8 +2290,9 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
           sessionInvalid ||
           generation != currentGeneration ||
           !(widget.rideId == rideId) ||
-          ModalRoute.of(context)?.isCurrent != true)
+          ModalRoute.of(context)?.isCurrent != true) {
         return;
+      }
 
       await showModalBottomSheet<void>(
         context: context,

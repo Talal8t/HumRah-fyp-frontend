@@ -1,0 +1,39 @@
+{
+  "createdUtc": "2026-12-06T18:17:21.4777616Z",
+  "databases": [
+    {
+      "label": "Main",
+      "connected": true,
+      "sets": [
+        [
+          {
+            "CheckName": "BookingsWithoutRequestId",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "BookedRideNoRequestsNoAllocatedSeats",
+            "ViolationCount": 0
+          }
+        ]
+      ]
+    },
+    {
+      "label": "Testing",
+      "connected": true,
+      "sets": [
+        [
+          {
+            "CheckName": "BookingsWithoutRequestId",
+            "ViolationCount": 0
+          },
+          {
+            "CheckName": "BookedRideNoRequestsNoAllocatedSeats",
+            "ViolationCount": 0
+          }
+        ]
+      ]
+    }
+  ],
+  "http": [],
+  "tools": []
+}

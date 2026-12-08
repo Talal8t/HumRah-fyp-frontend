@@ -15,7 +15,7 @@ class RideRequestService {
     final response = await protectedApi.get('/api/ride-requests');
 
     if (response.statusCode == 200) {
-      final result = jsonDecode(response.body);
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result is List) {
         return List<Map<String, dynamic>>.from(result);
@@ -39,7 +39,7 @@ class RideRequestService {
     final response = await protectedApi.get('/api/ride-requests/$requestId');
 
     if (response.statusCode == 200) {
-      final result = jsonDecode(response.body);
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result is Map<String, dynamic>) {
         return result;
@@ -70,7 +70,7 @@ class RideRequestService {
     );
 
     if (response.statusCode == 200) {
-      final result = jsonDecode(response.body);
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result is Map<String, dynamic>) {
         return result;
@@ -96,7 +96,7 @@ class RideRequestService {
     );
 
     if (response.statusCode == 200) {
-      final result = jsonDecode(response.body);
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result is! List) {
         throw StateError('Invalid requests response.');
@@ -118,7 +118,7 @@ class RideRequestService {
     String message = 'Unable to load incoming requests.';
 
     try {
-      final result = jsonDecode(response.body);
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result is Map && result['message'] is String) {
         message = result['message'];
@@ -147,7 +147,7 @@ class RideRequestService {
     String message = 'Unable to reject request.';
 
     try {
-      final result = jsonDecode(response.body);
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result is Map && result['message'] is String) {
         message = result['message'];
@@ -156,6 +156,20 @@ class RideRequestService {
       // Default error message use karo
     }
 
+    throw StateError(message);
+  }
+
+  Future<void> cancelRequest(int requestId) async {
+    // Sirf ek PATCH bhejein; timeout par dobara khud se cancel na karein.
+    final response = await protectedApi.patch(
+      '/api/ride-requests/$requestId/cancel',
+    );
+    if (response.statusCode == 200) return;
+    String message = 'Unable to withdraw invitation. Refresh its status.';
+    try {
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      if (body is Map && body['message'] is String) message = body['message'];
+    } catch (_) {}
     throw StateError(message);
   }
 }

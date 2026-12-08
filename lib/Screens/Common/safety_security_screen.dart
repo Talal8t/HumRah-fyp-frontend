@@ -127,16 +127,6 @@ class _SafetySecurityScreenState extends State<SafetySecurityScreen> {
   }
 
   // ==========================================
-  // SHOW MESSAGE
-  // ==========================================
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-    );
-  }
-
-  // ==========================================
   // RECOVERY CODE
   // ==========================================
 
@@ -268,7 +258,7 @@ class _SafetySecurityScreenState extends State<SafetySecurityScreen> {
               },
 
               onSafetyTap: () {
-                _showMessage('Safety tools will be connected later');
+                HumRahTopBar.openSafetyCentre(context);
               },
             ),
 

@@ -1,0 +1,245 @@
+{
+  "CreatedUtc": "2026-12-06T18:02:38.9812965Z",
+  "Checks": [
+    {
+      "Name": "Preflight completed",
+      "Result": "PASS",
+      "Evidence": "Current sanitized SQL/storage/local resource checks succeeded."
+    },
+    {
+      "Name": "Independent ephemeral JWT key",
+      "Result": "PASS",
+      "Evidence": {
+        "PersistedSecret": false,
+        "DifferentFromConfiguredMainKeys": true,
+        "FreshCSPRNGBytes": 64
+      }
+    },
+    {
+      "Name": "Testing JWT/environment configuration",
+      "Result": "PASS",
+      "Evidence": "Both environments Testing; independent issuer/audience; notification worker off for read-only Gate0."
+    },
+    {
+      "Name": "Current listener and startup marker",
+      "Result": "PASS",
+      "Evidence": {
+        "Pid": 35944,
+        "StartedAtTicks": "639321769687361163",
+        "Database": "fyp_Humrah_Test",
+        "Environment": "Testing"
+      }
+    },
+    {
+      "Name": "Expected API executable",
+      "Result": "PASS",
+      "Evidence": {
+        "ExpectedDll": true,
+        "ProcessName": "dotnet.exe",
+        "Pid": 35944
+      }
+    },
+    {
+      "Name": "Both DbContexts verified by active TestEnvironmentGuard",
+      "Result": "PASS",
+      "Evidence": "Current marker is written only after both registered EF connections are opened and catalog/original login/main-access checks pass; current source was built."
+    },
+    {
+      "Name": "Verify-Setup actual assertions",
+      "Result": "PASS",
+      "Evidence": [
+        {
+          "Scenario": "Testing process and isolated catalog",
+          "Expected": "Loopback only",
+          "Actual": "127.0.0.1:5285 (PID 35944)",
+          "Status": "PASS"
+        },
+        {
+          "Scenario": "Protected GET without JWT",
+          "Expected": "401",
+          "Actual": "401",
+          "Status": "PASS"
+        }
+      ]
+    },
+    {
+      "Name": "Protected GET without JWT",
+      "Result": "PASS",
+      "Evidence": {
+        "Http": 401
+      }
+    },
+    {
+      "Name": "Malformed JWT rejected",
+      "Result": "PASS",
+      "Evidence": {
+        "Http": 401
+      }
+    },
+    {
+      "Name": "OpenAPI",
+      "Result": "NOT TESTED",
+      "Evidence": {
+        "Http": 404,
+        "Note": "Program exposes OpenAPI only in Development; Testing404 is expected."
+      }
+    },
+    {
+      "Name": "Local resource /maps/styles/humrah-light.json",
+      "Result": "PASS",
+      "Evidence": {
+        "ContentType": "application/json",
+        "Http": 200,
+        "Bytes": 10652
+      }
+    },
+    {
+      "Name": "Local resource /maps/fonts/Noto%20Sans%20Regular/0-255.pbf",
+      "Result": "PASS",
+      "Evidence": {
+        "ContentType": "application/x-protobuf",
+        "Http": 200,
+        "Bytes": 76580
+      }
+    },
+    {
+      "Name": "Local resource /maps/sprites/sprite.json",
+      "Result": "PASS",
+      "Evidence": {
+        "ContentType": "application/json",
+        "Http": 200,
+        "Bytes": 1876
+      }
+    },
+    {
+      "Name": "Local resource /maps/sprites/sprite.png",
+      "Result": "PASS",
+      "Evidence": {
+        "ContentType": "image/png",
+        "Http": 200,
+        "Bytes": 3660
+      }
+    },
+    {
+      "Name": "Local resource /api/tiles/6/42/27.pbf",
+      "Result": "PASS",
+      "Evidence": {
+        "ContentType": "application/vnd.mapbox-vector-tile",
+        "Http": 200,
+        "Bytes": 3801
+      }
+    },
+    {
+      "Name": "Authenticated existing-session read",
+      "Result": "PASS",
+      "Evidence": {
+        "Http": 200,
+        "ExistingTestSession": true,
+        "LoginOrSessionMutation": false
+      }
+    },
+    {
+      "Name": "Wrong signing key rejected",
+      "Result": "PASS",
+      "Evidence": {
+        "Http": 401
+      }
+    },
+    {
+      "Name": "Wrong issuer rejected",
+      "Result": "PASS",
+      "Evidence": {
+        "Http": 401
+      }
+    },
+    {
+      "Name": "Wrong audience rejected",
+      "Result": "PASS",
+      "Evidence": {
+        "Http": 401
+      }
+    },
+    {
+      "Name": "Expired JWT rejected",
+      "Result": "PASS",
+      "Evidence": {
+        "Http": 401
+      }
+    },
+    {
+      "Name": "Authenticated routing limits",
+      "Result": "PASS",
+      "Evidence": {
+        "Http": 200,
+        "ExpectedShape": true
+      }
+    },
+    {
+      "Name": "Authenticated local location search",
+      "Result": "PASS",
+      "Evidence": {
+        "Http": 200,
+        "PrivateDataPrinted": false,
+        "ResultCount": 20
+      }
+    },
+    {
+      "Name": "Local road routing calculation",
+      "Result": "PASS",
+      "Evidence": {
+        "Http": 200,
+        "Routes": 1,
+        "Mutation": false
+      }
+    },
+    {
+      "Name": "Existing authorized booking read",
+      "Result": "PASS",
+      "Evidence": {
+        "Http": 200,
+        "RowsNotPrinted": true,
+        "Mutation": false
+      }
+    },
+    {
+      "Name": "SignalR unauthenticated negotiation rejected",
+      "Result": "PASS",
+      "Evidence": {
+        "Http": 401
+      }
+    },
+    {
+      "Name": "SignalR authenticated negotiation",
+      "Result": "PASS",
+      "Evidence": {
+        "Http": 200,
+        "ConnectionTokenPrinted": false
+      }
+    },
+    {
+      "Name": "SignalR WebSocket JSON handshake",
+      "Result": "PASS",
+      "Evidence": "Authenticated WebSocket accepted; no business invocation or delivery test."
+    },
+    {
+      "Name": "Testing API remains running",
+      "Result": "PASS",
+      "Evidence": {
+        "Address": "127.0.0.1",
+        "Port": 5285,
+        "Pid": 35944
+      }
+    }
+  ],
+  "Overall": "PASS",
+  "LauncherPid": 11640,
+  "KeyRetainedOnlyInProcessEnvironment": true,
+  "ApiPid": 35944,
+  "Marker": {
+    "Pid": 35944,
+    "StartedAtTicks": "639321769687361163",
+    "Database": "fyp_Humrah_Test",
+    "Environment": "Testing"
+  },
+  "SetupReport": "D:\\fyp_Humrah\\tests\\Reports\\00-Setup-20261206-180303-349.csv"
+}

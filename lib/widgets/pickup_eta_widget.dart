@@ -423,6 +423,7 @@ class _PickupEtaWidgetState extends State<PickupEtaWidget>
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: Text(
@@ -501,7 +502,7 @@ class _PickupEtaWidgetState extends State<PickupEtaWidget>
             value,
             style: TextStyle(
               color: color,
-              fontSize: 26,
+              fontSize: 21,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -522,8 +523,14 @@ class _PickupEtaWidgetState extends State<PickupEtaWidget>
       children: [
         Text(
           data?['rideStatus'] == 'Scheduled'
-              ? 'Waiting for the ride to start.'
-              : 'Waiting for a live pickup estimate.',
+              ? (widget.driverMode
+                    ? 'Pickup estimates become available after you start the ride.'
+                    : 'Waiting for your driver to start the ride.')
+              : data?['hasFreshDriverLocation'] == false
+              ? (widget.driverMode
+                    ? 'Share your live location and wait for a fresh GPS update.'
+                    : 'Waiting for a fresh driver location.')
+              : 'Road pickup estimate is not available yet.',
           style: const TextStyle(color: muted, fontSize: 13),
         ),
         if (passenger['scheduledPickupAt'] != null) ...[
@@ -554,13 +561,14 @@ class _PickupEtaWidgetState extends State<PickupEtaWidget>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             metric('${minutes.ceil()} min', 'Estimated arrival', color: accent),
             const SizedBox(width: 12),
             metric('${distance.toStringAsFixed(1)} km', 'Road distance'),
           ],
         ),
-        const Divider(height: 24),
+        const Divider(height: 20),
         detailRow(
           'Expected arrival',
           formatTime(passenger['driverEstimatedArrivalAt']),

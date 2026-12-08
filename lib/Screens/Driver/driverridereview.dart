@@ -1877,11 +1877,10 @@ class _DriverRideReviewScreenState extends State<DriverRideReviewScreen>
                   onMenuTap: goBack,
 
                   onSafetyTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Safety features coming later'),
-                      ),
-                    );
+                    if (isPublishing) {
+                      return;
+                    }
+                    HumRahTopBar.openSafetyCentre(context);
                   },
                 ),
               ),

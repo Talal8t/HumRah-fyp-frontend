@@ -159,8 +159,9 @@ class JourneySharingService {
       value is int && value > 0 && value <= 2147483647;
 
   void _validateId(int value) {
-    if (!_validId(value))
+    if (!_validId(value)) {
       throw ArgumentError('Invalid ride, booking or share ID.');
+    }
   }
 
   bool _validDate(dynamic value) =>

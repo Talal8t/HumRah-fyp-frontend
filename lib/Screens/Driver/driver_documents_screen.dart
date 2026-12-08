@@ -407,7 +407,9 @@ class _DriverDocumentsScreenState extends State<DriverDocumentsScreen> {
 
               onMenuTap: () => Navigator.pop(context),
 
-              onSafetyTap: () {},
+              onSafetyTap: () {
+                HumRahTopBar.openSafetyCentre(context);
+              },
             ),
 
             Expanded(

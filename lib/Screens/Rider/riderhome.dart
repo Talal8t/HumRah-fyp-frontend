@@ -6,6 +6,7 @@ import 'package:fyp/Screens/Rider/ridermytrips.dart';
 import 'package:fyp/services/mode_service.dart';
 import 'package:fyp/Screens/Driver/driverhome.dart';
 import 'package:flutter/material.dart';
+import 'package:fyp/widgets/notification_badge.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:fyp/Screens/Common/conversations_screen.dart';
 import 'package:latlong2/latlong.dart';
@@ -1001,8 +1002,12 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
   // ============================================
   // Dono modes aik hi shared Groups screen use karenge.
   Future<void> openRegularGroups() async {
-    if (!mounted || openingSavedRoutes || isSwitchingMode || isOpeningTripPlan)
+    if (!mounted ||
+        openingSavedRoutes ||
+        isSwitchingMode ||
+        isOpeningTripPlan) {
       return;
+    }
     openingSavedRoutes = true;
     try {
       _closeLocationSearch();
@@ -1026,8 +1031,12 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
 
   // Safety Centre ke liye same navigation aur session checks.
   Future<void> openSafetyCentre() async {
-    if (!mounted || openingSavedRoutes || isSwitchingMode || isOpeningTripPlan)
+    if (!mounted ||
+        openingSavedRoutes ||
+        isSwitchingMode ||
+        isOpeningTripPlan) {
       return;
+    }
     openingSavedRoutes = true;
     try {
       _closeLocationSearch();
@@ -1566,6 +1575,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
             children: [
               // Existing HumRah topbar
               HumRahTopBar(
+                trailingAction: const NotificationBadge(showBell: true),
                 onMenuTap: () {
                   if (_profile == null) {
                     loadProfile();

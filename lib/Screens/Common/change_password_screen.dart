@@ -290,11 +290,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 },
 
                 onSafetyTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Safety tools will be connected later'),
-                    ),
-                  );
+                  if (_isSaving) {
+                    return;
+                  }
+                  HumRahTopBar.openSafetyCentre(context);
                 },
               ),
 

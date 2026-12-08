@@ -1,0 +1,15 @@
+# HumRah — Minimum remaining implementation and verification sequence
+
+Audit date: 6 December 2026 (Asia/Karachi). Current source and the owner’s final FYP scope override historical reports. Audit only: no application implementation changes. SOURCE, BUILD, TEST, LIVE and DEVICE are separate evidence levels. An unexecuted scenario is NOT VERIFIED, not a passing test.
+
+The old editor Lectures80/81 are superseded. Do not start80-B/81 editor UI, stale-edit redesign, migrations, enterprise guards or unrelated modules. Lecture82 Booking Details implementation is present and build/test verified; remaining device verification is a finishing check. Labels below are planning units, not evidence of missing new modules. No work in this sequence was implemented by this audit.
+
+| Work unit | Minimum scope | Files/environment | Acceptance | Priority |
+| --- | --- | --- | --- | --- |
+| Next correction — final scope alignment | FIN-01/FIN-02 only: disable driver full PUT and rider trip full PUT; leave cancel/create/review/saved-place editing intact | Backend controllers/interfaces/unused update code/DTO reference checks; no schema | Owner/outsider no-mutation tests + publication/cancel/matching/groups/bookings regression | Required after owner reviews audit |
+| Narrow finishing corrections | FIN-03 private logs; FIN-04 secondary shortcut; reproduce FIN-05 latency; proportional FIN-06 warning cleanup | Existing Flutter/backend files only; no architecture/dependency changes | Analyzer, current82+targeted tests, slow-route reconciliation and navigation | P2; do not expand modules |
+| Final isolated regression | Cover remaining NOT VERIFIED feature rows and concurrent/negative cases proportionately | Use guarded Testing, current clients and controlled synthetic records | Both request directions, seats/races, history/cancel/no-show, groups, worker notifications, sharing, messages/ratings/saved reuse | Required verification, not proof of missing implementation |
+| Android demonstration acceptance | Install already-buildable artifact, configure intended local API connection, offline-without-Internet and physical GPS checks | Device/emulator, existing API/OSRM/tiles/location data, USB reverse or controlled LAN | Both roles, cold maps, local-network link, lifecycle/GPS, background/resume, documents and UI checks | Required before final demo |
+| Final APK handoff | After corrections and accepted regressions, rebuild from agreed snapshot and chosen API target; record hash | Existing build config/signing; no automatic key change | Debug or FYP demo release install/start check; artifact hash and known limitations | APK compilation already feasible |
+
+Keep beginner-friendly C#, the existing architecture/names, meaningful Roman Urdu comments for approved future business-rule edits, Database First, accepted fare ceilings, original route commitments, seats, authorization and concurrency. Do not restore commented schema guards, remove their classes or disable TestEnvironmentGuard. Explicitly excluded features remain excluded.

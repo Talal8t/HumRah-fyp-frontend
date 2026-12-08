@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/models/journey_state.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/topbar.dart';
 
@@ -19,31 +20,8 @@ class DriverRideHistoryScreen extends StatelessWidget {
   // FORMAT DEPARTURE DATE AND TIME
   // ==========================================
 
-  String _formatDate(dynamic value) {
-    if (value == null) {
-      return 'Date unavailable';
-    }
-
-    // Backend ki date string ko DateTime mein convert karo
-    final date = DateTime.tryParse(value.toString());
-
-    if (date == null) {
-      return 'Date unavailable';
-    }
-
-    // Date ko device ke local timezone mein convert karo
-    final localDate = date.toLocal();
-
-    final day = localDate.day.toString().padLeft(2, '0');
-
-    final month = localDate.month.toString().padLeft(2, '0');
-
-    final hour = localDate.hour.toString().padLeft(2, '0');
-
-    final minute = localDate.minute.toString().padLeft(2, '0');
-
-    return '$day/$month/${localDate.year} • $hour:$minute';
-  }
+  String _formatDate(dynamic value) =>
+      JourneyState.displayBackendDateTime(value);
 
   // ==========================================
   // STATUS TEXT COLOR
@@ -239,7 +217,9 @@ class DriverRideHistoryScreen extends StatelessWidget {
 
               onMenuTap: () => Navigator.pop(context),
 
-              onSafetyTap: () {},
+              onSafetyTap: () {
+                HumRahTopBar.openSafetyCentre(context);
+              },
             ),
 
             Expanded(

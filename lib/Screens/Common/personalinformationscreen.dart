@@ -86,11 +86,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
               },
 
               onSafetyTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Safety screen will be connected later'),
-                  ),
-                );
+                HumRahTopBar.openSafetyCentre(context);
               },
             ),
 

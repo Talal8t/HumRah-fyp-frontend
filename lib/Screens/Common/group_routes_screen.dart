@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/widgets/offline_route_preview.dart';
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/protected_api_service.dart';
 import 'package:fyp/services/session_service.dart';
@@ -257,6 +258,13 @@ class _GroupRoutesScreenState extends State<GroupRoutesScreen>
               '${stops.length} stopovers',
               style: const TextStyle(color: AppColors.grey),
             ),
+            OfflineRoutePreview(
+              origin: route['pickup'],
+              destination: route['dropOff'],
+              stopovers: List<dynamic>.of(stops),
+              expectedSessionId: widget.expectedSessionId,
+              autoLoad: false,
+            ),
             if (canManage)
               Align(
                 alignment: Alignment.centerRight,
@@ -273,11 +281,12 @@ class _GroupRoutesScreenState extends State<GroupRoutesScreen>
   }
 
   Widget buildContent() {
-    if (loading)
+    if (loading) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.orange),
       );
-    if (errorMessage != null)
+    }
+    if (errorMessage != null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -291,6 +300,7 @@ class _GroupRoutesScreenState extends State<GroupRoutesScreen>
           ),
         ),
       );
+    }
     return RefreshIndicator(
       color: AppColors.orange,
       onRefresh: loadRoutes,

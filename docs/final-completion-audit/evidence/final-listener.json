@@ -1,0 +1,11 @@
+{
+  "StartedAtUtc": "2026-12-06T18:02:48.7361163Z",
+  "ApiPid": 35944,
+  "UnauthorizedHttp": 401,
+  "ListenerValid": true,
+  "CheckedUtc": "2026-12-06T18:36:30.5834239Z",
+  "Environment": "Testing",
+  "ApiStillRunning": true,
+  "Database": "fyp_Humrah_Test",
+  "MainApiListening": false
+}

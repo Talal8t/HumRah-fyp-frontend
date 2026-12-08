@@ -480,11 +480,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               },
 
               onSafetyTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Safety screen will be connected later'),
-                  ),
-                );
+                HumRahTopBar.openSafetyCentre(context);
               },
             ),
 

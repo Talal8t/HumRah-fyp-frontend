@@ -698,7 +698,12 @@ class _AddEditVehicleScreenState extends State<AddEditVehicleScreen> {
                   }
                 },
 
-                onSafetyTap: () {},
+                onSafetyTap: () {
+                  if (_isSaving) {
+                    return;
+                  }
+                  HumRahTopBar.openSafetyCentre(context);
+                },
               ),
 
               // SCROLLABLE CONTENT

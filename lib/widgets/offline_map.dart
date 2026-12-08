@@ -557,7 +557,11 @@ class _OfflineMapState extends State<OfflineMap> {
             ml.MapLibreMap(
               key: ValueKey(generation),
 
-              // Backend se received complete map style
+              // Android native map ka Virtual Display crash avoid karo.
+              androidView: const ml.AndroidMapView(
+                composition: ml.AndroidComposition.hybridComposition,
+              ),
+
               styleString: _mapStyle!,
 
               initialCameraPosition: ml.CameraPosition(

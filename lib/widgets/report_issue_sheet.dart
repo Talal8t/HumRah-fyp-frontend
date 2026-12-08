@@ -93,7 +93,7 @@ class _ReportIssueSheetState extends State<ReportIssueSheet> {
       if (!mounted) return;
       setState(() => result = data);
     } on SessionChangedException {
-      if (mounted)
+      if (mounted) {
         setState(() {
           accessLost = true;
           submissionUnconfirmed = requestStarted;
@@ -102,8 +102,9 @@ class _ReportIssueSheetState extends State<ReportIssueSheet> {
           result = null;
           error = 'Journey or session changed. Reopen your journey.';
         });
+      }
     } on ApiResponseException catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           accessLost = e.accessDenied;
           // Report API idempotent nahi hai. Unconfirmed write dobara na bhejo.
@@ -114,12 +115,14 @@ class _ReportIssueSheetState extends State<ReportIssueSheet> {
             descriptionController.clear();
           }
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           submissionUnconfirmed = requestStarted;
           error = 'Report submission could not be confirmed.';
         });
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }

@@ -1,0 +1,104 @@
+[
+  {
+    "n": "01_FINAL_EXECUTIVE_SUMMARY.md",
+    "bytes": 10593,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "02_COMPLETE_FEATURE_CHECKLIST.md",
+    "bytes": 409325,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "03_FRONTEND_IMPLEMENTATION_AUDIT.md",
+    "bytes": 78704,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "04_BACKEND_IMPLEMENTATION_AUDIT.md",
+    "bytes": 209336,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "05_API_INTEGRATION_MATRIX.md",
+    "bytes": 42703,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "06_DATABASE_AND_BUSINESS_LOGIC_AUDIT.md",
+    "bytes": 49073,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "07_COMPLETE_DATA_FLOW_AUDIT.md",
+    "bytes": 38522,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "08_FINANCIAL_AND_MATCHING_VERIFICATION.md",
+    "bytes": 4651,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "09_RIDE_TRIP_BOOKING_LIFECYCLE_AUDIT.md",
+    "bytes": 4789,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "10_GROUPS_SAFETY_SHARING_REALTIME_AUDIT.md",
+    "bytes": 7454,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "11_EDITING_SCOPE_ALIGNMENT_AUDIT.md",
+    "bytes": 4751,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "12_ACTUAL_BUILD_AND_TEST_RESULTS.md",
+    "bytes": 32458,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "13_CROSS_MODULE_REGRESSION_MATRIX.md",
+    "bytes": 3786,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "14_CONFIRMED_ERRORS_AND_MISSING_WORK.md",
+    "bytes": 25828,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "15_FINAL_REMAINING_LECTURES.md",
+    "bytes": 3053,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "16_ANDROID_APK_READINESS.md",
+    "bytes": 3185,
+    "brokenFileLinks": [],
+    "undefined": false
+  },
+  {
+    "n": "17_FINAL_CONTEXT_FOR_CHATGPT.md",
+    "bytes": 14219,
+    "brokenFileLinks": [],
+    "undefined": false
+  }
+]

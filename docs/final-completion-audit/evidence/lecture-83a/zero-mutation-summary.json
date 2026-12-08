@@ -1,0 +1,262 @@
+[
+  {
+    "scenario": "Owner scheduled ride edit rejected with zero mutations",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "afterSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Owner scheduled plan edit rejected with zero mutations",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "afterSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Unrelated user ride edit rejected with zero mutations",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "afterSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Unrelated user plan edit rejected with zero mutations",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "afterSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Unauthenticated ride edit rejected",
+    "http": 401,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "afterSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Unauthenticated trip edit rejected",
+    "http": 401,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "afterSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Invalid driver DTO rejected before action",
+    "http": 400,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "afterSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Invalid rider DTO rejected before action",
+    "http": 400,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "afterSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Invalid RowVersion JSON rejected without mutation",
+    "http": 400,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "afterSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Abandoned limited PATCH remains absent",
+    "http": 404,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "afterSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Unexposed direct PATCH cannot bypass rule",
+    "http": 405,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "afterSha256": "2f1b2e72058ce47968fddfe392d47a57eb795569fb2dc30e675440f762c83c53",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Owner Instant ride edit rejected",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "eaa8a3d65e9dae7ad34d86f83ea0bcb297bc4e24850f37c79ce3295c9d41a263",
+    "afterSha256": "eaa8a3d65e9dae7ad34d86f83ea0bcb297bc4e24850f37c79ce3295c9d41a263",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Owner Instant plan edit rejected",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "0582029ee212ba3c0fff34a4820aeeb7a4bafacde2a0158b76a660799f4d91a8",
+    "afterSha256": "0582029ee212ba3c0fff34a4820aeeb7a4bafacde2a0158b76a660799f4d91a8",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Owner expired ride edit rejected",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "7911323e1242aa3bbdd2d90ef411d9bfefe5f7c84736b22a27981d4dce74f04a",
+    "afterSha256": "7911323e1242aa3bbdd2d90ef411d9bfefe5f7c84736b22a27981d4dce74f04a",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Owner expired plan edit rejected",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "4c9addeecd6f63488b89635cf4e959c091833520463ea3e8487ed86651b95b74",
+    "afterSha256": "4c9addeecd6f63488b89635cf4e959c091833520463ea3e8487ed86651b95b74",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Owner cancelled ride edit rejected",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "ee122b4d867c877f31ddd3e40289917704a8c921f8de7ccd816a67b13baf5722",
+    "afterSha256": "ee122b4d867c877f31ddd3e40289917704a8c921f8de7ccd816a67b13baf5722",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Owner cancelled plan edit rejected",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "27067343786f7e26dda0a9ec650266c123b7346a33f1f707a374fa81277deb6a",
+    "afterSha256": "27067343786f7e26dda0a9ec650266c123b7346a33f1f707a374fa81277deb6a",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Ride with pending request cannot be edited",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "9ca5d9c2a4521220bca70381a5f64352a2b2582b89382e0617dc2c1d7e11544e",
+    "afterSha256": "9ca5d9c2a4521220bca70381a5f64352a2b2582b89382e0617dc2c1d7e11544e",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Plan with pending request cannot be edited",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "9ca5d9c2a4521220bca70381a5f64352a2b2582b89382e0617dc2c1d7e11544e",
+    "afterSha256": "9ca5d9c2a4521220bca70381a5f64352a2b2582b89382e0617dc2c1d7e11544e",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Ride with confirmed booking cannot be edited",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "23bb26aee33558a4ff30ec4d65f1e99ab1ff6cf16d2828fc60889852e3af4712",
+    "afterSha256": "23bb26aee33558a4ff30ec4d65f1e99ab1ff6cf16d2828fc60889852e3af4712",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Matched plan with confirmed booking cannot be edited",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "23bb26aee33558a4ff30ec4d65f1e99ab1ff6cf16d2828fc60889852e3af4712",
+    "afterSha256": "23bb26aee33558a4ff30ec4d65f1e99ab1ff6cf16d2828fc60889852e3af4712",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "In-progress ride edit rejected",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "430e48c706f1fd60d745ac5a4db93898147cfbb4ede256f5736e650500f96fc7",
+    "afterSha256": "430e48c706f1fd60d745ac5a4db93898147cfbb4ede256f5736e650500f96fc7",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Plan attached to in-progress booking edit rejected",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "430e48c706f1fd60d745ac5a4db93898147cfbb4ede256f5736e650500f96fc7",
+    "afterSha256": "430e48c706f1fd60d745ac5a4db93898147cfbb4ede256f5736e650500f96fc7",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Completed ride edit rejected",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "63e58cf099a52c73731d225b6fb5f724f46810a88fa982cdbed70b7626439c90",
+    "afterSha256": "63e58cf099a52c73731d225b6fb5f724f46810a88fa982cdbed70b7626439c90",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Plan attached to completed booking edit rejected",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "63e58cf099a52c73731d225b6fb5f724f46810a88fa982cdbed70b7626439c90",
+    "afterSha256": "63e58cf099a52c73731d225b6fb5f724f46810a88fa982cdbed70b7626439c90",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  },
+  {
+    "scenario": "Group ride edit rejected",
+    "http": 403,
+    "status": "PASS",
+    "tables": 34,
+    "beforeSha256": "cf1ebd3bba15efbb636927db3f9f136f587ffd9030022490de9509eee9685f8b",
+    "afterSha256": "cf1ebd3bba15efbb636927db3f9f136f587ffd9030022490de9509eee9685f8b",
+    "databaseUnchanged": true,
+    "messageMatches": true
+  }
+]

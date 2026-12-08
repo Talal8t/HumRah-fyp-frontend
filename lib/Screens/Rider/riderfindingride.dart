@@ -20,6 +20,7 @@ import 'package:fyp/widgets/rider_fare_breakdown_widget.dart';
 
 import 'ridermatchingrides.dart';
 import 'riderrequeststatus.dart';
+import 'riderinvitationdetails.dart';
 import 'riderjourney.dart';
 import 'ridermytrips.dart';
 
@@ -90,6 +91,21 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
 
   int? pendingRequestId;
 
+  // Incoming invitations ko outgoing requests se alag rakho.
+  List<Map<String, dynamic>> incomingInvitations = [];
+  int? selectedInvitationId;
+  bool invitationBusy = false;
+  bool matchingInFlight = false;
+  int matchingVersion = 0;
+
+  bool get hasIncoming =>
+      checked &&
+      error == null &&
+      !booked &&
+      pending &&
+      selectedInvitationId != null &&
+      incomingInvitations.isNotEmpty;
+
   bool pending = false;
   bool booked = false;
   bool checked = false;
@@ -144,6 +160,7 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
       mounted &&
       foreground &&
       !opening &&
+      !invitationBusy &&
       !sessionInvalid &&
       ModalRoute.of(context)?.isCurrent == true;
 
@@ -160,6 +177,7 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
       matchesLoaded &&
       matchingError == null &&
       matches.isNotEmpty &&
+      !matchingInFlight &&
       !checking &&
       !opening;
 
@@ -338,6 +356,7 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
     return mounted &&
         foreground &&
         !opening &&
+        !invitationBusy &&
         currentGeneration == generation &&
         ModalRoute.of(context)?.isCurrent == true;
   }
@@ -413,6 +432,9 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
 
       confirmedBooking = null;
       pendingRequestId = null;
+      incomingInvitations = [];
+      selectedInvitationId = null;
+      matchingVersion++;
 
       pending = false;
       booked = false;
@@ -501,6 +523,13 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
       final outgoingRequests = pendingRows
           .where(JourneyState.outgoingRequest)
           .toList();
+      final incoming = pendingRows
+          .where(
+            (row) =>
+                row['requestType'] == 'DriverInvitation' &&
+                row['direction'] == 'Incoming',
+          )
+          .toList();
 
       // Accepted request ka actual booking abhi
       // available nahi hai to nayi request mat bhejo.
@@ -533,6 +562,17 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
 
         confirmedBooking = singleBooking;
         pendingRequestId = requestId;
+        // Booking ya unresolved acceptance par doosri invitation accept nahi karni.
+        incomingInvitations = hasBooking || unresolvedAcceptance
+            ? []
+            : incoming;
+        if (!incomingInvitations.any(
+          (row) => row['requestId'] == selectedInvitationId,
+        )) {
+          selectedInvitationId = incomingInvitations.isEmpty
+              ? null
+              : incomingInvitations.first['requestId'] as int;
+        }
 
         checked = true;
         error = null;
@@ -540,6 +580,7 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
         // Booking ya pending request ho to
         // previous matching results remove karo.
         if (!searching) {
+          matchingVersion++;
           matches = [];
           matchesLoaded = false;
 
@@ -566,8 +607,9 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
           last == null ||
           DateTime.now().difference(last).inSeconds >= 20;
 
-      if (matchingDue) {
-        await loadMatchingRides(user, currentGeneration);
+      // Slow matching GET ki wajah se request/status polling block nahi karni.
+      if (matchingDue && !matchingInFlight) {
+        unawaited(loadMatchingRides(user, currentGeneration));
       }
     } catch (_) {
       if (sessionInvalid) {
@@ -585,6 +627,9 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
 
         confirmedBooking = null;
         pendingRequestId = null;
+        incomingInvitations = [];
+        selectedInvitationId = null;
+        matchingVersion++;
 
         booked = false;
         pending = false;
@@ -611,10 +656,12 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
   // ==========================================
 
   Future<void> loadMatchingRides(int user, int currentGeneration) async {
-    if (!searching || !validResponse(currentGeneration)) {
+    if (matchingInFlight || !searching || !validResponse(currentGeneration)) {
       return;
     }
 
+    matchingInFlight = true;
+    final version = matchingVersion;
     lastMatchingCheck = DateTime.now();
 
     try {
@@ -624,7 +671,8 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
 
       await verifySession();
 
-      if (!validResponse(currentGeneration)) return;
+      if (!validResponse(currentGeneration) || version != matchingVersion)
+        return;
 
       if (!searching) return;
 
@@ -652,17 +700,23 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
         candidateLimitReached = result['candidateLimitReached'] == true;
       });
     } catch (_) {
-      if (sessionInvalid) rethrow;
+      if (sessionInvalid) {
+        if (mounted) clearSessionData();
+        return;
+      }
 
-      if (!validResponse(currentGeneration)) return;
+      if (!validResponse(currentGeneration) ||
+          version != matchingVersion ||
+          !searching)
+        return;
 
       setState(() {
         matches = [];
-
         matchesLoaded = false;
-
         matchingError = 'Matching temporarily unavailable.';
       });
+    } finally {
+      matchingInFlight = false;
     }
   }
 
@@ -786,7 +840,7 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
   // ==========================================
 
   void openTrips() {
-    if (!mounted || opening) return;
+    if (!mounted || opening || invitationBusy) return;
 
     final tab = checked && booked
         ? 2
@@ -813,7 +867,7 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
 
   // Search close karne se saved trip cancel nahi hogi.
   void leaveSearch() {
-    if (!opening) {
+    if (!opening && !invitationBusy) {
       Navigator.maybePop(context);
     }
   }
@@ -839,13 +893,7 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
   }
 
   String formatTime(dynamic value) {
-    final date = JourneyState.utcDate(value)?.toLocal();
-
-    if (date == null) return 'Unavailable';
-
-    final time = TimeOfDay.fromDateTime(date).format(context);
-
-    return '${date.day}/${date.month} Â· $time';
+    return JourneyState.displayBackendDateTime(value);
   }
 
   String formatKm(dynamic value) {
@@ -877,8 +925,11 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
       return 'Your booking is ready';
     }
 
+    if (hasIncoming) return 'Invitation received';
     if (pending) {
-      return 'Response pending';
+      return pendingRequestId != null
+          ? 'Waiting for driver'
+          : 'Response pending';
     }
 
     if (status == 'Cancelled') {
@@ -919,8 +970,12 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
       return 'Your booking is available to view.';
     }
 
+    if (hasIncoming)
+      return 'Review the journey and choose whether to confirm or decline.';
     if (pending) {
-      return 'You already have a request or invitation.';
+      return pendingRequestId != null
+          ? 'Your request has been sent to the driver.'
+          : 'Checking your existing request or booking.';
     }
 
     if (!searching) {
@@ -1137,11 +1192,13 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
           const SizedBox(width: 8),
 
           Expanded(child: title('Travel window', size: 14)),
-
-          label(formatTime(expiry)),
         ],
       ),
 
+      const SizedBox(height: 10),
+      label('Search valid until'),
+      const SizedBox(height: 4),
+      title(formatTime(expiry), size: 18),
       const SizedBox(height: 12),
 
       ClipRRect(
@@ -1158,7 +1215,7 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
 
       const SizedBox(height: 8),
 
-      label('Searching automatically until your window ends.'),
+      label('Searching automatically until the time above.'),
     ]);
   }
 
@@ -1318,6 +1375,60 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
   // EXISTING REQUEST OR BOOKING
   // ==========================================
 
+  // Accept/decline ke waqt parent refresh aur navigation rok do.
+  void invitationActionChanged(bool busy) {
+    if (!mounted) return;
+    if (busy) generation++;
+    setState(() => invitationBusy = busy);
+    if (!busy) {
+      lastStatusCheck = null;
+      scheduleRefresh();
+    }
+  }
+
+  Widget buildIncomingInvitation() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (incomingInvitations.length > 1) ...[
+          card([
+            title('Choose an invitation'),
+            const SizedBox(height: 8),
+            for (final row in incomingInvitations)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                selected: selectedInvitationId == row['requestId'],
+                title: Text("Ride #${row['rideShareId']}"),
+                subtitle: Text(valueText(row['pickupLocation'])),
+                trailing: Icon(
+                  selectedInvitationId == row['requestId']
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                ),
+                onTap: invitationBusy
+                    ? null
+                    : () {
+                        setState(
+                          () => selectedInvitationId = row['requestId'] as int,
+                        );
+                      },
+              ),
+          ]),
+          const SizedBox(height: 12),
+        ],
+        // Wohi review widget reuse karo jo My Trips mein use hota hai.
+        RiderInvitationDetailsScreen(
+          key: ValueKey(selectedInvitationId),
+          requestId: selectedInvitationId!,
+          expectedSessionId: loadedSessionId,
+          expectedTripPlanId: id,
+          embedded: true,
+          onActionBusyChanged: invitationActionChanged,
+        ),
+      ],
+    );
+  }
+
   Widget buildExistingJourney() {
     return card([
       Row(
@@ -1429,7 +1540,9 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
 
           const SizedBox(height: 14),
 
-          if (booked || pending)
+          if (hasIncoming)
+            buildIncomingInvitation()
+          else if (booked || pending)
             buildExistingJourney()
           else if (searching) ...[
             if (matchingError != null)
@@ -1471,6 +1584,21 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
   // ==========================================
 
   Widget buildFooter() {
+    // Invitation ki confirmation aur decline actions inline review mein hain.
+    if (hasIncoming || invitationBusy) return const SizedBox.shrink();
+    final canOpenJourney =
+        checked &&
+        error == null &&
+        booked &&
+        JourneyState.riderCanOpen(confirmedBooking);
+    final canOpenRequest =
+        checked &&
+        error == null &&
+        pending &&
+        !booked &&
+        pendingRequestId != null;
+    final disabled = checking || opening;
+
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -1486,33 +1614,18 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
           children: [
             if (sessionInvalid)
               primaryButton('Go Back', leaveSearch)
-            else if (checked &&
-                error == null &&
-                booked &&
-                confirmedBooking != null)
+            else if (canOpenJourney)
               primaryButton(
                 confirmedBooking?['bookingStatus'] == 'Completed'
                     ? 'View Journey Summary'
                     : 'View Journey',
-
-                checking || opening ? null : openJourney,
+                disabled ? null : openJourney,
               )
-            else if (checked &&
-                error == null &&
-                pending &&
-                !booked &&
-                pendingRequestId != null)
+            else if (canOpenRequest) ...[
               primaryButton(
                 'View Request Status',
-
-                checking || opening ? null : openResponse,
-              )
-            else if (checked && (booked || pending))
-              primaryButton('View My Trips', opening ? null : openTrips),
-
-            if (!sessionInvalid) ...[
-              const SizedBox(height: 4),
-
+                disabled ? null : openResponse,
+              ),
               TextButton(
                 onPressed: opening ? null : openTrips,
                 child: const Text(
@@ -1520,14 +1633,16 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
                   style: TextStyle(color: accent),
                 ),
               ),
-
-              TextButton(
-                onPressed: opening ? null : leaveSearch,
-                child: Text(
-                  searching ? 'Close Search' : 'Back',
-                  style: const TextStyle(color: muted),
+            ] else ...[
+              primaryButton('View My Trips', opening ? null : openTrips),
+              if (searching)
+                TextButton(
+                  onPressed: opening ? null : leaveSearch,
+                  child: const Text(
+                    'Close Search',
+                    style: TextStyle(color: muted),
+                  ),
                 ),
-              ),
             ],
           ],
         ),
@@ -1550,7 +1665,7 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
         children: [
           IconButton(
             tooltip: 'Back',
-            onPressed: opening ? null : leaveSearch,
+            onPressed: opening || invitationBusy ? null : leaveSearch,
             icon: const Icon(Icons.arrow_back, color: ink),
           ),
 
@@ -1587,27 +1702,30 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: page,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            buildHeader(),
+    return PopScope(
+      canPop: !invitationBusy,
+      child: Scaffold(
+        backgroundColor: page,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              buildHeader(),
 
-            SizedBox(
-              height: 3,
-              child: !checked && checking && error == null
-                  ? const LinearProgressIndicator(color: accent)
-                  : null,
-            ),
+              SizedBox(
+                height: 3,
+                child: !checked && checking && error == null
+                    ? const LinearProgressIndicator(color: accent)
+                    : null,
+              ),
 
-            Expanded(child: buildContent()),
-          ],
+              Expanded(child: buildContent()),
+            ],
+          ),
         ),
-      ),
 
-      bottomNavigationBar: buildFooter(),
+        bottomNavigationBar: buildFooter(),
+      ),
     );
   }
 }

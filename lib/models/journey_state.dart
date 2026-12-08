@@ -31,6 +31,50 @@ class JourneyState {
     );
   }
 
+  // Sirf display ke liye local date aur complete AM/PM format karo.
+  static String displayLocalDateTime(
+    DateTime? value, {
+    String fallback = 'Unavailable',
+  }) {
+    if (value == null) return fallback;
+    return displayDateTimeFields(value.toLocal());
+  }
+
+  static String displayPakistanDateTime(dynamic value) {
+    final utc = utcDate(value);
+    return utc == null
+        ? 'Unavailable'
+        : '${displayDateTimeFields(utc.add(const Duration(hours: 5)))} PKT';
+  }
+
+  // PKT clock ko dobara device timezone mein convert na karein.
+  static String displayDateTimeFields(DateTime local) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    final minute = local.minute.toString().padLeft(2, '0');
+    final period = local.hour < 12 ? 'AM' : 'PM';
+    return '${local.day} ${months[local.month - 1]} ${local.year}, '
+        '$hour:$minute $period';
+  }
+
+  // Backend ki timezone-less date ko existing UTC rule se parse karo.
+  static String displayBackendDateTime(dynamic value) {
+    return displayLocalDateTime(utcDate(value));
+  }
+
   static DateTime? searchEnd(Map<String, dynamic>? plan) {
     final expiry = utcDate(plan?['expiresAt']);
     final departure = utcDate(plan?['departureWindowEnd']);

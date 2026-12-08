@@ -433,7 +433,9 @@ class _DriverActivityRatingsScreenState
 
               onMenuTap: () => Navigator.pop(context),
 
-              onSafetyTap: () {},
+              onSafetyTap: () {
+                HumRahTopBar.openSafetyCentre(context);
+              },
             ),
 
             Expanded(

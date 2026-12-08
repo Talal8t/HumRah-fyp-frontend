@@ -1,0 +1,3130 @@
+{
+  "counting": "One owner bullet per module, excluding five file-inspection references; add two matching directions, five journey actions, two no-edit enforcement rules and one safety-navigation separation rule. Compound owner bullets remain one feature. Thirteen excluded scope decisions are outside denominator.",
+  "counts": {
+    "total": 311,
+    "complete": 176,
+    "partial": 0,
+    "missing": 0,
+    "defective": 2,
+    "unverified": 133,
+    "excluded": 13,
+    "livePending": 133,
+    "physicalPending": 18,
+    "p0": 0,
+    "p1": 2,
+    "p2": 4,
+    "percentage": 56.59
+  },
+  "features": [
+    {
+      "id": "M01-01",
+      "module": 1,
+      "feature": "User registration",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "106-test suite signup validation/auth primitives + live signup/JWT rejection/mode operations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M01-02",
+      "module": 1,
+      "feature": "Login through supported credentials",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M01-03",
+      "module": 1,
+      "feature": "Password validation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "106-test suite signup validation/auth primitives + live signup/JWT rejection/mode operations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M01-04",
+      "module": 1,
+      "feature": "JWT token generation and validation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "106-test suite signup validation/auth primitives + live signup/JWT rejection/mode operations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M01-05",
+      "module": 1,
+      "feature": "Secure token storage",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M01-06",
+      "module": 1,
+      "feature": "Session restoration",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M01-07",
+      "module": 1,
+      "feature": "Token refresh",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M01-08",
+      "module": 1,
+      "feature": "Logout",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M01-09",
+      "module": 1,
+      "feature": "Password recovery",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M01-10",
+      "module": 1,
+      "feature": "Recovery code generation and reset",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M01-11",
+      "module": 1,
+      "feature": "Unauthorized access handling",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "106-test suite signup validation/auth primitives + live signup/JWT rejection/mode operations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M01-12",
+      "module": 1,
+      "feature": "User mode selection",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "106-test suite signup validation/auth primitives + live signup/JWT rejection/mode operations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M01-13",
+      "module": 1,
+      "feature": "Driver/rider mode switching",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "106-test suite signup validation/auth primitives + live signup/JWT rejection/mode operations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M02-01",
+      "module": 2,
+      "feature": "View profile",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M02-02",
+      "module": 2,
+      "feature": "Edit personal information",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M02-03",
+      "module": 2,
+      "feature": "Profile picture",
+      "status": "NOT VERIFIED",
+      "physical": true,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M02-04",
+      "module": 2,
+      "feature": "Contact information",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M02-05",
+      "module": 2,
+      "feature": "Phone and email management",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M02-06",
+      "module": 2,
+      "feature": "Password change",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M02-07",
+      "module": 2,
+      "feature": "Emergency contacts",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M02-08",
+      "module": 2,
+      "feature": "Rider preferences",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M02-09",
+      "module": 2,
+      "feature": "Driver preferences",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M02-10",
+      "module": 2,
+      "feature": "Account verification information",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M02-11",
+      "module": 2,
+      "feature": "Correct account ownership",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M02-12",
+      "module": 2,
+      "feature": "Separate account security and journey Safety Centre navigation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "SOURCE navigation: ProfileScreen → SafetySecurityScreen; home → SafetyCentreScreen; not device-clicked",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-01",
+      "module": 3,
+      "feature": "Driver verification submission",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh HTTP multipart demo approval + publication + capacity policy unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-02",
+      "module": 3,
+      "feature": "Required identity and licence documents",
+      "status": "COMPLETE",
+      "physical": true,
+      "livePending": false,
+      "proof": "Fresh HTTP multipart demo approval + publication + capacity policy unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-03",
+      "module": 3,
+      "feature": "Vehicle registration",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh HTTP multipart demo approval + publication + capacity policy unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-04",
+      "module": 3,
+      "feature": "Vehicle documents and photographs",
+      "status": "NOT VERIFIED",
+      "physical": true,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-05",
+      "module": 3,
+      "feature": "Verification status",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-06",
+      "module": 3,
+      "feature": "Demo verification approval workflow",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh HTTP multipart demo approval + publication + capacity policy unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-07",
+      "module": 3,
+      "feature": "Additional vehicle registration",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-08",
+      "module": 3,
+      "feature": "View registered vehicles",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-09",
+      "module": 3,
+      "feature": "Edit supported vehicle information",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-10",
+      "module": 3,
+      "feature": "Vehicle deactivation/reactivation",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-11",
+      "module": 3,
+      "feature": "Vehicle removal",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-12",
+      "module": 3,
+      "feature": "Vehicle reverification",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-13",
+      "module": 3,
+      "feature": "Vehicle eligibility during ride publication",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh HTTP multipart demo approval + publication + capacity policy unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-14",
+      "module": 3,
+      "feature": "Passenger capacity",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh HTTP multipart demo approval + publication + capacity policy unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-15",
+      "module": 3,
+      "feature": "Licence validity",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh HTTP multipart demo approval + publication + capacity policy unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M03-16",
+      "module": 3,
+      "feature": "Document access authorization",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-01",
+      "module": 4,
+      "feature": "Local MapLibre map rendering",
+      "status": "NOT VERIFIED",
+      "physical": true,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-02",
+      "module": 4,
+      "feature": "MBTiles serving",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE tiles/style/fonts/sprites/search/routing; route/coordinate unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-03",
+      "module": 4,
+      "feature": "Map styles",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE tiles/style/fonts/sprites/search/routing; route/coordinate unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-04",
+      "module": 4,
+      "feature": "Local glyphs and sprites",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE tiles/style/fonts/sprites/search/routing; route/coordinate unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-05",
+      "module": 4,
+      "feature": "SQLite location search",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE tiles/style/fonts/sprites/search/routing; route/coordinate unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-06",
+      "module": 4,
+      "feature": "Reverse geocoding",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-07",
+      "module": 4,
+      "feature": "Local OSRM routing",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE tiles/style/fonts/sprites/search/routing; route/coordinate unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-08",
+      "module": 4,
+      "feature": "Route alternatives",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-09",
+      "module": 4,
+      "feature": "Route geometry",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE tiles/style/fonts/sprites/search/routing; route/coordinate unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-10",
+      "module": 4,
+      "feature": "GPS location retrieval",
+      "status": "NOT VERIFIED",
+      "physical": true,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-11",
+      "module": 4,
+      "feature": "Correct longitude/latitude conversion",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE tiles/style/fonts/sprites/search/routing; route/coordinate unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-12",
+      "module": 4,
+      "feature": "Pickup and destination selection",
+      "status": "NOT VERIFIED",
+      "physical": true,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-13",
+      "module": 4,
+      "feature": "Stopover selection",
+      "status": "NOT VERIFIED",
+      "physical": true,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-14",
+      "module": 4,
+      "feature": "Route distance and duration",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE tiles/style/fonts/sprites/search/routing; route/coordinate unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M04-15",
+      "module": 4,
+      "feature": "Offline map loading on Android",
+      "status": "NOT VERIFIED",
+      "physical": true,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-01",
+      "module": 5,
+      "feature": "Pickup selection",
+      "status": "COMPLETE",
+      "physical": true,
+      "livePending": false,
+      "proof": "Fresh ordinary publication/matching API, group publication and vehicle/cost validations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-02",
+      "module": 5,
+      "feature": "Destination selection",
+      "status": "COMPLETE",
+      "physical": true,
+      "livePending": false,
+      "proof": "Fresh ordinary publication/matching API, group publication and vehicle/cost validations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-03",
+      "module": 5,
+      "feature": "Route calculation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh ordinary publication/matching API, group publication and vehicle/cost validations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-04",
+      "module": 5,
+      "feature": "Alternative route selection",
+      "status": "NOT VERIFIED",
+      "physical": true,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-05",
+      "module": 5,
+      "feature": "Driver stopovers",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-06",
+      "module": 5,
+      "feature": "Vehicle selection",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh ordinary publication/matching API, group publication and vehicle/cost validations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-07",
+      "module": 5,
+      "feature": "Passenger seat selection",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh ordinary publication/matching API, group publication and vehicle/cost validations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-08",
+      "module": 5,
+      "feature": "Luggage capacity",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh ordinary publication/matching API, group publication and vehicle/cost validations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-09",
+      "module": 5,
+      "feature": "Detour tolerance",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh ordinary publication/matching API, group publication and vehicle/cost validations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-10",
+      "module": 5,
+      "feature": "Departure date and time",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh ordinary publication/matching API, group publication and vehicle/cost validations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-11",
+      "module": 5,
+      "feature": "Instant rides",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-12",
+      "module": 5,
+      "feature": "Scheduled rides",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh ordinary publication/matching API, group publication and vehicle/cost validations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-13",
+      "module": 5,
+      "feature": "Journey preferences",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh ordinary publication/matching API, group publication and vehicle/cost validations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-14",
+      "module": 5,
+      "feature": "Group visibility",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-15",
+      "module": 5,
+      "feature": "Ride review",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-16",
+      "module": 5,
+      "feature": "Journey cost estimation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh ordinary publication/matching API, group publication and vehicle/cost validations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-17",
+      "module": 5,
+      "feature": "Ride publication",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh ordinary publication/matching API, group publication and vehicle/cost validations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-18",
+      "module": 5,
+      "feature": "Duplicate publication prevention where applicable",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-19",
+      "module": 5,
+      "feature": "Published ride management",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-20",
+      "module": 5,
+      "feature": "Ride cancellation",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-21",
+      "module": 5,
+      "feature": "Preservation of ride history",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh ordinary publication/matching API, group publication and vehicle/cost validations",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M05-22",
+      "module": 5,
+      "feature": "Server prevents editing a published driver ride",
+      "status": "IMPLEMENTED BUT DEFECTIVE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE owner PUT returned200; forbidden edit persisted. See report11.",
+      "missing": "Disable remaining full update operation after audit approval."
+    },
+    {
+      "id": "M06-01",
+      "module": 6,
+      "feature": "Pickup and destination",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh scheduled plan and rider-flexibility request fixture; SQL read-back",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M06-02",
+      "module": 6,
+      "feature": "Instant and scheduled trip modes",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M06-03",
+      "module": 6,
+      "feature": "Departure windows",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh scheduled plan and rider-flexibility request fixture; SQL read-back",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M06-04",
+      "module": 6,
+      "feature": "Required seats",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh scheduled plan and rider-flexibility request fixture; SQL read-back",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M06-05",
+      "module": 6,
+      "feature": "Luggage requirements",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh scheduled plan and rider-flexibility request fixture; SQL read-back",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M06-06",
+      "module": 6,
+      "feature": "Rider location flexibility",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh scheduled plan and rider-flexibility request fixture; SQL read-back",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M06-07",
+      "module": 6,
+      "feature": "Journey preferences",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh scheduled plan and rider-flexibility request fixture; SQL read-back",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M06-08",
+      "module": 6,
+      "feature": "Trip-plan creation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh scheduled plan and rider-flexibility request fixture; SQL read-back",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M06-09",
+      "module": 6,
+      "feature": "Trip-plan expiry",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M06-10",
+      "module": 6,
+      "feature": "Saved route reuse",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M06-11",
+      "module": 6,
+      "feature": "Trip cancellation",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M06-12",
+      "module": 6,
+      "feature": "New trip-plan creation after cancellation",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M06-13",
+      "module": 6,
+      "feature": "Server prevents editing a persisted rider trip plan",
+      "status": "IMPLEMENTED BUT DEFECTIVE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE owner PUT returned200; forbidden edit persisted. See report11.",
+      "missing": "Disable remaining full update operation after audit approval."
+    },
+    {
+      "id": "M07-01",
+      "module": 7,
+      "feature": "Rider finds matching driver rides",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Both real OSRM matching directions + ordered projection/preference/corridor unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-02",
+      "module": 7,
+      "feature": "Driver finds matching rider trip plans",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Both real OSRM matching directions + ordered projection/preference/corridor unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-03",
+      "module": 7,
+      "feature": "Geographic matching",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Both real OSRM matching directions + ordered projection/preference/corridor unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-04",
+      "module": 7,
+      "feature": "Route overlap",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Both real OSRM matching directions + ordered projection/preference/corridor unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-05",
+      "module": 7,
+      "feature": "Pickup and drop-off ordering",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Both real OSRM matching directions + ordered projection/preference/corridor unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-06",
+      "module": 7,
+      "feature": "Departure time compatibility",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Both real OSRM matching directions + ordered projection/preference/corridor unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-07",
+      "module": 7,
+      "feature": "Rider flexibility",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Both real OSRM matching directions + ordered projection/preference/corridor unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-08",
+      "module": 7,
+      "feature": "Driver detour tolerance",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Both real OSRM matching directions + ordered projection/preference/corridor unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-09",
+      "module": 7,
+      "feature": "Seat availability",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-10",
+      "module": 7,
+      "feature": "Luggage compatibility",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-11",
+      "module": 7,
+      "feature": "Preference compatibility",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Both real OSRM matching directions + ordered projection/preference/corridor unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-12",
+      "module": 7,
+      "feature": "Group visibility",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-13",
+      "module": 7,
+      "feature": "Expired and cancelled ride exclusion",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-14",
+      "module": 7,
+      "feature": "Self-matching prevention",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-15",
+      "module": 7,
+      "feature": "Matching score and ordering",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-16",
+      "module": 7,
+      "feature": "Fare estimation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Both real OSRM matching directions + ordered projection/preference/corridor unit tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M07-17",
+      "module": 7,
+      "feature": "Fresh validation before creating requests and accepting bookings",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-01",
+      "module": 8,
+      "feature": "Rider sends ride request",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE rider request + driver invitation + accepted consent/ceiling persistence",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-02",
+      "module": 8,
+      "feature": "Driver receives request",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE rider request + driver invitation + accepted consent/ceiling persistence",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-03",
+      "module": 8,
+      "feature": "Driver accepts or rejects request",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-04",
+      "module": 8,
+      "feature": "Rider cancels pending request",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-05",
+      "module": 8,
+      "feature": "Driver sends invitation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE rider request + driver invitation + accepted consent/ceiling persistence",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-06",
+      "module": 8,
+      "feature": "Rider receives invitation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE rider request + driver invitation + accepted consent/ceiling persistence",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-07",
+      "module": 8,
+      "feature": "Rider accepts or rejects invitation",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-08",
+      "module": 8,
+      "feature": "Driver cancels eligible invitation",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-09",
+      "module": 8,
+      "feature": "Request history",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-10",
+      "module": 8,
+      "feature": "Request expiry",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-11",
+      "module": 8,
+      "feature": "Duplicate request prevention",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-12",
+      "module": 8,
+      "feature": "Agreement and preference consent",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE rider request + driver invitation + accepted consent/ceiling persistence",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-13",
+      "module": 8,
+      "feature": "Maximum accepted contribution",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE rider request + driver invitation + accepted consent/ceiling persistence",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-14",
+      "module": 8,
+      "feature": "Stale matching and RowVersion checks",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-15",
+      "module": 8,
+      "feature": "Correct notification generation",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M08-16",
+      "module": 8,
+      "feature": "Slow routing and timeout behaviour",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-01",
+      "module": 9,
+      "feature": "Booking creation after acceptance",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE both acceptance directions and protected booking GET; SQL provider cancellation/seat protection; 11 Booking Details Flutter tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-02",
+      "module": 9,
+      "feature": "Correct booking/request relationships",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE both acceptance directions and protected booking GET; SQL provider cancellation/seat protection; 11 Booking Details Flutter tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-03",
+      "module": 9,
+      "feature": "Correct driver and rider relationships",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE both acceptance directions and protected booking GET; SQL provider cancellation/seat protection; 11 Booking Details Flutter tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-04",
+      "module": 9,
+      "feature": "Atomic seat allocation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE both acceptance directions and protected booking GET; SQL provider cancellation/seat protection; 11 Booking Details Flutter tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-05",
+      "module": 9,
+      "feature": "Multiple-seat booking",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-06",
+      "module": 9,
+      "feature": "Multiple passengers",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE both acceptance directions and protected booking GET; SQL provider cancellation/seat protection; 11 Booking Details Flutter tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-07",
+      "module": 9,
+      "feature": "Concurrent acceptance of the last available seat",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-08",
+      "module": 9,
+      "feature": "Prevention of double booking",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-09",
+      "module": 9,
+      "feature": "Booking cancellation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE both acceptance directions and protected booking GET; SQL provider cancellation/seat protection; 11 Booking Details Flutter tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-10",
+      "module": 9,
+      "feature": "Seat release on eligible cancellation or no-show",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE both acceptance directions and protected booking GET; SQL provider cancellation/seat protection; 11 Booking Details Flutter tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-11",
+      "module": 9,
+      "feature": "Existing booking history",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE both acceptance directions and protected booking GET; SQL provider cancellation/seat protection; 11 Booking Details Flutter tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-12",
+      "module": 9,
+      "feature": "Driver booking list",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-13",
+      "module": 9,
+      "feature": "Rider booking list",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M09-14",
+      "module": 9,
+      "feature": "Individual Booking Details",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "LIVE both acceptance directions and protected booking GET; SQL provider cancellation/seat protection; 11 Booking Details Flutter tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-01",
+      "module": 10,
+      "feature": "Start journey",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-02",
+      "module": 10,
+      "feature": "Arrive at pickup",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-03",
+      "module": 10,
+      "feature": "Passenger pickup",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-04",
+      "module": 10,
+      "feature": "Passenger drop-off",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-05",
+      "module": 10,
+      "feature": "Complete journey",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-06",
+      "module": 10,
+      "feature": "Driver permissions",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-07",
+      "module": 10,
+      "feature": "Rider permissions",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-08",
+      "module": 10,
+      "feature": "Early and late actions",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-09",
+      "module": 10,
+      "feature": "Passenger no-show",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-10",
+      "module": 10,
+      "feature": "Multiple passenger pickups",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-11",
+      "module": 10,
+      "feature": "Multiple passenger drop-offs",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-12",
+      "module": 10,
+      "feature": "Correct geographic event ordering",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-13",
+      "module": 10,
+      "feature": "Interleaved passenger pickup/drop-off sequence",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-14",
+      "module": 10,
+      "feature": "Optional driver waypoints",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-15",
+      "module": 10,
+      "feature": "Zero-passenger ride completion",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-16",
+      "module": 10,
+      "feature": "Ride cancellation restrictions",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-17",
+      "module": 10,
+      "feature": "Prevention of duplicate lifecycle actions",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M10-18",
+      "module": 10,
+      "feature": "Completed journey history",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "24 waypoint SQL scenarios plus live invitation journey and group two-passenger lifecycle",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-01",
+      "module": 11,
+      "feature": "Journey fuel cost estimation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-02",
+      "module": 11,
+      "feature": "Routed distance",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-03",
+      "module": 11,
+      "feature": "Configured fuel price",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-04",
+      "module": 11,
+      "feature": "Configured fuel efficiency",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-05",
+      "module": 11,
+      "feature": "Shared journey distance",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-06",
+      "module": 11,
+      "feature": "Per-segment occupancy",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-07",
+      "module": 11,
+      "feature": "Driver contribution",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-08",
+      "module": 11,
+      "feature": "Passenger contribution",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-09",
+      "module": 11,
+      "feature": "Multiple passenger seats",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-10",
+      "module": 11,
+      "feature": "Overlapping passenger journeys",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-11",
+      "module": 11,
+      "feature": "Eligible detour contribution",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-12",
+      "module": 11,
+      "feature": "Maximum accepted contribution",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-13",
+      "module": 11,
+      "feature": "Locked fare protection",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-14",
+      "module": 11,
+      "feature": "Current payable amount",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-15",
+      "module": 11,
+      "feature": "Final contribution",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-16",
+      "module": 11,
+      "feature": "Cancellation and no-show financial effects",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-17",
+      "module": 11,
+      "feature": "Final settlement",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M11-18",
+      "module": 11,
+      "feature": "Existing rounding and decimal precision",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Segment allocation unit tests; SQL fare preservation; LIVE group independent decimal formula and invitation final ceilings",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-01",
+      "module": 12,
+      "feature": "Driver GPS updates",
+      "status": "COMPLETE",
+      "physical": true,
+      "livePending": false,
+      "proof": "Synthetic GPS HTTP + SQL provider reliable/unreliable progress and ETA tests; Flutter queue/session/GPS tests; physical GPS NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-02",
+      "module": 12,
+      "feature": "Rider GPS updates",
+      "status": "COMPLETE",
+      "physical": true,
+      "livePending": false,
+      "proof": "Synthetic GPS HTTP + SQL provider reliable/unreliable progress and ETA tests; Flutter queue/session/GPS tests; physical GPS NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-03",
+      "module": 12,
+      "feature": "Location-sharing consent",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Synthetic GPS HTTP + SQL provider reliable/unreliable progress and ETA tests; Flutter queue/session/GPS tests; physical GPS NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-04",
+      "module": 12,
+      "feature": "GPS freshness",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Synthetic GPS HTTP + SQL provider reliable/unreliable progress and ETA tests; Flutter queue/session/GPS tests; physical GPS NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-05",
+      "module": 12,
+      "feature": "Live ride position",
+      "status": "NOT VERIFIED",
+      "physical": true,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-06",
+      "module": 12,
+      "feature": "Route progress",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Synthetic GPS HTTP + SQL provider reliable/unreliable progress and ETA tests; Flutter queue/session/GPS tests; physical GPS NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-07",
+      "module": 12,
+      "feature": "Remaining distance",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Synthetic GPS HTTP + SQL provider reliable/unreliable progress and ETA tests; Flutter queue/session/GPS tests; physical GPS NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-08",
+      "module": 12,
+      "feature": "Estimated arrival time",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-09",
+      "module": 12,
+      "feature": "Pickup ETA",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Synthetic GPS HTTP + SQL provider reliable/unreliable progress and ETA tests; Flutter queue/session/GPS tests; physical GPS NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-10",
+      "module": 12,
+      "feature": "Turn guidance where implemented",
+      "status": "COMPLETE",
+      "physical": true,
+      "livePending": false,
+      "proof": "Synthetic GPS HTTP + SQL provider reliable/unreliable progress and ETA tests; Flutter queue/session/GPS tests; physical GPS NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-11",
+      "module": 12,
+      "feature": "Rerouting",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-12",
+      "module": 12,
+      "feature": "Off-route detection",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-13",
+      "module": 12,
+      "feature": "Remaining passenger stops",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Synthetic GPS HTTP + SQL provider reliable/unreliable progress and ETA tests; Flutter queue/session/GPS tests; physical GPS NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-14",
+      "module": 12,
+      "feature": "SignalR updates",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-15",
+      "module": 12,
+      "feature": "REST refresh fallback",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Synthetic GPS HTTP + SQL provider reliable/unreliable progress and ETA tests; Flutter queue/session/GPS tests; physical GPS NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-16",
+      "module": 12,
+      "feature": "Reconnection",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-17",
+      "module": 12,
+      "feature": "Background and foreground behaviour",
+      "status": "NOT VERIFIED",
+      "physical": true,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-18",
+      "module": 12,
+      "feature": "Session isolation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Synthetic GPS HTTP + SQL provider reliable/unreliable progress and ETA tests; Flutter queue/session/GPS tests; physical GPS NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-19",
+      "module": 12,
+      "feature": "Disposal of old subscriptions",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Synthetic GPS HTTP + SQL provider reliable/unreliable progress and ETA tests; Flutter queue/session/GPS tests; physical GPS NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M12-20",
+      "module": 12,
+      "feature": "Completion and cancellation tracking cleanup",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Synthetic GPS HTTP + SQL provider reliable/unreliable progress and ETA tests; Flutter queue/session/GPS tests; physical GPS NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-01",
+      "module": 13,
+      "feature": "Create group",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-02",
+      "module": 13,
+      "feature": "View groups",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-03",
+      "module": 13,
+      "feature": "Edit group information",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-04",
+      "module": 13,
+      "feature": "Invite members using user ID",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-05",
+      "module": 13,
+      "feature": "Accept and reject invitations",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-06",
+      "module": 13,
+      "feature": "View group members",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-07",
+      "module": 13,
+      "feature": "Remove members",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-08",
+      "module": 13,
+      "feature": "Leave group",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-09",
+      "module": 13,
+      "feature": "Deactivate group",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-10",
+      "module": 13,
+      "feature": "Creator/member authorization",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-11",
+      "module": 13,
+      "feature": "Group route creation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-12",
+      "module": 13,
+      "feature": "Group route deactivation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-13",
+      "module": 13,
+      "feature": "Group schedule creation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-14",
+      "module": 13,
+      "feature": "Group schedule deactivation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-15",
+      "module": 13,
+      "feature": "Schedule occurrences",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-16",
+      "module": 13,
+      "feature": "Publish rides from schedule occurrences",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-17",
+      "module": 13,
+      "feature": "Duplicate scheduled offer prevention",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-18",
+      "module": 13,
+      "feature": "GroupOnly visibility",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-19",
+      "module": 13,
+      "feature": "GroupFirst visibility",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-20",
+      "module": 13,
+      "feature": "Public visibility",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-21",
+      "module": 13,
+      "feature": "Existing ride and booking history preservation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M13-22",
+      "module": 13,
+      "feature": "Correct membership checks during matching, requests and acceptance",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Serialized 79-assertion live group workflow and persisted template/membership/occurrence data",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M14-01",
+      "module": 14,
+      "feature": "Journey safety sheet",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M14-02",
+      "module": 14,
+      "feature": "SOS event recording",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh SOS retry/issue/outsider checks and Flutter safety session/uncertainty tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M14-03",
+      "module": 14,
+      "feature": "Emergency contact information",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M14-04",
+      "module": 14,
+      "feature": "Optional current-location inclusion",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M14-05",
+      "module": 14,
+      "feature": "Stable SOS event identifier for safe retries",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh SOS retry/issue/outsider checks and Flutter safety session/uncertainty tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M14-06",
+      "module": 14,
+      "feature": "Duplicate SOS prevention",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M14-07",
+      "module": 14,
+      "feature": "Issue reporting",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh SOS retry/issue/outsider checks and Flutter safety session/uncertainty tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M14-08",
+      "module": 14,
+      "feature": "Issue history",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh SOS retry/issue/outsider checks and Flutter safety session/uncertainty tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M14-09",
+      "module": 14,
+      "feature": "Safety Centre",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M14-10",
+      "module": 14,
+      "feature": "Participant authorization",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh SOS retry/issue/outsider checks and Flutter safety session/uncertainty tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M14-11",
+      "module": 14,
+      "feature": "Session protection",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh SOS retry/issue/outsider checks and Flutter safety session/uncertainty tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M14-12",
+      "module": 14,
+      "feature": "Correct handling of uncertain submissions",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh SOS retry/issue/outsider checks and Flutter safety session/uncertainty tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M14-13",
+      "module": 14,
+      "feature": "Accurate success messages",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh SOS retry/issue/outsider checks and Flutter safety session/uncertainty tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-01",
+      "module": 15,
+      "feature": "Create journey-sharing link",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh shared-journey anonymous read/terminal denial + 8 Flutter sharing service tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-02",
+      "module": 15,
+      "feature": "Copy sharing link",
+      "status": "NOT VERIFIED",
+      "physical": true,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-03",
+      "module": 15,
+      "feature": "Sharing duration",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh shared-journey anonymous read/terminal denial + 8 Flutter sharing service tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-04",
+      "module": 15,
+      "feature": "Optional own-location sharing",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-05",
+      "module": 15,
+      "feature": "View sharing history",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-06",
+      "module": 15,
+      "feature": "Revoke link",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-07",
+      "module": 15,
+      "feature": "Token hashing",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-08",
+      "module": 15,
+      "feature": "Expiry",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-09",
+      "module": 15,
+      "feature": "Anonymous viewer",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh shared-journey anonymous read/terminal denial + 8 Flutter sharing service tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-10",
+      "module": 15,
+      "feature": "Local network accessibility",
+      "status": "NOT VERIFIED",
+      "physical": true,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-11",
+      "module": 15,
+      "feature": "Owner-only location disclosure",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-12",
+      "module": 15,
+      "feature": "Rejection of invalid or revoked links",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-13",
+      "module": 15,
+      "feature": "Sharing termination after ineligible journey states",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh shared-journey anonymous read/terminal denial + 8 Flutter sharing service tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-14",
+      "module": 15,
+      "feature": "Browser viewer refresh",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-15",
+      "module": 15,
+      "feature": "No raw token exposure in history or logs",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M15-16",
+      "module": 15,
+      "feature": "Honest warning when the copied link is loopback-only",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-01",
+      "module": 16,
+      "feature": "Notification creation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Durable rows/read/count/204 mark-all; worker OFF and actual push delivery NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-02",
+      "module": 16,
+      "feature": "Unread notification count",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Durable rows/read/count/204 mark-all; worker OFF and actual push delivery NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-03",
+      "module": 16,
+      "feature": "Notification list",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Durable rows/read/count/204 mark-all; worker OFF and actual push delivery NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-04",
+      "module": 16,
+      "feature": "Notification details",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-05",
+      "module": 16,
+      "feature": "Mark as read",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-06",
+      "module": 16,
+      "feature": "Mark all as read",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Durable rows/read/count/204 mark-all; worker OFF and actual push delivery NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-07",
+      "module": 16,
+      "feature": "Relevant acknowledgement operations",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-08",
+      "module": 16,
+      "feature": "Ride request notifications",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-09",
+      "module": 16,
+      "feature": "Invitation notifications",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-10",
+      "module": 16,
+      "feature": "Booking notifications",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-11",
+      "module": 16,
+      "feature": "Journey notifications",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-12",
+      "module": 16,
+      "feature": "Group notifications",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Durable rows/read/count/204 mark-all; worker OFF and actual push delivery NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-13",
+      "module": 16,
+      "feature": "Message notifications",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Durable rows/read/count/204 mark-all; worker OFF and actual push delivery NOT TESTED",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-14",
+      "module": 16,
+      "feature": "Safety-related in-app notifications",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-15",
+      "module": 16,
+      "feature": "SignalR-based refresh",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-16",
+      "module": 16,
+      "feature": "Existing notification worker",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M16-17",
+      "module": 16,
+      "feature": "Expiry and retry rules where applicable",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M17-01",
+      "module": 17,
+      "feature": "Driver/rider conversation access",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh identical UUID retry persisted one message; outsider404; exact throughMessageId receipt204; unit validation tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M17-02",
+      "module": 17,
+      "feature": "Chat message sending",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh identical UUID retry persisted one message; outsider404; exact throughMessageId receipt204; unit validation tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M17-03",
+      "module": 17,
+      "feature": "Message retrieval",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh identical UUID retry persisted one message; outsider404; exact throughMessageId receipt204; unit validation tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M17-04",
+      "module": 17,
+      "feature": "Conversation list",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M17-05",
+      "module": 17,
+      "feature": "Unread messages",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M17-06",
+      "module": 17,
+      "feature": "Read receipts",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh identical UUID retry persisted one message; outsider404; exact throughMessageId receipt204; unit validation tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M17-07",
+      "module": 17,
+      "feature": "SignalR updates",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M17-08",
+      "module": 17,
+      "feature": "Message deduplication",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh identical UUID retry persisted one message; outsider404; exact throughMessageId receipt204; unit validation tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M17-09",
+      "module": 17,
+      "feature": "Message ordering",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M17-10",
+      "module": 17,
+      "feature": "Client message identifier",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh identical UUID retry persisted one message; outsider404; exact throughMessageId receipt204; unit validation tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M17-11",
+      "module": 17,
+      "feature": "Failed send handling",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M17-12",
+      "module": 17,
+      "feature": "Session isolation",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M17-13",
+      "module": 17,
+      "feature": "Prevention of access by unrelated users",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh identical UUID retry persisted one message; outsider404; exact throughMessageId receipt204; unit validation tests",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M18-01",
+      "module": 18,
+      "feature": "Driver rating of rider",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh completed booking both directions201, duplicate409, status200",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M18-02",
+      "module": 18,
+      "feature": "Rider rating of driver",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh completed booking both directions201, duplicate409, status200",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M18-03",
+      "module": 18,
+      "feature": "Booking-based rating eligibility",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh completed booking both directions201, duplicate409, status200",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M18-04",
+      "module": 18,
+      "feature": "Completed journey requirement",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh completed booking both directions201, duplicate409, status200",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M18-05",
+      "module": 18,
+      "feature": "Prevention of duplicate ratings",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh completed booking both directions201, duplicate409, status200",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M18-06",
+      "module": 18,
+      "feature": "Display of submitted ratings",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh completed booking both directions201, duplicate409, status200",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M18-07",
+      "module": 18,
+      "feature": "Accurate rating history",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M18-08",
+      "module": 18,
+      "feature": "Correct user association",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Fresh completed booking both directions201, duplicate409, status200",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M18-09",
+      "module": 18,
+      "feature": "Rating authorization",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-01",
+      "module": 19,
+      "feature": "Create saved location",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-02",
+      "module": 19,
+      "feature": "View saved locations",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-03",
+      "module": 19,
+      "feature": "Edit saved location",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-04",
+      "module": 19,
+      "feature": "Delete saved location",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-05",
+      "module": 19,
+      "feature": "Create saved route",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-06",
+      "module": 19,
+      "feature": "View saved routes",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-07",
+      "module": 19,
+      "feature": "Edit saved route",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-08",
+      "module": 19,
+      "feature": "Delete saved route",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-09",
+      "module": 19,
+      "feature": "Ordered saved stopovers",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-10",
+      "module": 19,
+      "feature": "Saved-route reuse by driver",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-11",
+      "module": 19,
+      "feature": "Saved-route reuse by rider",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-12",
+      "module": 19,
+      "feature": "Ownership protection",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-13",
+      "module": 19,
+      "feature": "Coordinate validation",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "SavedPlace DTO coordinate/stop-count tests; no fresh saved-place CRUD workflow",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M19-14",
+      "module": 19,
+      "feature": "Correct navigation and return values",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M20-01",
+      "module": 20,
+      "feature": "Driver ride history",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Live activity/booking reads and completed contribution persistence; current seat labels source-reviewed",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M20-02",
+      "module": 20,
+      "feature": "Rider trip history",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M20-03",
+      "module": 20,
+      "feature": "Completed rides",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Live activity/booking reads and completed contribution persistence; current seat labels source-reviewed",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M20-04",
+      "module": 20,
+      "feature": "Cancelled rides",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M20-05",
+      "module": 20,
+      "feature": "Cancelled bookings",
+      "status": "NOT VERIFIED",
+      "physical": false,
+      "livePending": true,
+      "proof": "SOURCE chain identified below; this full subfeature was not independently accepted in fresh live/device testing.",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M20-06",
+      "module": 20,
+      "feature": "Booking details",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Live activity/booking reads and completed contribution persistence; current seat labels source-reviewed",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M20-07",
+      "module": 20,
+      "feature": "Journey summaries",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Live activity/booking reads and completed contribution persistence; current seat labels source-reviewed",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M20-08",
+      "module": 20,
+      "feature": "Financial summaries",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Live activity/booking reads and completed contribution persistence; current seat labels source-reviewed",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M20-09",
+      "module": 20,
+      "feature": "Submitted ratings",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Live activity/booking reads and completed contribution persistence; current seat labels source-reviewed",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M20-10",
+      "module": 20,
+      "feature": "Correct historical status",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Live activity/booking reads and completed contribution persistence; current seat labels source-reviewed",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M20-11",
+      "module": 20,
+      "feature": "Correct contribution amounts",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Live activity/booking reads and completed contribution persistence; current seat labels source-reviewed",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M20-12",
+      "module": 20,
+      "feature": "Current versus historical seat information",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Live activity/booking reads and completed contribution persistence; current seat labels source-reviewed",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    },
+    {
+      "id": "M20-13",
+      "module": 20,
+      "feature": "Preservation of previous accepted records",
+      "status": "COMPLETE",
+      "physical": false,
+      "livePending": false,
+      "proof": "Live activity/booking reads and completed contribution persistence; current seat labels source-reviewed",
+      "missing": "No missing application implementation established; finish indicated acceptance verification."
+    }
+  ]
+}

@@ -306,7 +306,12 @@ class _EditDrivingPreferencesScreenState
                   }
                 },
 
-                onSafetyTap: () {},
+                onSafetyTap: () {
+                  if (_isSaving) {
+                    return;
+                  }
+                  HumRahTopBar.openSafetyCentre(context);
+                },
               ),
 
               Expanded(

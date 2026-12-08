@@ -51,7 +51,7 @@ class RideMessageService {
 
     // Successful response
     if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
 
       // Response structure verify karo
       if (data is Map<String, dynamic> && data['items'] is List) {
@@ -91,7 +91,7 @@ class RideMessageService {
 
     final data = readResponse(
       response.statusCode,
-      response.body,
+      utf8.decode(response.bodyBytes),
       rideId,
       bookingId,
     );
@@ -120,7 +120,7 @@ class RideMessageService {
 
     final data = readResponse(
       response.statusCode,
-      response.body,
+      utf8.decode(response.bodyBytes),
       rideId,
       bookingId,
     );

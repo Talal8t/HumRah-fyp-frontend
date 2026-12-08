@@ -368,7 +368,9 @@ class _DrivingPreferencesScreenState extends State<DrivingPreferencesScreen> {
 
               onMenuTap: () => Navigator.pop(context),
 
-              onSafetyTap: () {},
+              onSafetyTap: () {
+                HumRahTopBar.openSafetyCentre(context);
+              },
             ),
 
             Expanded(

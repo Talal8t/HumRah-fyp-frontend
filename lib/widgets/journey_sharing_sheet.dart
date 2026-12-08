@@ -64,13 +64,14 @@ class _JourneySharingSheetState extends State<JourneySharingSheet>
     if (state != AppLifecycleState.resumed) {
       // Secret link aur purana account data background mein clear karna hai.
       version++;
-      if (mounted)
+      if (mounted) {
         setState(() {
           createdShare = null;
           shares = [];
           historyLoaded = false;
           message = null;
         });
+      }
     } else if (!busy && !invalidSession) {
       loadShares();
     }
@@ -194,13 +195,15 @@ class _JourneySharingSheetState extends State<JourneySharingSheet>
         creationUnconfirmed ||
         reviewRequired ||
         createdShare != null ||
-        !startOperation())
+        !startOperation()) {
       return;
+    }
     final requestVersion = version;
     try {
       await widget.service.verifySession();
-      if (!mounted || !foreground || requestVersion != version || !canCreate)
+      if (!mounted || !foreground || requestVersion != version || !canCreate) {
         return;
+      }
       setState(() {
         creationUnconfirmed = true;
         historyLoaded = false;
@@ -246,8 +249,9 @@ class _JourneySharingSheetState extends State<JourneySharingSheet>
   // Secret token ko sirf user ke explicit Copy button par clipboard mein bhejo.
   Future<void> copyLink() async {
     final share = createdShare;
-    if (share == null || !unexpired(share) || !canCreate || !startOperation())
+    if (share == null || !unexpired(share) || !canCreate || !startOperation()) {
       return;
+    }
     final requestVersion = version;
     try {
       await widget.service.verifySession();
@@ -256,8 +260,9 @@ class _JourneySharingSheetState extends State<JourneySharingSheet>
           requestVersion != version ||
           !canCreate ||
           createdShare != share ||
-          !unexpired(share))
+          !unexpired(share)) {
         return;
+      }
       await Clipboard.setData(ClipboardData(text: share['shareUrl'] as String));
       if (mounted && foreground && requestVersion == version) {
         setState(
@@ -297,8 +302,9 @@ class _JourneySharingSheetState extends State<JourneySharingSheet>
       if (confirmed != true ||
           !mounted ||
           !foreground ||
-          requestVersion != version)
+          requestVersion != version) {
         return;
+      }
       await widget.service.verifySession();
       if (!mounted || !foreground || requestVersion != version) return;
       setState(() {

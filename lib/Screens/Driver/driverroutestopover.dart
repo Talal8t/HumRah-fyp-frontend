@@ -503,6 +503,63 @@ class _DriverRouteStopoversScreenState
       if (!await verifyRouteSession()) return;
       if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
 
+      // Current selected road route hasil karo.
+      final route = selectedRoute;
+      final pickup = pickupPoint;
+      final destination = destinationPoint;
+
+      if (route == null || pickup == null || destination == null) return;
+
+      // Sheet ki calculation confirmed stops ko change nahi karegi.
+      final originalStops = List<Stopover>.of(stopovers);
+      final baseline = baselineRouteIndex;
+      final version = _routeRequestVersion;
+      RouteResult? confirmedPreview;
+
+      List<Stopover> candidateStops(Stopover stop) {
+        final candidates = List<Stopover>.of(originalStops);
+        if (editIndex == null) {
+          candidates.add(stop);
+        } else {
+          candidates[editIndex] = stop;
+        }
+        return candidates;
+      }
+
+      // Existing protected routing service se temporary preview lo.
+      Future<RouteResult> previewRoute(LatLng point) async {
+        if (!await verifyRouteSession() ||
+            !mounted ||
+            !_isStopoverDialogOpen ||
+            version != _routeRequestVersion) {
+          throw SessionChangedException();
+        }
+
+        final candidates = candidateStops(Stopover(name: '', point: point));
+        try {
+          final result = await routingService.getRoutes(
+            pickup: pickup,
+            destination: destination,
+            stopovers: candidates.map((stop) => stop.point).toList(),
+            includeAlternatives: false,
+            baselineRouteIndex: baseline,
+          );
+
+          if (!await verifyRouteSession() ||
+              !mounted ||
+              !_isStopoverDialogOpen ||
+              version != _routeRequestVersion) {
+            throw SessionChangedException();
+          }
+          return result;
+        } catch (_) {
+          if (!await verifyRouteSession()) {
+            throw SessionChangedException();
+          }
+          rethrow;
+        }
+      }
+
       final Stopover? result = await showModalBottomSheet<Stopover>(
         context: context,
 
@@ -525,43 +582,55 @@ class _DriverRouteStopoversScreenState
                 // Existing location service reuse karo
                 locationService: locationService,
 
-                pickupPoint: pickupPoint,
+                pickupPoint: pickup,
 
-                destinationPoint: destinationPoint,
-
+                destinationPoint: destination,
+                // Selected route stopover map par bhi dikhao.
+                routes: [route],
+                previewRoute: previewRoute,
+                onPreviewConfirmed: (result) {
+                  confirmedPreview = result;
+                },
                 // Edit hone wali stop duplicate na dikhao
                 otherStops: [
-                  for (int i = 0; i < stopovers.length; i++)
-                    if (i != editIndex) stopovers[i],
+                  for (int i = 0; i < originalStops.length; i++)
+                    if (i != editIndex) originalStops[i],
                 ],
 
                 initialStopover: editIndex == null
                     ? null
-                    : stopovers[editIndex],
+                    : originalStops[editIndex],
               ),
             ),
           );
         },
       );
 
-      // User ne cancel kiya ho to kuch change nahi hoga
+      // Cancel par confirmed journey unchanged rahegi.
       if (!mounted || result == null) return;
       if (!await verifyRouteSession()) return;
-      if (!mounted) return;
+      if (!mounted ||
+          version != _routeRequestVersion ||
+          ModalRoute.of(context)?.isCurrent != true)
+        return;
 
-      // Original confirmed list ki temporary copy banao
-      final candidateStops = List<Stopover>.of(stopovers);
-
-      if (editIndex == null) {
-        candidateStops.add(result);
-      } else {
-        candidateStops[editIndex] = result;
+      final preview = confirmedPreview;
+      if (preview == null || preview.routes.isEmpty) {
+        showMessage('Please preview your stopover again.');
+        return;
       }
 
-      // Backend accept kare tabhi confirmed list update hogi
-      await applyStopovers(candidateStops);
-
-      // Stopover change hua hai, fresh route calculate karo
+      // Wohi backend-validated route commit karo jo sheet mein dikhayi thi.
+      // Doosri routing request ki zaroorat nahi.
+      final candidates = candidateStops(result);
+      setState(() {
+        stopovers.clear();
+        stopovers.addAll(candidates);
+        _routeResult = preview;
+        _selectedRouteIndex = 0;
+        _routeError = null;
+        _routeRequestVersion++;
+      });
     } finally {
       if (mounted) {
         setState(() {
@@ -1626,7 +1695,7 @@ class _DriverRouteStopoversScreenState
                 },
 
                 onSafetyTap: () {
-                  showMessage('Safety features coming later');
+                  HumRahTopBar.openSafetyCentre(context);
                 },
               ),
             ),

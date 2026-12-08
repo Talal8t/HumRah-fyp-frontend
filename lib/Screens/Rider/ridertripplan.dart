@@ -1,5 +1,6 @@
 import 'package:fyp/widgets/journey_preference_options.dart';
 import 'package:fyp/models/route_result.dart';
+import 'package:fyp/models/journey_state.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -577,19 +578,10 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
   // ==========================================
 
   String formatDateTime(DateTime? value) {
-    if (value == null) {
-      return 'Select date and time';
-    }
-
-    final local = value.toLocal();
-
-    final day = local.day.toString().padLeft(2, '0');
-
-    final month = local.month.toString().padLeft(2, '0');
-
-    final time = TimeOfDay.fromDateTime(local).format(context);
-
-    return '$day/$month/${local.year} $time';
+    return JourneyState.displayLocalDateTime(
+      value,
+      fallback: 'Select date and time',
+    );
   }
 
   String formatFlexibility(double meters) {
@@ -863,7 +855,7 @@ class _RiderTripPlanScreenState extends State<RiderTripPlanScreen> {
                         '${plan['origin']} → '
                         '${plan['destination']}\n'
                         '${plan['planStatus']}\n'
-                        '${formatDateTime(DateTime.tryParse(plan['createdAt']?.toString() ?? ''))}',
+                        '${JourneyState.displayBackendDateTime(plan['createdAt'])}',
                       ),
                     ),
                 ],

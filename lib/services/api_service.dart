@@ -13,8 +13,8 @@ class ApiService {
   // HTTP package ka reusable client
   final http.Client _client;
 
-  // Request timeout
-  final Duration _timeout = const Duration(seconds: 10);
+  // Backend ke 60-second SQL timeout ke baad response ke liye extra waqt do.
+  final Duration _timeout = const Duration(seconds: 70);
 
   // Constructor
   ApiService({this.baseUrl = ApiConfig.baseUrl, http.Client? client})
@@ -41,7 +41,7 @@ class ApiService {
       if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
 
-    // Request ko maximum 10 seconds tak wait karna hai
+    // Request ko configured timeout tak wait karna hai
     final response = await _client
         .get(url, headers: headers)
         .timeout(timeout ?? _timeout);

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/services/session_service.dart';
+import 'package:fyp/Screens/Common/safety_centre_screen.dart';
 import 'package:fyp/theme/app_colors.dart';
 
 class HumRahTopBar extends StatelessWidget {
@@ -7,6 +9,7 @@ class HumRahTopBar extends StatelessWidget {
 
   final bool showBackButton;
   final bool safetyIconOnly;
+  final Widget? trailingAction;
 
   const HumRahTopBar({
     super.key,
@@ -14,11 +17,48 @@ class HumRahTopBar extends StatelessWidget {
     required this.onSafetyTap,
     this.showBackButton = false,
     this.safetyIconOnly = false,
+    this.trailingAction,
   });
+
+  static bool _openingSafety = false;
+
+  static Future<void> openSafetyCentre(BuildContext context) async {
+    if (_openingSafety) {
+      return;
+    }
+    _openingSafety = true;
+    try {
+      final id = await SessionService().getSessionId();
+      if (!context.mounted) return;
+      if (id == null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Please log in again.')));
+        return;
+      }
+      // Naya page push karein; pichle form ka data aur back guards barqarar rehte hain.
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SafetyCentreScreen(expectedSessionId: id),
+        ),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to open Safety Centre.')),
+        );
+      }
+    } finally {
+      _openingSafety = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final double sideWidth = safetyIconOnly ? 48 : 76;
+    final double sideWidth = (safetyIconOnly || trailingAction != null)
+        ? 48
+        : 76;
 
     return Container(
       height: 56,
@@ -86,22 +126,27 @@ class HumRahTopBar extends StatelessWidget {
           // RIGHT: SAFETY BUTTON
           SizedBox(
             width: sideWidth,
-            child: safetyIconOnly
-                ? IconButton(
-                    tooltip: 'Safety',
-                    onPressed: onSafetyTap,
-                    icon: const Icon(Icons.shield_outlined),
-                    color: AppColors.orange,
-                  )
-                : TextButton.icon(
-                    onPressed: onSafetyTap,
-                    icon: const Icon(Icons.shield_outlined, size: 18),
-                    label: const Text('Safety', style: TextStyle(fontSize: 11)),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.grey,
-                      padding: EdgeInsets.zero,
-                    ),
-                  ),
+            child:
+                trailingAction ??
+                (safetyIconOnly
+                    ? IconButton(
+                        tooltip: 'Safety',
+                        onPressed: onSafetyTap,
+                        icon: const Icon(Icons.shield_outlined),
+                        color: AppColors.orange,
+                      )
+                    : TextButton.icon(
+                        onPressed: onSafetyTap,
+                        icon: const Icon(Icons.shield_outlined, size: 18),
+                        label: const Text(
+                          'Safety',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.grey,
+                          padding: EdgeInsets.zero,
+                        ),
+                      )),
           ),
         ],
       ),

@@ -1,0 +1,47 @@
+{
+  "initial": {
+    "backend": {
+      "head": "1feba5ff4f04ef1523dc163f1dc9260821a06e3a",
+      "status": " M docs/HUMRAH-API-ENDPOINTS.md\n"
+    },
+    "frontend": {
+      "head": "ca01da7edc8a496f243f0f784f5143a75644433d",
+      "status": " M lib/Screens/Driver/driverbookings.dart\n M lib/Screens/Rider/ridermytrips.dart\n M lib/services/booking_service.dart\n?? docs/final-completion-audit/\n?? docs/pre-implementation-audit/\n?? lib/Screens/Common/booking_details_screen.dart\n?? test/booking_details_service_test.dart\n"
+    }
+  },
+  "final": {
+    "backend": {
+      "head": "1feba5ff4f04ef1523dc163f1dc9260821a06e3a",
+      "status": " M docs/HUMRAH-API-ENDPOINTS.md\n M fyp_Humrah/Controllers/DriverRideController.cs\n M fyp_Humrah/Controllers/RiderTripPlanController.cs\n M tests/Api/Batch04-CoreCarpooling.ps1\n M tests/Api/Batch05-ModeAndBooking.ps1\n M tests/Api/TripPlanCancellation.ps1\n?? tests/Api/Lecture83A-CancelRepublish.ps1\n?? tests/Reports/Lecture83A-20261207-060428.json\n?? tests/Reports/Lecture83A-20261207-060545.json\n"
+    },
+    "frontend": {
+      "head": "ca01da7edc8a496f243f0f784f5143a75644433d",
+      "status": " M lib/Screens/Driver/driverbookings.dart\n M lib/Screens/Rider/ridermytrips.dart\n M lib/services/booking_service.dart\n?? docs/final-completion-audit/\n?? docs/pre-implementation-audit/\n?? lib/Screens/Common/booking_details_screen.dart\n?? test/booking_details_service_test.dart\n"
+    }
+  },
+  "sourcePreservation": {
+    "originalFilesChecked": 556,
+    "changedSource": [
+      "D:\\fyp_Humrah\\fyp_Humrah\\Controllers\\DriverRideController.cs",
+      "D:\\fyp_Humrah\\fyp_Humrah\\Controllers\\RiderTripPlanController.cs",
+      "D:\\fyp_Humrah\\tests\\Api\\Batch04-CoreCarpooling.ps1",
+      "D:\\fyp_Humrah\\tests\\Api\\Batch05-ModeAndBooking.ps1",
+      "D:\\fyp_Humrah\\tests\\Api\\TripPlanCancellation.ps1"
+    ],
+    "unexpected": [],
+    "newRegressionScript": "D:/fyp_Humrah/tests/Api/Lecture83A-CancelRepublish.ps1",
+    "frontendUnchanged": true
+  },
+  "mainAggregateUnchanged": true,
+  "testingApi": {
+    "ApiPid": 16260,
+    "Database": "fyp_Humrah_Test",
+    "Environment": "Testing",
+    "UnauthorizedHttp": 401,
+    "MainApiListening": false,
+    "ListenerValid": true,
+    "StartedAtUtc": "2026-12-07T05:56:47.6510689Z",
+    "CheckedUtc": "2026-12-07T06:18:23.2557810Z",
+    "ApiStillRunning": true
+  }
+}

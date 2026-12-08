@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/models/journey_state.dart';
 
 import 'package:fyp/services/api_service.dart';
 import 'package:fyp/services/session_service.dart';
@@ -99,33 +100,8 @@ class _DriverMyRidesScreenState extends State<DriverMyRidesScreen> {
   // FORMAT UTC DEPARTURE
   // =====================================
 
-  String formatDeparture(dynamic value) {
-    final date = DateTime.tryParse(value?.toString() ?? '');
-
-    if (date == null) {
-      return 'Not specified';
-    }
-
-    // Backend ki saved departure UTC hai
-    final utc = date.isUtc
-        ? date
-        : DateTime.utc(
-            date.year,
-            date.month,
-            date.day,
-            date.hour,
-            date.minute,
-            date.second,
-          );
-
-    final local = utc.toLocal();
-
-    final dateText = MaterialLocalizations.of(context).formatMediumDate(local);
-
-    final timeText = TimeOfDay.fromDateTime(local).format(context);
-
-    return '$dateText, $timeText';
-  }
+  String formatDeparture(dynamic value) =>
+      JourneyState.displayBackendDateTime(value);
 
   // =====================================
   // FORMAT JOURNEY COST
@@ -153,6 +129,9 @@ class _DriverMyRidesScreenState extends State<DriverMyRidesScreen> {
 
       case 'completed':
         return Colors.green;
+
+      case 'expired':
+        return Colors.grey;
 
       case 'cancelled':
         return Colors.redAccent;

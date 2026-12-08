@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:fyp/widgets/offline_location_picker.dart';
+import 'package:fyp/widgets/offline_route_preview.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:fyp/models/stopover.dart';
 import 'package:fyp/services/group_service.dart';
@@ -75,6 +77,13 @@ class _GroupRouteFormState extends State<GroupRouteForm>
   bool isLoading = false;
 
   bool isSaving = false;
+  String? validatedRouteKey;
+  String get routePreviewKey => [origin, ...stopovers, destination]
+      .map((point) {
+        final p = readRoutePoint(point);
+        return p == null ? 'missing' : '${p.latitude},${p.longitude}';
+      })
+      .join('|');
 
   bool isSearching = false;
 
@@ -486,6 +495,35 @@ class _GroupRouteFormState extends State<GroupRouteForm>
   // APPLY SELECTED ROUTE POINT
   // ==========================================
 
+  Future<void> chooseOnMap() async {
+    if (!canInteract || selectedTarget == null) return;
+    final target = selectedTarget!;
+    final selected = target == -1
+        ? origin
+        : target == -2
+        ? destination
+        : target >= 0 && target < stopovers.length
+        ? stopovers[target]
+        : null;
+    final point = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OfflineLocationPicker(
+          expectedSessionId: widget.expectedSessionId,
+          initialPoint: readRoutePoint(selected),
+        ),
+      ),
+    );
+    if (!mounted || point == null) return;
+    try {
+      await verifySession();
+      if (!mounted || !canInteract || selectedTarget != target) return;
+      applyPoint(point);
+    } catch (_) {
+      if (mounted) clearSessionData();
+    }
+  }
+
   void applyPoint(Map<String, dynamic> point) {
     if (!canInteract || selectedTarget == null) {
       return;
@@ -583,6 +621,12 @@ class _GroupRouteFormState extends State<GroupRouteForm>
       return;
     }
 
+    if (validatedRouteKey != routePreviewKey) {
+      setState(
+        () => errorMessage = 'Preview a valid road route before saving.',
+      );
+      return;
+    }
     final name = nameController.text.trim();
 
     final start = origin;
@@ -642,8 +686,9 @@ class _GroupRouteFormState extends State<GroupRouteForm>
       if (!mounted ||
           !foreground ||
           currentGeneration != generation ||
-          ModalRoute.of(context)?.isCurrent != true)
+          ModalRoute.of(context)?.isCurrent != true) {
         return;
+      }
       if (currentGroup['groupId'] != widget.groupId ||
           currentGroup['isActive'] != true ||
           currentGroup['canManage'] != true) {
@@ -921,6 +966,11 @@ class _GroupRouteFormState extends State<GroupRouteForm>
             ],
           ),
 
+          TextButton.icon(
+            onPressed: canInteract ? chooseOnMap : null,
+            icon: const Icon(Icons.map_outlined),
+            label: const Text('Choose on offline map'),
+          ),
           // Existing saved places show karo
           if (savedLocations.isNotEmpty)
             ExpansionTile(
@@ -1085,6 +1135,7 @@ class _GroupRouteFormState extends State<GroupRouteForm>
   // ==========================================
 
   Widget buildForm() {
+    final previewKey = routePreviewKey;
     return ListView(
       padding: const EdgeInsets.all(20),
 
@@ -1181,6 +1232,18 @@ class _GroupRouteFormState extends State<GroupRouteForm>
           target: -2,
 
           color: AppColors.orange,
+        ),
+
+        OfflineRoutePreview(
+          origin: origin,
+          destination: destination,
+          stopovers: List<dynamic>.of(stopovers),
+          expectedSessionId: widget.expectedSessionId,
+          onValidated: (valid) {
+            if (mounted) {
+              setState(() => validatedRouteKey = valid ? previewKey : null);
+            }
+          },
         ),
 
         if (saved)

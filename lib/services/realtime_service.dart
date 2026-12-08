@@ -294,6 +294,7 @@ class RealtimeService {
     'Notifications',
     'Groups',
     'GroupInvitations',
+    'GroupMessages',
   };
 
   static Set<String> resourcesFrom(List<Object?>? arguments) {

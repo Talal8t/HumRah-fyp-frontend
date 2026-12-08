@@ -730,26 +730,28 @@ class _LiveTrackingWidgetState extends State<LiveTrackingWidget>
     }
 
     if (revocationUnconfirmed) {
-      return 'Stop not confirmed';
+      return 'GPS stopped; server stop not confirmed';
     }
 
     if (waitingForGps) {
-      return 'Waiting for GPS';
+      return 'Sharing enabled; waiting for GPS update';
     }
 
     if (isUploading) {
-      return 'Sharing enabled';
+      return 'Sharing enabled; GPS updates running';
     }
 
     if (serverSharing == true) {
-      return 'Enabled, but not uploading here';
+      return 'Sharing enabled; GPS not uploading here';
     }
 
     if (serverSharing == false) {
-      return 'Sharing off';
+      return 'Sharing off (server confirmed)';
     }
 
-    return 'Checking sharing status';
+    return statusError != null
+        ? 'Sharing status unavailable'
+        : 'Checking sharing status';
   }
 
   // ==========================================
@@ -809,12 +811,10 @@ class _LiveTrackingWidgetState extends State<LiveTrackingWidget>
         !sessionInvalid &&
         foreground;
 
-    return Switch(
-      value: sharingEnabled,
-
-      activeThumbColor: accent,
-
-      onChanged: canTurnOff || canTurnOn ? changeSharing : null,
+    // Explicit button se sharing on/off ka maqsad clear rahega.
+    return secondaryAction(
+      sharingEnabled ? 'Stop Sharing' : 'Share Live Location',
+      canTurnOff || canTurnOn ? () => changeSharing(!sharingEnabled) : null,
     );
   }
 
@@ -849,7 +849,7 @@ class _LiveTrackingWidgetState extends State<LiveTrackingWidget>
 
             children: [
               const Text(
-                'Location sharing',
+                'Your live location',
 
                 style: TextStyle(
                   color: ink,
@@ -871,10 +871,7 @@ class _LiveTrackingWidgetState extends State<LiveTrackingWidget>
           ),
         ),
 
-        if (changingConsent || stopRequested)
-          buildConsentLoader()
-        else
-          buildSwitch(),
+        if (changingConsent || stopRequested) buildConsentLoader(),
       ],
     );
   }
@@ -942,10 +939,17 @@ class _LiveTrackingWidgetState extends State<LiveTrackingWidget>
           buildHeader(),
 
           const SizedBox(height: 8),
+          if (!changingConsent &&
+              !stopRequested &&
+              !revocationUnconfirmed &&
+              (serverSharing != null || isUploading)) ...[
+            buildSwitch(),
+            const SizedBox(height: 8),
+          ],
 
           const Text(
-            'Share your location with authorized '
-            'journey participants.',
+            'Share your GPS with authorized journey participants. '
+            'Stopping sharing does not end your ride.',
 
             style: TextStyle(color: muted, fontSize: 12, height: 1.4),
           ),
@@ -1009,6 +1013,8 @@ class _LiveTrackingWidgetState extends State<LiveTrackingWidget>
             const SizedBox(height: 8),
 
             secondaryAction('Stop Sharing', canRetryStop ? requestStop : null),
+            const SizedBox(height: 8),
+            buildSwitch(),
           ],
 
           // Consent enable request ke darmiyan bhi

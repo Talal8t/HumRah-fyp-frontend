@@ -1,0 +1,109 @@
+{
+  "CreatedUtc": "2026-12-07T05:45:19.4761038Z",
+  "Checks": [
+    {
+      "Name": "Testing port free",
+      "Result": "PASS",
+      "Evidence": "No existing listener will be terminated."
+    },
+    {
+      "Name": "LocalDB available",
+      "Result": "PASS",
+      "Evidence": "sqllocaldb info succeeded."
+    },
+    {
+      "Name": "Restricted connection target",
+      "Result": "PASS",
+      "Evidence": "Existing DPAPI credential; test catalog and SQL login;5s connect timeout."
+    },
+    {
+      "Name": "Full SQL principal isolation",
+      "Result": "PASS",
+      "Evidence": {
+        "DatabaseName": "fyp_Humrah_Test",
+        "OriginalLogin": "humrah_test_user",
+        "IsSysadmin": 0,
+        "IsDbCreator": 0,
+        "IsDbOwner": 0,
+        "IsDdlAdmin": 0,
+        "IsSecurityAdmin": 0,
+        "HasControl": 0,
+        "HasAlter": 0,
+        "HasMainAccess": 0,
+        "OtherApplicationDatabaseAccessCount": 0
+      }
+    },
+    {
+      "Name": "Required Testing tables",
+      "Result": "PASS",
+      "Evidence": "All four tables required by TestEnvironmentGuard exist."
+    },
+    {
+      "Name": "Storage isolation and physical path",
+      "Result": "PASS",
+      "Evidence": {
+        "NoReparsePoint": true,
+        "TestingRoot": "D:\\fyp_Humrah\\tests\\.local\\PrivateUploads",
+        "MainRootDifferent": true
+      }
+    },
+    {
+      "Name": "No conflicting Kestrel endpoint config",
+      "Result": "PASS",
+      "Evidence": "No appsettings or inherited Kestrel:Endpoints override."
+    },
+    {
+      "Name": "Local OSRM configuration",
+      "Result": "PASS",
+      "Evidence": "Existing configured loopback OSRM target retained."
+    },
+    {
+      "Name": "MBTiles",
+      "Result": "PASS",
+      "Evidence": "Existing local file available; no dataset generation."
+    },
+    {
+      "Name": "Location SQLite",
+      "Result": "PASS",
+      "Evidence": "Existing local file available; no dataset generation."
+    },
+    {
+      "Name": "Map style",
+      "Result": "PASS",
+      "Evidence": "Existing local file available; no dataset generation."
+    },
+    {
+      "Name": "Glyph",
+      "Result": "PASS",
+      "Evidence": "Existing local file available; no dataset generation."
+    },
+    {
+      "Name": "Sprite JSON",
+      "Result": "PASS",
+      "Evidence": "Existing local file available; no dataset generation."
+    },
+    {
+      "Name": "Sprite PNG",
+      "Result": "PASS",
+      "Evidence": "Existing local file available; no dataset generation."
+    },
+    {
+      "Name": "OSRM route HTTP",
+      "Result": "PASS",
+      "Evidence": "HTTP200 with OSRM Ok."
+    }
+  ],
+  "InitialListeners": [
+    {
+      "Port": 5000,
+      "Address": "127.0.0.1",
+      "Pid": 28308
+    }
+  ],
+  "ConstraintParity": {
+    "Main": 0,
+    "Testing": 1
+  },
+  "ActiveSessionCount": 161,
+  "Overall": "PASS"
+}

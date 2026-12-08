@@ -100,7 +100,7 @@ class _JourneyLiveMapState extends State<JourneyLiveMap>
   double? remainingKm;
   int? remainingMinutes;
 
-  String mapStatus = 'Waiting for shared locations';
+  String mapStatus = 'Checking live locations...';
 
   // Passenger marker labels stable rakhne ke liye.
   final Map<int, int> passengerLabels = {};
@@ -553,10 +553,67 @@ class _JourneyLiveMapState extends State<JourneyLiveMap>
       nextStatus = trackingError!;
     } else if (tracking != null && !tracking.isActiveRide) {
       nextStatus = 'Live journey has ended';
-    } else if (markers.isNotEmpty) {
-      nextStatus = 'Live location available';
+    } else if (tracking == null) {
+      nextStatus = 'Checking live locations...';
     } else {
-      nextStatus = 'Waiting for shared locations';
+      // Missing participant ko sharing off assume nahi karna.
+      final data = tracking.trackingData;
+      final driver = data?['driver'];
+      final driverSharing = driver is Map
+          ? driver['locationSharingEnabled']
+          : null;
+      final scheduled = data?['rideStatus'] == 'Scheduled';
+
+      if (widget.driverMode) {
+        final ownStatus = driverLocation != null
+            ? 'Your live location is available.'
+            : driverSharing == false
+            ? 'Your location sharing is off.'
+            : driverSharing == true
+            ? 'Waiting for your GPS update.'
+            : 'Your live location is not available.';
+        final raw = data?['riders'];
+        final waiting =
+            raw is List &&
+            raw.any(
+              (rider) =>
+                  rider is Map && rider['locationSharingEnabled'] == true,
+            );
+        final passengerStatus = passengers.isNotEmpty
+            ? '${passengers.length} passenger location(s) available.'
+            : waiting
+            ? 'Waiting for shared passenger GPS updates.'
+            : 'No shared passenger locations available.';
+        nextStatus = '$ownStatus\n$passengerStatus';
+      } else {
+        final driverStatus = scheduled
+            ? 'Waiting for driver to start the ride.'
+            : driverLocation != null
+            ? 'Driver location is available.'
+            : driverSharing == false
+            ? 'Driver location sharing is off.'
+            : driverSharing == true
+            ? 'Waiting for driver GPS update.'
+            : 'Driver live location is not available.';
+        final raw = data?['riders'];
+        dynamic ownSharing;
+        if (raw is List) {
+          for (final rider in raw) {
+            if (rider is Map && rider['bookingId'] == widget.bookingId) {
+              ownSharing = rider['locationSharingEnabled'];
+              break;
+            }
+          }
+        }
+        final ownStatus = currentLocation != null
+            ? 'Your live location is available.'
+            : ownSharing == false
+            ? 'Your location sharing is off.'
+            : ownSharing == true
+            ? 'Waiting for your GPS update.'
+            : 'Your live location is not available.';
+        nextStatus = '$driverStatus\n$ownStatus';
+      }
     }
 
     final routeChanged = !sameRoutes(displayedRoutes, routes);
@@ -641,7 +698,7 @@ class _JourneyLiveMapState extends State<JourneyLiveMap>
     remainingKm = null;
     remainingMinutes = null;
 
-    mapStatus = 'Waiting for shared locations';
+    mapStatus = 'Checking live locations...';
   }
 
   // ==========================================
@@ -775,7 +832,7 @@ class _JourneyLiveMapState extends State<JourneyLiveMap>
           const SizedBox(width: 5),
 
           Text(
-            hasLocations ? 'Live' : 'Unavailable',
+            hasLocations ? 'Location available' : 'No live GPS',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -793,7 +850,7 @@ class _JourneyLiveMapState extends State<JourneyLiveMap>
 
   Widget buildPlaceholder() {
     return Container(
-      height: 224,
+      constraints: const BoxConstraints(minHeight: 224),
       width: double.infinity,
       color: pageColor,
       padding: const EdgeInsets.all(20),
@@ -820,8 +877,7 @@ class _JourneyLiveMapState extends State<JourneyLiveMap>
             const SizedBox(height: 6),
 
             const Text(
-              'Shared locations will appear here '
-              'when available.',
+              'Use the location sharing control below to share your own GPS.',
               textAlign: TextAlign.center,
               style: TextStyle(color: muted, fontSize: 12),
             ),
@@ -942,7 +998,10 @@ class _JourneyLiveMapState extends State<JourneyLiveMap>
 
           const SizedBox(height: 3),
 
-          Text(label, style: const TextStyle(color: muted, fontSize: 11)),
+          Text(
+            label,
+            style: const TextStyle(color: muted, fontSize: 12, height: 1.3),
+          ),
         ],
       ),
     );
@@ -973,6 +1032,7 @@ class _JourneyLiveMapState extends State<JourneyLiveMap>
     }
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Divider(height: 1, color: border),
 
@@ -987,6 +1047,7 @@ class _JourneyLiveMapState extends State<JourneyLiveMap>
 
               if (instruction != null)
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
                       width: 42,
@@ -1043,6 +1104,7 @@ class _JourneyLiveMapState extends State<JourneyLiveMap>
               // ==================================
               if (remainingMinutes != null || remainingKm != null)
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     metric(
                       remainingMinutes == null ? '—' : '$remainingMinutes min',
@@ -1098,7 +1160,25 @@ class _JourneyLiveMapState extends State<JourneyLiveMap>
 
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [buildHeader(), buildMap(), buildLegend(), buildGuidance()],
+          children: [
+            buildHeader(),
+            buildMap(),
+            buildLegend(),
+            // Map visible ho tab bhi dono taraf ka status dikhana hai.
+            if (mapCenter != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Text(
+                  mapStatus,
+                  style: const TextStyle(
+                    color: muted,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            buildGuidance(),
+          ],
         ),
       ),
     );

@@ -1128,7 +1128,7 @@ class _DriverVehicleSeatsScreenState extends State<DriverVehicleSeatsScreen> {
                 },
 
                 onSafetyTap: () {
-                  showMessage('Safety features coming later');
+                  HumRahTopBar.openSafetyCentre(context);
                 },
               ),
             ),

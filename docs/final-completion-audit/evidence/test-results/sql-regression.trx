@@ -1,0 +1,212 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="46216d78-2b6f-4931-a1b0-65bfc7801873" name="UC@TALALS-LAPTOP 2026-12-06 23:06:26" runUser="TALALS-LAPTOP\UC" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-06T23:06:26.7097205+05:00" queuing="2026-12-06T23:06:26.7097211+05:00" start="2026-12-06T23:06:16.4455697+05:00" finish="2026-12-06T23:09:11.5224699+05:00" />
+  <TestSettings name="default" id="e01d9112-08dd-4e31-87cd-5e6ad8e96503">
+    <Deployment runDeploymentRoot="UC_TALALS-LAPTOP_2026-12-06_23_06_26" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="7fdafb4e-0fbe-42b1-8487-dbf2d55bf97e" testId="8968f156-40de-ee05-f7ff-e61b76f6e723" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.OptionalWaypointNeverBlocksPassengerActionsOrCompletion(waypointKm: 9)" computerName="TALALS-LAPTOP" duration="00:00:11.5021603" startTime="2026-12-06T23:07:56.8918435+05:00" endTime="2026-12-06T23:08:08.4168711+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7fdafb4e-0fbe-42b1-8487-dbf2d55bf97e" />
+    <UnitTestResult executionId="06f4aee3-474d-43b9-ae5f-58cf6e5981ad" testId="93f75800-d1d5-2b6a-eabe-d3b485632553" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.IdenticalLocationsKeepTheExistingStableTieBreaker(samePickup: True, sameDropoff: False)" computerName="TALALS-LAPTOP" duration="00:00:02.2326379" startTime="2026-12-06T23:08:54.0385403+05:00" endTime="2026-12-06T23:08:56.2712370+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="06f4aee3-474d-43b9-ae5f-58cf6e5981ad" />
+    <UnitTestResult executionId="f8476f07-91f5-492c-8c07-a8c402e0299c" testId="5e9f991a-3b38-a735-ce19-0fa176fb98d5" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.OptionalWaypointNeverBlocksPassengerActionsOrCompletion(waypointKm: 3)" computerName="TALALS-LAPTOP" duration="00:00:08.0738798" startTime="2026-12-06T23:08:08.4197186+05:00" endTime="2026-12-06T23:08:16.5980712+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f8476f07-91f5-492c-8c07-a8c402e0299c" />
+    <UnitTestResult executionId="3fe94413-ac39-442f-9b00-df1f15572745" testId="aa898291-36ef-3811-7686-42de0882ed4e" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.UnreliableGpsDoesNotRetireWaypoints(kind: &quot;stale&quot;)" computerName="TALALS-LAPTOP" duration="00:00:00.7102706" startTime="2026-12-06T23:08:48.8631294+05:00" endTime="2026-12-06T23:08:49.5739508+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3fe94413-ac39-442f-9b00-df1f15572745" />
+    <UnitTestResult executionId="29e57215-281a-4dfc-b2be-ab9c810348fe" testId="9220a16d-c9b0-d76b-4e70-38e712dae487" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.FourReverseInsertedBookingsFollowInterleavedGeographicOrder" computerName="TALALS-LAPTOP" duration="00:00:06.0257902" startTime="2026-12-06T23:08:33.3677970+05:00" endTime="2026-12-06T23:08:39.3931212+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="29e57215-281a-4dfc-b2be-ab9c810348fe" />
+    <UnitTestResult executionId="8c301884-33dd-4094-9093-a806a0bee2d7" testId="019ce16a-cd65-4f2f-ddf1-9c5ee5c6cb20" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.NavigationAndEtaExcludeRetiredStopsAndInvalidateOldPredictions" computerName="TALALS-LAPTOP" duration="00:00:02.5976208" startTime="2026-12-06T23:09:06.9023872+05:00" endTime="2026-12-06T23:09:09.4998631+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8c301884-33dd-4094-9093-a806a0bee2d7" />
+    <UnitTestResult executionId="3fa25ed9-6b45-42b8-a08a-2652bd1e4aed" testId="671b84dd-9f3d-3967-8766-67b3468ab2da" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.RetiredWaypointCannotReturnDuringRerouteCooldown" computerName="TALALS-LAPTOP" duration="00:00:01.3444571" startTime="2026-12-06T23:09:09.5013335+05:00" endTime="2026-12-06T23:09:10.8450549+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3fa25ed9-6b45-42b8-a08a-2652bd1e4aed" />
+    <UnitTestResult executionId="654f0707-b1e7-46cb-8feb-859605d59493" testId="1e1ff8a4-eb07-67e9-87af-0c524cd81843" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.UnreliableGpsDoesNotRetireWaypoints(kind: &quot;offroute&quot;)" computerName="TALALS-LAPTOP" duration="00:00:00.6584530" startTime="2026-12-06T23:08:47.5248759+05:00" endTime="2026-12-06T23:08:48.1831477+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="654f0707-b1e7-46cb-8feb-859605d59493" />
+    <UnitTestResult executionId="844ddbd7-a0d6-42b2-a57f-12d96aec42a6" testId="65f93f19-6918-a2eb-5793-cd0368c4751e" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.IdenticalLocationsKeepTheExistingStableTieBreaker(samePickup: True, sameDropoff: True)" computerName="TALALS-LAPTOP" duration="00:00:02.3437399" startTime="2026-12-06T23:08:51.6938204+05:00" endTime="2026-12-06T23:08:54.0378875+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="844ddbd7-a0d6-42b2-a57f-12d96aec42a6" />
+    <UnitTestResult executionId="a62be53e-7ba7-4b2b-9414-0deb6ef59c76" testId="9fee534e-a972-5ee2-1edf-ba2ea40a309e" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.UnreliableGpsDoesNotRetireWaypoints(kind: &quot;inaccurate&quot;)" computerName="TALALS-LAPTOP" duration="00:00:00.6791194" startTime="2026-12-06T23:08:48.1833619+05:00" endTime="2026-12-06T23:08:48.8629359+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a62be53e-7ba7-4b2b-9414-0deb6ef59c76" />
+    <UnitTestResult executionId="694714ff-aca4-4f9f-a417-1e36859d100d" testId="7d8281e3-bdfa-aaba-36ca-75277c935aed" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.RealBookingAcceptanceInReverseOrderStillUsesGeographicPassengerSequence" computerName="TALALS-LAPTOP" duration="00:00:06.6280787" startTime="2026-12-06T23:08:39.3940411+05:00" endTime="2026-12-06T23:08:46.0219027+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="694714ff-aca4-4f9f-a417-1e36859d100d" />
+    <UnitTestResult executionId="53841991-347b-46e7-8448-4ca6cf4b2dac" testId="1f1d4f2d-4e6e-b6b0-ed45-12a68451daa2" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.OptionalWaypointNeverBlocksPassengerActionsOrCompletion(waypointKm: 1)" computerName="TALALS-LAPTOP" duration="00:00:10.8606683" startTime="2026-12-06T23:08:16.5991877+05:00" endTime="2026-12-06T23:08:27.4596463+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="53841991-347b-46e7-8448-4ca6cf4b2dac" />
+    <UnitTestResult executionId="8bcf202b-55b2-4337-9e7b-f93aad0631e3" testId="d2222982-5b7a-0bb3-aa29-889286fe1cb9" testName="HumRah.Tests.SavedPlaces.SavedPlaceProviderTests.ActualEfProviderReportsRequiredSessionSettings" computerName="TALALS-LAPTOP" duration="00:00:05.3840636" startTime="2026-12-06T23:06:20.5635624+05:00" endTime="2026-12-06T23:06:25.8695142+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8bcf202b-55b2-4337-9e7b-f93aad0631e3">
+      <Output>
+        <StdOut>ANSI_NULLS=1&#xD;
+ANSI_PADDING=1&#xD;
+ANSI_WARNINGS=1&#xD;
+ARITHABORT=0&#xD;
+CONCAT_NULL_YIELDS_NULL=1&#xD;
+QUOTED_IDENTIFIER=1&#xD;
+NUMERIC_ROUNDABORT=0</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="e9238493-8f16-4d75-9264-53123604c027" testId="e890a4cd-268d-ce18-ffc0-15bd968586b5" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.OptionalStopsDoNotWeakenAuthorizationPassengerOrderOrNoShowWait" computerName="TALALS-LAPTOP" duration="00:00:00.5538706" startTime="2026-12-06T23:09:10.8452746+05:00" endTime="2026-12-06T23:09:11.3996341+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e9238493-8f16-4d75-9264-53123604c027" />
+    <UnitTestResult executionId="57ca1df4-8322-4627-9192-9636d5c6dac7" testId="0ebe6a09-f154-f330-b645-c0760ac5ef21" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.UnreliableGpsDoesNotRetireWaypoints(kind: &quot;jump&quot;)" computerName="TALALS-LAPTOP" duration="00:00:00.5818514" startTime="2026-12-06T23:08:46.9419796+05:00" endTime="2026-12-06T23:08:47.5240961+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="57ca1df4-8322-4627-9192-9636d5c6dac7" />
+    <UnitTestResult executionId="c9108124-117a-43d9-9c70-b99f22e39269" testId="72a54795-c3a8-764f-5c71-d25564e5d2ae" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.WaypointsAddNoDwellButPassengerBoardingTimeRemains" computerName="TALALS-LAPTOP" duration="00:00:00.5934095" startTime="2026-12-06T23:08:46.3475339+05:00" endTime="2026-12-06T23:08:46.9414978+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c9108124-117a-43d9-9c70-b99f22e39269" />
+    <UnitTestResult executionId="c3373f4e-140d-4650-b617-e11514968691" testId="af186a04-a713-d9ed-4a09-a29d0869d31f" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.ZeroPassengersAndRepeatedCompletionRetireOptionalStopsWithoutVisitClaims" computerName="TALALS-LAPTOP" duration="00:00:00.3245941" startTime="2026-12-06T23:08:46.0224889+05:00" endTime="2026-12-06T23:08:46.3472981+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c3373f4e-140d-4650-b617-e11514968691" />
+    <UnitTestResult executionId="e1a63ab6-9028-419b-b18b-66430ba65ea2" testId="15159969-5381-0af0-179e-44c78340fe6e" testName="HumRah.Tests.Completion.ResourceLockProviderTests.SeparateKeysProceedAndSameKeyWaitsUntilRollback" computerName="TALALS-LAPTOP" duration="00:00:00.2109257" startTime="2026-12-06T23:06:32.4115106+05:00" endTime="2026-12-06T23:06:32.6191759+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e1a63ab6-9028-419b-b18b-66430ba65ea2" />
+    <UnitTestResult executionId="818c26f5-63a8-4354-b0c9-3e0f335fc5e4" testId="04120904-bc25-35aa-fa2a-d1fea5356b51" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.ManualCompletionRemainsOptionalAndCannotCompleteARetiredStop" computerName="TALALS-LAPTOP" duration="00:00:09.7124773" startTime="2026-12-06T23:07:14.6293118+05:00" endTime="2026-12-06T23:07:24.3485853+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="818c26f5-63a8-4354-b0c9-3e0f335fc5e4" />
+    <UnitTestResult executionId="6f04d09a-5f28-485a-8f3c-7dd0163c6e7e" testId="067935ee-8bcc-d3f5-ae98-f2a0b4453ce1" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.NoShowKeepsRetirementAfterPassengerStopsAreRemoved" computerName="TALALS-LAPTOP" duration="00:00:17.3589580" startTime="2026-12-06T23:07:24.3500014+05:00" endTime="2026-12-06T23:07:41.7781367+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6f04d09a-5f28-485a-8f3c-7dd0163c6e7e" />
+    <UnitTestResult executionId="a7ab4f07-8a55-4264-99f2-338b344b5bfb" testId="0d4a9d11-8bfc-9028-2d6f-a1461052041d" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.OptionalRetirementPreservesFaresSeatsDistancesAndCompletionIdempotency" computerName="TALALS-LAPTOP" duration="00:00:05.6353277" startTime="2026-12-06T23:08:56.2718924+05:00" endTime="2026-12-06T23:09:01.9073828+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a7ab4f07-8a55-4264-99f2-338b344b5bfb" />
+    <UnitTestResult executionId="c423f626-0707-427a-a86c-146377bcd970" testId="6e0218b4-399b-9248-27e3-f888a0dfc998" testName="HumRah.Tests.Completion.ResourceLockProviderTests.TimedOutResourceWaitAndExceptionDoNotLeakLocks" computerName="TALALS-LAPTOP" duration="00:00:05.0913274" startTime="2026-12-06T23:06:27.3097647+05:00" endTime="2026-12-06T23:06:32.4048272+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c423f626-0707-427a-a86c-146377bcd970" />
+    <UnitTestResult executionId="ef7fa04e-428a-4e71-895d-389f76cf3504" testId="4668b914-f3a7-6505-789a-81e93ec65ad9" testName="HumRah.Tests.Completion.WriteCoordinationProviderTests.SecondConnectionWaitsUntilTheFirstTransactionEnds" computerName="TALALS-LAPTOP" duration="00:00:05.6826573" startTime="2026-12-06T23:06:20.5708043+05:00" endTime="2026-12-06T23:06:26.1522266+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ef7fa04e-428a-4e71-895d-389f76cf3504" />
+    <UnitTestResult executionId="8d84f737-894a-493e-9cee-6641367eb189" testId="1652ac0c-1e31-d749-f911-6fa1a59adb1a" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.ReliableGpsPassesWaypointsWithoutButtonsAndKeepsRetirementAfterNavigationReset" computerName="TALALS-LAPTOP" duration="00:00:04.9928138" startTime="2026-12-06T23:09:01.9082873+05:00" endTime="2026-12-06T23:09:06.9013066+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8d84f737-894a-493e-9cee-6641367eb189" />
+    <UnitTestResult executionId="c769ee2a-0e76-45bc-91fe-c5797ae6dee9" testId="4490f73b-49c2-8f74-23bf-b84d34702273" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.CancellationDoesNotPretendToReachOrRetireAWaypoint" computerName="TALALS-LAPTOP" duration="00:00:15.1203610" startTime="2026-12-06T23:07:41.7800102+05:00" endTime="2026-12-06T23:07:56.8895303+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c769ee2a-0e76-45bc-91fe-c5797ae6dee9" />
+    <UnitTestResult executionId="f629a820-5a3b-4447-b97d-0598bee37359" testId="2e2948ad-8b5e-36cc-ab6f-1d5bf47fd5f1" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.OptionalWaypointNeverBlocksPassengerActionsOrCompletion(waypointKm: 5)" computerName="TALALS-LAPTOP" duration="00:00:05.9063100" startTime="2026-12-06T23:08:27.4610946+05:00" endTime="2026-12-06T23:08:33.3666312+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f629a820-5a3b-4447-b97d-0598bee37359" />
+    <UnitTestResult executionId="f31f74ea-684a-43b0-b252-b90374394618" testId="bc5912c6-4d9e-3540-603c-aafcc1048719" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.GpsNeverCompletesPassengerActionsOrRetiresWaypointsBeyondPendingPassenger" computerName="TALALS-LAPTOP" duration="00:00:42.0036995" startTime="2026-12-06T23:06:32.6218148+05:00" endTime="2026-12-06T23:07:14.6269520+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f31f74ea-684a-43b0-b252-b90374394618" />
+    <UnitTestResult executionId="a700afad-d3e6-48d6-9306-60c77a103bbc" testId="709beb5f-85fc-4698-7173-7fdf3662b8bd" testName="HumRah.Tests.Completion.OptionalDriverWaypointTests.IdenticalLocationsKeepTheExistingStableTieBreaker(samePickup: False, sameDropoff: True)" computerName="TALALS-LAPTOP" duration="00:00:02.1188575" startTime="2026-12-06T23:08:49.5741567+05:00" endTime="2026-12-06T23:08:51.6936102+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a700afad-d3e6-48d6-9306-60c77a103bbc" />
+    <UnitTestResult executionId="dd55b70f-2404-4152-9090-2d4251b9d5d2" testId="f7ed6379-2490-5f79-0ef5-8a50d223f38f" testName="HumRah.Tests.Authentication.SignupRollbackTests.ContactSaveFailure_RollsBackAlreadyInsertedUser" computerName="TALALS-LAPTOP" duration="00:00:06.8386915" startTime="2026-12-06T23:06:20.5708957+05:00" endTime="2026-12-06T23:06:27.3074763+05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dd55b70f-2404-4152-9090-2d4251b9d5d2" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.ZeroPassengersAndRepeatedCompletionRetireOptionalStopsWithoutVisitClaims" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="af186a04-a713-d9ed-4a09-a29d0869d31f">
+      <Execution id="c3373f4e-140d-4650-b617-e11514968691" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="ZeroPassengersAndRepeatedCompletionRetireOptionalStopsWithoutVisitClaims" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.RealBookingAcceptanceInReverseOrderStillUsesGeographicPassengerSequence" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="7d8281e3-bdfa-aaba-36ca-75277c935aed">
+      <Execution id="694714ff-aca4-4f9f-a417-1e36859d100d" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="RealBookingAcceptanceInReverseOrderStillUsesGeographicPassengerSequence" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.CancellationDoesNotPretendToReachOrRetireAWaypoint" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="4490f73b-49c2-8f74-23bf-b84d34702273">
+      <Execution id="c769ee2a-0e76-45bc-91fe-c5797ae6dee9" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="CancellationDoesNotPretendToReachOrRetireAWaypoint" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.OptionalWaypointNeverBlocksPassengerActionsOrCompletion(waypointKm: 5)" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="2e2948ad-8b5e-36cc-ab6f-1d5bf47fd5f1">
+      <Execution id="f629a820-5a3b-4447-b97d-0598bee37359" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="OptionalWaypointNeverBlocksPassengerActionsOrCompletion" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.RetiredWaypointCannotReturnDuringRerouteCooldown" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="671b84dd-9f3d-3967-8766-67b3468ab2da">
+      <Execution id="3fa25ed9-6b45-42b8-a08a-2652bd1e4aed" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="RetiredWaypointCannotReturnDuringRerouteCooldown" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.OptionalWaypointNeverBlocksPassengerActionsOrCompletion(waypointKm: 3)" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="5e9f991a-3b38-a735-ce19-0fa176fb98d5">
+      <Execution id="f8476f07-91f5-492c-8c07-a8c402e0299c" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="OptionalWaypointNeverBlocksPassengerActionsOrCompletion" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.IdenticalLocationsKeepTheExistingStableTieBreaker(samePickup: False, sameDropoff: True)" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="709beb5f-85fc-4698-7173-7fdf3662b8bd">
+      <Execution id="a700afad-d3e6-48d6-9306-60c77a103bbc" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="IdenticalLocationsKeepTheExistingStableTieBreaker" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.UnreliableGpsDoesNotRetireWaypoints(kind: &quot;stale&quot;)" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="aa898291-36ef-3811-7686-42de0882ed4e">
+      <Execution id="3fe94413-ac39-442f-9b00-df1f15572745" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="UnreliableGpsDoesNotRetireWaypoints" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.ResourceLockProviderTests.TimedOutResourceWaitAndExceptionDoNotLeakLocks" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="6e0218b4-399b-9248-27e3-f888a0dfc998">
+      <Execution id="c423f626-0707-427a-a86c-146377bcd970" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.ResourceLockProviderTests" name="TimedOutResourceWaitAndExceptionDoNotLeakLocks" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.ManualCompletionRemainsOptionalAndCannotCompleteARetiredStop" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="04120904-bc25-35aa-fa2a-d1fea5356b51">
+      <Execution id="818c26f5-63a8-4354-b0c9-3e0f335fc5e4" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="ManualCompletionRemainsOptionalAndCannotCompleteARetiredStop" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Authentication.SignupRollbackTests.ContactSaveFailure_RollsBackAlreadyInsertedUser" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="f7ed6379-2490-5f79-0ef5-8a50d223f38f">
+      <Execution id="dd55b70f-2404-4152-9090-2d4251b9d5d2" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Authentication.SignupRollbackTests" name="ContactSaveFailure_RollsBackAlreadyInsertedUser" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.ResourceLockProviderTests.SeparateKeysProceedAndSameKeyWaitsUntilRollback" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="15159969-5381-0af0-179e-44c78340fe6e">
+      <Execution id="e1a63ab6-9028-419b-b18b-66430ba65ea2" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.ResourceLockProviderTests" name="SeparateKeysProceedAndSameKeyWaitsUntilRollback" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.WriteCoordinationProviderTests.SecondConnectionWaitsUntilTheFirstTransactionEnds" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="4668b914-f3a7-6505-789a-81e93ec65ad9">
+      <Execution id="ef7fa04e-428a-4e71-895d-389f76cf3504" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.WriteCoordinationProviderTests" name="SecondConnectionWaitsUntilTheFirstTransactionEnds" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.NavigationAndEtaExcludeRetiredStopsAndInvalidateOldPredictions" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="019ce16a-cd65-4f2f-ddf1-9c5ee5c6cb20">
+      <Execution id="8c301884-33dd-4094-9093-a806a0bee2d7" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="NavigationAndEtaExcludeRetiredStopsAndInvalidateOldPredictions" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.FourReverseInsertedBookingsFollowInterleavedGeographicOrder" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="9220a16d-c9b0-d76b-4e70-38e712dae487">
+      <Execution id="29e57215-281a-4dfc-b2be-ab9c810348fe" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="FourReverseInsertedBookingsFollowInterleavedGeographicOrder" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.ReliableGpsPassesWaypointsWithoutButtonsAndKeepsRetirementAfterNavigationReset" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="1652ac0c-1e31-d749-f911-6fa1a59adb1a">
+      <Execution id="8d84f737-894a-493e-9cee-6641367eb189" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="ReliableGpsPassesWaypointsWithoutButtonsAndKeepsRetirementAfterNavigationReset" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.IdenticalLocationsKeepTheExistingStableTieBreaker(samePickup: True, sameDropoff: False)" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="93f75800-d1d5-2b6a-eabe-d3b485632553">
+      <Execution id="06f4aee3-474d-43b9-ae5f-58cf6e5981ad" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="IdenticalLocationsKeepTheExistingStableTieBreaker" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.OptionalWaypointNeverBlocksPassengerActionsOrCompletion(waypointKm: 9)" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="8968f156-40de-ee05-f7ff-e61b76f6e723">
+      <Execution id="7fdafb4e-0fbe-42b1-8487-dbf2d55bf97e" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="OptionalWaypointNeverBlocksPassengerActionsOrCompletion" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.OptionalRetirementPreservesFaresSeatsDistancesAndCompletionIdempotency" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="0d4a9d11-8bfc-9028-2d6f-a1461052041d">
+      <Execution id="a7ab4f07-8a55-4264-99f2-338b344b5bfb" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="OptionalRetirementPreservesFaresSeatsDistancesAndCompletionIdempotency" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.IdenticalLocationsKeepTheExistingStableTieBreaker(samePickup: True, sameDropoff: True)" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="65f93f19-6918-a2eb-5793-cd0368c4751e">
+      <Execution id="844ddbd7-a0d6-42b2-a57f-12d96aec42a6" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="IdenticalLocationsKeepTheExistingStableTieBreaker" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.GpsNeverCompletesPassengerActionsOrRetiresWaypointsBeyondPendingPassenger" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="bc5912c6-4d9e-3540-603c-aafcc1048719">
+      <Execution id="f31f74ea-684a-43b0-b252-b90374394618" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="GpsNeverCompletesPassengerActionsOrRetiresWaypointsBeyondPendingPassenger" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.OptionalStopsDoNotWeakenAuthorizationPassengerOrderOrNoShowWait" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="e890a4cd-268d-ce18-ffc0-15bd968586b5">
+      <Execution id="e9238493-8f16-4d75-9264-53123604c027" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="OptionalStopsDoNotWeakenAuthorizationPassengerOrderOrNoShowWait" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.SavedPlaces.SavedPlaceProviderTests.ActualEfProviderReportsRequiredSessionSettings" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="d2222982-5b7a-0bb3-aa29-889286fe1cb9">
+      <Execution id="8bcf202b-55b2-4337-9e7b-f93aad0631e3" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.SavedPlaces.SavedPlaceProviderTests" name="ActualEfProviderReportsRequiredSessionSettings" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.WaypointsAddNoDwellButPassengerBoardingTimeRemains" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="72a54795-c3a8-764f-5c71-d25564e5d2ae">
+      <Execution id="c9108124-117a-43d9-9c70-b99f22e39269" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="WaypointsAddNoDwellButPassengerBoardingTimeRemains" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.UnreliableGpsDoesNotRetireWaypoints(kind: &quot;jump&quot;)" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="0ebe6a09-f154-f330-b645-c0760ac5ef21">
+      <Execution id="57ca1df4-8322-4627-9192-9636d5c6dac7" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="UnreliableGpsDoesNotRetireWaypoints" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.UnreliableGpsDoesNotRetireWaypoints(kind: &quot;offroute&quot;)" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="1e1ff8a4-eb07-67e9-87af-0c524cd81843">
+      <Execution id="654f0707-b1e7-46cb-8feb-859605d59493" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="UnreliableGpsDoesNotRetireWaypoints" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.NoShowKeepsRetirementAfterPassengerStopsAreRemoved" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="067935ee-8bcc-d3f5-ae98-f2a0b4453ce1">
+      <Execution id="6f04d09a-5f28-485a-8f3c-7dd0163c6e7e" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="NoShowKeepsRetirementAfterPassengerStopsAreRemoved" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.UnreliableGpsDoesNotRetireWaypoints(kind: &quot;inaccurate&quot;)" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="9fee534e-a972-5ee2-1edf-ba2ea40a309e">
+      <Execution id="a62be53e-7ba7-4b2b-9414-0deb6ef59c76" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="UnreliableGpsDoesNotRetireWaypoints" />
+    </UnitTest>
+    <UnitTest name="HumRah.Tests.Completion.OptionalDriverWaypointTests.OptionalWaypointNeverBlocksPassengerActionsOrCompletion(waypointKm: 1)" storage="d:\fyp_humrah\tests\humrah.tests\bin\debug\net10.0\humrah.tests.dll" id="1f1d4f2d-4e6e-b6b0-ed45-12a68451daa2">
+      <Execution id="53841991-347b-46e7-8448-4ca6cf4b2dac" />
+      <TestMethod codeBase="D:\fyp_Humrah\tests\HumRah.Tests\bin\Debug\net10.0\HumRah.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="HumRah.Tests.Completion.OptionalDriverWaypointTests" name="OptionalWaypointNeverBlocksPassengerActionsOrCompletion" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="8968f156-40de-ee05-f7ff-e61b76f6e723" executionId="7fdafb4e-0fbe-42b1-8487-dbf2d55bf97e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="93f75800-d1d5-2b6a-eabe-d3b485632553" executionId="06f4aee3-474d-43b9-ae5f-58cf6e5981ad" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5e9f991a-3b38-a735-ce19-0fa176fb98d5" executionId="f8476f07-91f5-492c-8c07-a8c402e0299c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="aa898291-36ef-3811-7686-42de0882ed4e" executionId="3fe94413-ac39-442f-9b00-df1f15572745" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9220a16d-c9b0-d76b-4e70-38e712dae487" executionId="29e57215-281a-4dfc-b2be-ab9c810348fe" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="019ce16a-cd65-4f2f-ddf1-9c5ee5c6cb20" executionId="8c301884-33dd-4094-9093-a806a0bee2d7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="671b84dd-9f3d-3967-8766-67b3468ab2da" executionId="3fa25ed9-6b45-42b8-a08a-2652bd1e4aed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1e1ff8a4-eb07-67e9-87af-0c524cd81843" executionId="654f0707-b1e7-46cb-8feb-859605d59493" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="65f93f19-6918-a2eb-5793-cd0368c4751e" executionId="844ddbd7-a0d6-42b2-a57f-12d96aec42a6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9fee534e-a972-5ee2-1edf-ba2ea40a309e" executionId="a62be53e-7ba7-4b2b-9414-0deb6ef59c76" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7d8281e3-bdfa-aaba-36ca-75277c935aed" executionId="694714ff-aca4-4f9f-a417-1e36859d100d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1f1d4f2d-4e6e-b6b0-ed45-12a68451daa2" executionId="53841991-347b-46e7-8448-4ca6cf4b2dac" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d2222982-5b7a-0bb3-aa29-889286fe1cb9" executionId="8bcf202b-55b2-4337-9e7b-f93aad0631e3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e890a4cd-268d-ce18-ffc0-15bd968586b5" executionId="e9238493-8f16-4d75-9264-53123604c027" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0ebe6a09-f154-f330-b645-c0760ac5ef21" executionId="57ca1df4-8322-4627-9192-9636d5c6dac7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="72a54795-c3a8-764f-5c71-d25564e5d2ae" executionId="c9108124-117a-43d9-9c70-b99f22e39269" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="af186a04-a713-d9ed-4a09-a29d0869d31f" executionId="c3373f4e-140d-4650-b617-e11514968691" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="15159969-5381-0af0-179e-44c78340fe6e" executionId="e1a63ab6-9028-419b-b18b-66430ba65ea2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="04120904-bc25-35aa-fa2a-d1fea5356b51" executionId="818c26f5-63a8-4354-b0c9-3e0f335fc5e4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="067935ee-8bcc-d3f5-ae98-f2a0b4453ce1" executionId="6f04d09a-5f28-485a-8f3c-7dd0163c6e7e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0d4a9d11-8bfc-9028-2d6f-a1461052041d" executionId="a7ab4f07-8a55-4264-99f2-338b344b5bfb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6e0218b4-399b-9248-27e3-f888a0dfc998" executionId="c423f626-0707-427a-a86c-146377bcd970" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4668b914-f3a7-6505-789a-81e93ec65ad9" executionId="ef7fa04e-428a-4e71-895d-389f76cf3504" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1652ac0c-1e31-d749-f911-6fa1a59adb1a" executionId="8d84f737-894a-493e-9cee-6641367eb189" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4490f73b-49c2-8f74-23bf-b84d34702273" executionId="c769ee2a-0e76-45bc-91fe-c5797ae6dee9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2e2948ad-8b5e-36cc-ab6f-1d5bf47fd5f1" executionId="f629a820-5a3b-4447-b97d-0598bee37359" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bc5912c6-4d9e-3540-603c-aafcc1048719" executionId="f31f74ea-684a-43b0-b252-b90374394618" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="709beb5f-85fc-4698-7173-7fdf3662b8bd" executionId="a700afad-d3e6-48d6-9306-60c77a103bbc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f7ed6379-2490-5f79-0ef5-8a50d223f38f" executionId="dd55b70f-2404-4152-9090-2d4251b9d5d2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="29" executed="29" passed="29" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:00.43]   Discovering: HumRah.Tests&#xD;
+[xUnit.net 00:00:00.96]   Discovered:  HumRah.Tests&#xD;
+[xUnit.net 00:00:01.18]   Starting:    HumRah.Tests&#xD;
+[xUnit.net 00:02:52.26]   Finished:    HumRah.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

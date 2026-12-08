@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:fyp/models/stopover.dart';
+import 'package:fyp/models/route_result.dart';
 import 'package:fyp/theme/app_colors.dart';
 import 'package:fyp/widgets/app_button.dart';
 import 'package:fyp/widgets/routemap.dart';
@@ -10,6 +11,7 @@ import 'dart:async';
 
 import 'package:fyp/models/location_result.dart';
 import 'package:fyp/services/location_service.dart';
+import 'package:fyp/services/protected_api_service.dart';
 import 'package:fyp/widgets/location_suggestions.dart';
 
 class StopoverSheet extends StatefulWidget {
@@ -17,14 +19,25 @@ class StopoverSheet extends StatefulWidget {
   final LatLng? destinationPoint;
   final LocationService locationService;
   final List<Stopover> otherStops;
+
+  // Parent screen se selected road route receive karo.
+  final List<RouteOption> routes;
   final Stopover? initialStopover;
+
+  // Parent se existing routing service ka preview method receive karo.
+  // Doosre callers ke liye ye optional hai.
+  final Future<RouteResult> Function(LatLng point)? previewRoute;
+  final ValueChanged<RouteResult>? onPreviewConfirmed;
 
   const StopoverSheet({
     super.key,
     this.pickupPoint,
     this.destinationPoint,
     this.otherStops = const [],
+    this.routes = const [],
     this.initialStopover,
+    this.previewRoute,
+    this.onPreviewConfirmed,
     required this.locationService,
   });
 
@@ -53,7 +66,14 @@ class _StopoverSheetState extends State<StopoverSheet> {
   // Purane API responses ignore karo
   int _searchVersion = 0;
 
-  int _selectionVersion = 0;
+  // Har new selection purani preview request invalidate karti hai.
+  int _previewVersion = 0;
+  bool _isPreviewLoading = false;
+  String? _previewError;
+  RouteResult? _previewResult;
+
+  List<RouteOption> get displayedRoutes =>
+      _previewResult?.routes ?? widget.routes;
   late final TextEditingController nameController;
 
   LatLng? selectedPoint;
@@ -65,7 +85,9 @@ class _StopoverSheetState extends State<StopoverSheet> {
   bool get canSave =>
       selectedPoint != null &&
       nameController.text.trim().isNotEmpty &&
-      !_isFindingName;
+      !_isFindingName &&
+      !_isPreviewLoading &&
+      (widget.previewRoute == null || _previewResult != null);
   @override
   void initState() {
     super.initState();
@@ -75,6 +97,15 @@ class _StopoverSheetState extends State<StopoverSheet> {
     );
 
     selectedPoint = widget.initialStopover?.point;
+
+    // Edit mode mein existing point ka preview bhi validate karo.
+    if (selectedPoint != null && widget.previewRoute != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && selectedPoint != null && _previewVersion == 0) {
+          calculatePreview(selectedPoint!);
+        }
+      });
+    }
   }
 
   @override
@@ -84,7 +115,7 @@ class _StopoverSheetState extends State<StopoverSheet> {
 
     _searchVersion++;
 
-    _selectionVersion++;
+    _previewVersion++;
 
     searchController.dispose();
 
@@ -95,13 +126,138 @@ class _StopoverSheetState extends State<StopoverSheet> {
 
   // Called when a map point is selected
   void choosePoint(LatLng point) {
+    closeSearch();
+    FocusScope.of(context).unfocus();
     setState(() {
+      // Naye point ke saath purana location name save na ho.
+      if (selectedPoint != point) {
+        nameController.clear();
+        searchController.clear();
+      }
       selectedPoint = point;
     });
+    calculatePreview(point);
+  }
+
+  Future<void> calculatePreview(LatLng point) async {
+    final calculate = widget.previewRoute;
+    if (calculate == null || !mounted) return;
+
+    final version = ++_previewVersion;
+    setState(() {
+      _isPreviewLoading = true;
+      _previewResult = null;
+      _previewError = null;
+    });
+
+    try {
+      final result = await calculate(point);
+      if (!mounted || version != _previewVersion) return;
+      if (result.routes.isEmpty) {
+        throw StateError('No suitable route found.');
+      }
+      setState(() {
+        _previewResult = result;
+      });
+    } on SessionChangedException {
+      if (!mounted || version != _previewVersion) return;
+      // Session invalid ho to purani private sheet close karo.
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context);
+      }
+    } on StateError catch (e) {
+      if (!mounted || version != _previewVersion) return;
+      setState(() {
+        _previewError = e.message.toString();
+      });
+    } catch (_) {
+      if (!mounted || version != _previewVersion) return;
+      setState(() {
+        _previewError = 'Unable to calculate route. Please try again.';
+      });
+    } finally {
+      if (mounted && version == _previewVersion) {
+        setState(() {
+          _isPreviewLoading = false;
+        });
+      }
+    }
+  }
+
+  Widget buildRoutePreview() {
+    if (widget.previewRoute == null || selectedPoint == null) {
+      return const SizedBox.shrink();
+    }
+    if (_isPreviewLoading) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 12),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            SizedBox(width: 10),
+            Expanded(child: Text('Calculating stopover route...')),
+          ],
+        ),
+      );
+    }
+    if (_previewError != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 12),
+          Text(_previewError!, style: const TextStyle(color: Colors.red)),
+          TextButton(
+            onPressed: () => calculatePreview(selectedPoint!),
+            child: const Text('Retry route'),
+          ),
+        ],
+      );
+    }
+    final preview = _previewResult;
+    if (preview == null) return const SizedBox.shrink();
+    final route = preview.routes.first;
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3E8),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Updated route',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${route.distanceKm.toStringAsFixed(1)} km · '
+            '${route.durationMinutes.round()} min',
+          ),
+          if (widget.routes.isNotEmpty)
+            Text(
+              'Current journey: '
+              '${widget.routes.first.distanceKm.toStringAsFixed(1)} km',
+            ),
+          const SizedBox(height: 4),
+          const Text(
+            'Stopover route validated',
+            style: TextStyle(color: Colors.green, fontSize: 12),
+          ),
+        ],
+      ),
+    );
   }
 
   // Open larger map for selecting a point
   Future<void> openFullMap() async {
+    if (_isPreviewLoading) return;
     FocusScope.of(context).unfocus();
     final LatLng? point = await Navigator.push<LatLng>(
       context,
@@ -115,6 +271,7 @@ class _StopoverSheetState extends State<StopoverSheet> {
               destinationPoint: widget.destinationPoint,
               stopovers: widget.otherStops,
               selectedPoint: selectedPoint,
+              routes: displayedRoutes,
 
               onMapTap: (tappedPoint) {
                 Navigator.pop(fullMapContext, tappedPoint);
@@ -135,14 +292,17 @@ class _StopoverSheetState extends State<StopoverSheet> {
 
     final version = ++_searchVersion;
 
-    // Purani reverse-geocoding request invalidate karo
-    _selectionVersion++;
+    // New search par purana route preview invalidate karo.
+    _previewVersion++;
 
     final query = value.trim();
 
     setState(() {
       // New search par purani selection clear karo
       selectedPoint = null;
+      _previewResult = null;
+      _previewError = null;
+      _isPreviewLoading = false;
 
       nameController.clear();
 
@@ -220,9 +380,6 @@ class _StopoverSheetState extends State<StopoverSheet> {
   }
 
   void selectSearchResult(LocationResult location) {
-    // Purani reverse-geocoding request invalidate karo
-    _selectionVersion++;
-
     closeSearch();
 
     FocusScope.of(context).unfocus();
@@ -238,6 +395,7 @@ class _StopoverSheetState extends State<StopoverSheet> {
 
       _isFindingName = false;
     });
+    calculatePreview(location.point);
   }
 
   // Save and return the stopover to previous screen
@@ -249,6 +407,11 @@ class _StopoverSheetState extends State<StopoverSheet> {
       point: selectedPoint!,
     );
 
+    // Sirf final validated preview parent ko commit karne ke liye do.
+    final preview = _previewResult;
+    if (preview != null) {
+      widget.onPreviewConfirmed?.call(preview);
+    }
     Navigator.pop(context, stop);
   }
 
@@ -380,11 +543,14 @@ class _StopoverSheetState extends State<StopoverSheet> {
                       destinationPoint: widget.destinationPoint,
                       selectedPoint: selectedPoint,
                       stopovers: widget.otherStops,
+                      routes: displayedRoutes,
 
                       onMapTap: choosePoint,
-                      onExpand: openFullMap,
+                      onExpand: _isPreviewLoading ? null : openFullMap,
                     ),
                   ),
+
+                  buildRoutePreview(),
 
                   const SizedBox(height: 16),
 
@@ -439,10 +605,7 @@ class _StopoverSheetState extends State<StopoverSheet> {
                     textCapitalization: TextCapitalization.words,
 
                     onChanged: (_) {
-                      // User ne manually name change kiya hai
-                      // Pending reverse response isko overwrite na kare
-                      _selectionVersion++;
-
+                      // Name change se road coordinates change nahi hotay.
                       setState(() {
                         _isFindingName = false;
                       });

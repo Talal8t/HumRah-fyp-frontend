@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/widgets.dart';
 import 'package:fyp/services/protected_api_service.dart';
 
@@ -48,7 +49,7 @@ class DriverRideService {
     if ([400, 401, 403, 404, 409, 422].contains(response.statusCode)) {
       throw RidePublishException(
         response.statusCode,
-        readErrorMessage(response.body),
+        readErrorMessage(utf8.decode(response.bodyBytes)),
       );
     }
 
@@ -114,7 +115,7 @@ class DriverRideService {
 
     // Cost successfully calculate hui
     if (response.statusCode == 200) {
-      final result = jsonDecode(response.body);
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result is Map<String, dynamic> && result['journeyCost'] is num) {
         final cost = (result['journeyCost'] as num).toDouble();
@@ -159,9 +160,9 @@ class DriverRideService {
     );
     // API ka actual status aur response check karna
     debugPrint('Cost API Status: ${response.statusCode}');
-    debugPrint('Cost API Response: ${response.body}');
+    debugPrint('Cost API Response: ${utf8.decode(response.bodyBytes)}');
     if (response.statusCode == 200) {
-      final result = jsonDecode(response.body);
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result is! Map<String, dynamic>) {
         throw StateError('Invalid cost response.');
@@ -202,7 +203,7 @@ class DriverRideService {
 
     throw StateError(
       readErrorMessage(
-        response.body,
+        utf8.decode(response.bodyBytes),
         fallback: 'Unable to estimate journey cost.',
       ),
     );
@@ -213,7 +214,7 @@ class DriverRideService {
     final response = await protectedApi.get('/api/driver/rides');
 
     if (response.statusCode == 200) {
-      final result = jsonDecode(response.body);
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result is! List) {
         throw StateError('Invalid rides response.');
@@ -234,7 +235,7 @@ class DriverRideService {
     final response = await protectedApi.get('/api/driver/rides/$rideId');
 
     if (response.statusCode == 200) {
-      final result = jsonDecode(response.body);
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result is Map<String, dynamic>) {
         return result;
@@ -262,6 +263,12 @@ class DriverRideService {
     int rideId, {
     required Map<String, dynamic> rideState,
   }) async {
+    // Temporary debug-only diagnostic: private values print nahi karni.
+    void diagnose(String code) {
+      if (kDebugMode) debugPrint('HUMRAH_FINANCE: $code');
+    }
+
+    diagnose('START');
     final version = rideState['rowVersion'];
     final status = rideState['rideStatus'];
 
@@ -272,6 +279,7 @@ class DriverRideService {
         version.isEmpty ||
         status is! String ||
         status.isEmpty) {
+      diagnose('INVALID_LIFECYCLE_SNAPSHOT');
       throw StateError('Invalid ride state.');
     }
 
@@ -279,10 +287,11 @@ class DriverRideService {
       '/api/driver/rides/$rideId/finances',
     );
 
+    diagnose('HTTP_${response.statusCode}');
     if (response.statusCode != 200) {
       throw StateError(
         readErrorMessage(
-          response.body,
+          utf8.decode(response.bodyBytes),
           fallback: 'Unable to load journey finances.',
         ),
       );
@@ -299,6 +308,23 @@ class DriverRideService {
         result['isFinalized'] is! bool ||
         result['calculationState'] is! String ||
         result['passengers'] is! List) {
+      // Sirf failed field ka naam print karo; actual value nahi.
+      if (result is! Map<String, dynamic>) {
+        diagnose('INVALID_JSON_OBJECT');
+      } else {
+        if (result['rideShareId'] != rideId) diagnose('RIDE_ID_MISMATCH');
+        if (result['rideStatus'] != status) diagnose('STATUS_MISMATCH');
+        if (result['rowVersion'] != version) diagnose('ROW_VERSION_MISMATCH');
+        if (result['currency'] != 'PKR') diagnose('CURRENCY_INVALID');
+        if (result['contributionsComplete'] is! bool) {
+          diagnose('CONTRIBUTIONS_COMPLETE_INVALID');
+        }
+        if (result['isFinalized'] is! bool) diagnose('IS_FINALIZED_INVALID');
+        if (result['calculationState'] is! String) {
+          diagnose('CALCULATION_STATE_INVALID');
+        }
+        if (result['passengers'] is! List) diagnose('PASSENGERS_INVALID');
+      }
       throw StateError('Journey finances are being updated.');
     }
 
@@ -316,6 +342,7 @@ class DriverRideService {
     ]) {
       final value = result[field];
       if (value != null && (value is! num || !value.isFinite)) {
+        diagnose('INVALID_AMOUNT_$field');
         throw StateError('Invalid financial amount.');
       }
     }
@@ -328,15 +355,22 @@ class DriverRideService {
           passenger['bookingStatus'] is! String ||
           passenger['isIncluded'] is! bool ||
           !ids.add(passenger['bookingId'] as int)) {
+        diagnose('INVALID_PASSENGER_RECORD');
         throw StateError('Invalid passenger contribution.');
       }
       final amount = passenger['payableAmount'];
       if (amount != null &&
           (amount is! num || !amount.isFinite || amount < 0)) {
+        diagnose('INVALID_PAYABLE_AMOUNT');
         throw StateError('Invalid passenger contribution.');
       }
     }
 
+    diagnose(
+      result['contributionsComplete'] == true
+          ? 'VALID_COMPLETE'
+          : 'VALID_PENDING',
+    );
     return result;
   }
 
@@ -349,7 +383,7 @@ class DriverRideService {
 
     // Debugging ke liye actual backend response
     print('Cancel Ride Status: ${response.statusCode}');
-    print('Cancel Ride Response: ${response.body}');
+    print('Cancel Ride Response: ${utf8.decode(response.bodyBytes)}');
 
     if (response.statusCode == 200) {
       return;
@@ -368,7 +402,10 @@ class DriverRideService {
     }
 
     throw StateError(
-      readErrorMessage(response.body, fallback: 'Unable to cancel ride.'),
+      readErrorMessage(
+        utf8.decode(response.bodyBytes),
+        fallback: 'Unable to cancel ride.',
+      ),
     );
   }
 }

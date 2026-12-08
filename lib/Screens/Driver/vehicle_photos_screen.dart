@@ -95,7 +95,9 @@ class _VehiclePhotosScreenState extends State<VehiclePhotosScreen> {
               showBackButton: true,
               safetyIconOnly: false,
               onMenuTap: () => Navigator.pop(context),
-              onSafetyTap: () {},
+              onSafetyTap: () {
+                HumRahTopBar.openSafetyCentre(context);
+              },
             ),
 
             Expanded(

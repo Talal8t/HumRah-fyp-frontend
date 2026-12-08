@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:fyp/Screens/Common/booking_details_screen.dart';
 
 import 'package:fyp/models/journey_state.dart';
 import 'package:fyp/theme/app_colors.dart';
@@ -764,6 +765,47 @@ class _RiderMyTripsScreenState extends State<RiderMyTripsScreen>
     } catch (_) {
       if (!sessionInvalid) {
         showMessage('Unable to open invitation.');
+      }
+    } finally {
+      await finishAction();
+    }
+  }
+
+  // Read-only booking detail ko existing journey action se alag rakho.
+  Future<void> openBookingDetails(int bookingId) async {
+    if (actionsDisabled ||
+        !visible ||
+        !JourneyState.validId(bookingId) ||
+        loadedSessionId == null) {
+      return;
+    }
+
+    final expectedSessionId = loadedSessionId!;
+    beginAction();
+    final currentGeneration = generation;
+    try {
+      await verifySession();
+      if (!mounted ||
+          !visible ||
+          currentGeneration != generation ||
+          loadedSessionId != expectedSessionId) {
+        return;
+      }
+
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => BookingDetailsScreen(
+            bookingId: bookingId,
+            expectedSessionId: expectedSessionId,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      await verifySession();
+    } catch (_) {
+      if (mounted && !sessionInvalid) {
+        showMessage('Unable to open booking details.');
       }
     } finally {
       await finishAction();
@@ -1556,7 +1598,10 @@ class _RiderMyTripsScreenState extends State<RiderMyTripsScreen>
 
       const Divider(height: 24),
 
-      detailRow('Assigned seats', seats.isEmpty ? 'Not available' : seats),
+      detailRow(
+        'Current seats',
+        seats.isEmpty ? 'No current allocation' : seats,
+      ),
 
       if (status == 'Confirmed')
         detailRow(
@@ -1628,6 +1673,17 @@ class _RiderMyTripsScreenState extends State<RiderMyTripsScreen>
         if (!completed && validAmount(finalAmount))
           detailRow('Final contribution', formatAmount(finalAmount)),
       ]),
+
+      if (id is int && id > 0) ...[
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: actionsDisabled ? null : () => openBookingDetails(id),
+            child: const Text('View Booking Details'),
+          ),
+        ),
+      ],
 
       // Sirf valid active ya completed booking open karo.
       if (id is int && rideId is int && JourneyState.riderCanOpen(booking)) ...[
