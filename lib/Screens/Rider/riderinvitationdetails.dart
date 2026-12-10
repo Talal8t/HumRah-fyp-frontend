@@ -731,18 +731,20 @@ class _RiderInvitationDetailsScreenState
           latest['direction'] != 'Incoming' ||
           latest['requestStatus'] != 'Pending' ||
           latest['canReject'] != true) {
-        if (mounted)
+        if (mounted) {
           setState(
             () => actionMessage = 'Invitation changed. Checking latest status.',
           );
+        }
         return;
       }
       await requestService.rejectRequest(widget.requestId);
       await verifySession();
-      if (mounted)
+      if (mounted) {
         setState(
           () => actionMessage = 'Invitation declined. Checking your trip.',
         );
+      }
     } catch (_) {
       if (mounted) {
         if (sessionInvalid) {

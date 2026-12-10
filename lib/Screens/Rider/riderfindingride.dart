@@ -671,8 +671,9 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
 
       await verifySession();
 
-      if (!validResponse(currentGeneration) || version != matchingVersion)
+      if (!validResponse(currentGeneration) || version != matchingVersion) {
         return;
+      }
 
       if (!searching) return;
 
@@ -707,8 +708,9 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
 
       if (!validResponse(currentGeneration) ||
           version != matchingVersion ||
-          !searching)
+          !searching) {
         return;
+      }
 
       setState(() {
         matches = [];
@@ -970,8 +972,9 @@ class _RiderFindingRideScreenState extends State<RiderFindingRideScreen>
       return 'Your booking is available to view.';
     }
 
-    if (hasIncoming)
+    if (hasIncoming) {
       return 'Review the journey and choose whether to confirm or decline.';
+    }
     if (pending) {
       return pendingRequestId != null
           ? 'Your request has been sent to the driver.'

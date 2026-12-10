@@ -1790,8 +1790,9 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
         actionsDisabled ||
         !completedRide ||
         completedPassengers.isEmpty ||
-        loadedSessionId == null)
+        loadedSessionId == null) {
       return;
+    }
     final expectedId = loadedSessionId!;
     final requestedRideId = widget.rideId;
     final currentGeneration = ++generation;
@@ -1804,8 +1805,9 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
           sessionInvalid ||
           currentGeneration != generation ||
           widget.rideId != requestedRideId ||
-          ModalRoute.of(context)?.isCurrent != true)
+          ModalRoute.of(context)?.isCurrent != true) {
         return;
+      }
       if (actualId != expectedId) throw SessionChangedException();
       await showModalBottomSheet<void>(
         context: context,
@@ -1825,8 +1827,9 @@ class _DriverJourneyScreenState extends State<DriverJourneyScreen>
     } on SessionChangedException {
       clearSessionData();
     } catch (_) {
-      if (mounted && !sessionInvalid)
+      if (mounted && !sessionInvalid) {
         showMessage('Unable to open invitations.');
+      }
     } finally {
       if (mounted) {
         setState(() {

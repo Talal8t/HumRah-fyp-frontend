@@ -611,8 +611,9 @@ class _DriverRouteStopoversScreenState
       if (!await verifyRouteSession()) return;
       if (!mounted ||
           version != _routeRequestVersion ||
-          ModalRoute.of(context)?.isCurrent != true)
+          ModalRoute.of(context)?.isCurrent != true) {
         return;
+      }
 
       final preview = confirmedPreview;
       if (preview == null || preview.routes.isEmpty) {

@@ -567,7 +567,7 @@ class _RegularGroupsScreenState extends State<RegularGroupsScreen>
 
 // Form ka apna state aur controllers hain; close hone par dispose karo.
 class CreateRegularGroupSheet extends StatefulWidget {
-  const CreateRegularGroupSheet();
+  const CreateRegularGroupSheet({super.key});
 
   @override
   State<CreateRegularGroupSheet> createState() =>

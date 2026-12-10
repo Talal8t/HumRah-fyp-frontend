@@ -95,8 +95,9 @@ class _GroupChatScreenState extends State<GroupChatScreen>
   }
 
   void flushRefresh() {
-    if (!mounted || !foreground || denied || !queued || loading || sending)
+    if (!mounted || !foreground || denied || !queued || loading || sending) {
       return;
+    }
     queued = false;
     loadMessages();
   }
@@ -253,8 +254,9 @@ class _GroupChatScreenState extends State<GroupChatScreen>
 
   // Timeout par naya UUID mat banao; user explicitly Retry karega.
   Future<void> send() async {
-    if (!foreground || denied || loading || sending || !canSend || conflict)
+    if (!foreground || denied || loading || sending || !canSend || conflict) {
       return;
+    }
     if (ModalRoute.of(context)?.isCurrent != true) return;
     final text = pendingText ?? input.text.trim();
     if (text.isEmpty || text.length > 500) return;
@@ -291,10 +293,11 @@ class _GroupChatScreenState extends State<GroupChatScreen>
         });
       }
     } catch (_) {
-      if (current(epoch))
+      if (current(epoch)) {
         setState(
           () => error = 'Delivery not confirmed. Retry the same message.',
         );
+      }
     } finally {
       if (mounted) {
         setState(() => sending = false);

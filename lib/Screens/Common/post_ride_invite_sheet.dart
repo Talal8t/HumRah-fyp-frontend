@@ -169,13 +169,15 @@ class _PostRideInviteSheetState extends State<PostRideInviteSheet>
           row['senderUserId'] == userId &&
           row['receiverUserId'] == riderId &&
           row['status'] == 'Pending',
-    ))
+    )) {
       return 'Invitation pending';
+    }
     if (uncertain[groupId]?.contains(riderId) == true) {
       return 'Send not confirmed — check invitations';
     }
-    if (results[groupId]?[riderId] == 'Invitation sent')
+    if (results[groupId]?[riderId] == 'Invitation sent') {
       return 'Invitation sent';
+    }
     return null;
   }
 
@@ -363,13 +365,14 @@ class _PostRideInviteSheetState extends State<PostRideInviteSheet>
           if (!known) break;
         }
       }
-      if (mounted)
+      if (mounted) {
         setState(() {
           final remaining = requested.length - sent - skipped - failed;
           notice =
               '$sent sent, $skipped skipped, $failed not confirmed or rejected.'
               '${remaining > 0 ? ' $remaining not attempted.' : ''}';
         });
+      }
     } catch (e) {
       if (authLost(e)) {
         clearSession();
@@ -378,11 +381,12 @@ class _PostRideInviteSheetState extends State<PostRideInviteSheet>
           notice = 'Unable to verify or finish invitations. Refresh before retrying.';
         });
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           busy = false;
           ready = false;
         });
+      }
       if (mounted && foreground && !sessionInvalid) await refresh();
     }
   }
